@@ -6,6 +6,8 @@ public sealed record TrancheMetrics(
     Stage Stage,
     decimal Share,
     decimal Amount,
+    /// <summary>Whether what the amount is worked out from has been entered. The amount is 0 until then.</summary>
+    bool AmountKnown,
     PaymentStatus Status,
     DateOnly? RequestedOn,
     DateOnly? PaidOn,
@@ -37,10 +39,13 @@ public static class SiteCalculator
 
     public static SiteMetrics Calculate(Site site, SystemSettings settings, DateOnly today, bool isDuplicate = false)
     {
-        var total = site.FinalInvoice ?? 0m;
+        var amounts = ContractorAmounts(site, settings);
+        // Until the final invoice is in, the total is what is known of it: the 60% of the estimate.
+        var total = site.FinalInvoice ?? amounts.Values.Sum(a => a ?? 0m);
 
-        var tranches = Tranches(site, PaymentTrack.Contractor, total, settings.ShareFor, today);
-        var acTranches = Tranches(site, PaymentTrack.AirConditioning, site.AcUnits, Site.AcShare, today);
+        var tranches = Tranches(site, PaymentTrack.Contractor, s => amounts[s], settings.ShareFor, today);
+        var acTranches = Tranches(site, PaymentTrack.AirConditioning,
+            s => site.AcUnits > 0 ? Math.Round(site.AcUnits * Site.AcShare(s), 2) : null, Site.AcShare, today);
 
         var paid = tranches.Where(t => t.Status == PaymentStatus.Paid).Sum(t => t.Amount);
         var requested = tranches.Where(t => t.Status == PaymentStatus.Requested).Sum(t => t.Amount);
@@ -79,15 +84,47 @@ public static class SiteCalculator
             lastPaidOn, daysSincePayment, alerts, acTranches);
     }
 
-    private static List<TrancheMetrics> Tranches(Site site, PaymentTrack track, decimal total, Func<Stage, decimal> shareOf, DateOnly today) =>
+    /// <summary>
+    /// What each of the contractor's cheques is for, or null while it cannot be known. The 60% is a share of
+    /// the preliminary estimate before tax. Each later cheque brings what was paid up to its stage's
+    /// percentage of the final invoice, so the 80% also settles the difference between the two papers.
+    /// Cheques are in whole pounds, rounded down; the last one takes what is left.
+    /// A site with no estimate entered takes every stage as a plain share of the final invoice.
+    /// </summary>
+    private static Dictionary<Stage, decimal?> ContractorAmounts(Site site, SystemSettings settings)
+    {
+        if (site.PreliminaryEstimate is not { } estimate)
+            return Stages.ToDictionary(s => s, s => site.FinalInvoice is { } f ? Math.Round(f * settings.ShareFor(s), 2) : (decimal?)null);
+
+        var first = Math.Floor(estimate * settings.ShareFor(Stage.S60));
+        var amounts = new Dictionary<Stage, decimal?> { [Stage.S60] = first };
+        var (paid, share) = (first, settings.ShareFor(Stage.S60));
+        foreach (var stage in Stages.Where(s => s != Stage.S60))
+        {
+            if (site.FinalInvoice is not { } final)
+            {
+                amounts[stage] = null;
+                continue;
+            }
+            share += settings.ShareFor(stage);
+            var due = stage == Stage.S100 ? final - paid : Math.Floor(final * share - paid);
+            // An estimate far above the final invoice can leave nothing due at a stage.
+            var amount = Math.Max(0m, due);
+            amounts[stage] = amount;
+            paid += amount;
+        }
+        return amounts;
+    }
+
+    private static List<TrancheMetrics> Tranches(Site site, PaymentTrack track, Func<Stage, decimal?> amountOf, Func<Stage, decimal> shareOf, DateOnly today) =>
         Site.StagesOf(track)
             .Select(s =>
             {
                 var p = site.Payment(track, s);
-                var share = shareOf(s);
+                var amount = amountOf(s);
                 int? waiting = p is { Status: PaymentStatus.Requested, RequestedOn: { } on } ? Math.Max(0, today.DayNumber - on.DayNumber) : null;
                 var open = p.Status == PaymentStatus.NotRequested;
-                return new TrancheMetrics(s, share, Math.Round(total * share, 2), p.Status, p.RequestedOn, p.PaidOn, p.ChequeNumber, waiting,
+                return new TrancheMetrics(s, shareOf(s), amount ?? 0m, amount is not null, p.Status, p.RequestedOn, p.PaidOn, p.ChequeNumber, waiting,
                     open ? site.BlockerFor(track, s, today) : StageBlocker.None, open ? site.DueOn(track, s) : null);
             })
             .ToList();

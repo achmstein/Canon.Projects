@@ -18,8 +18,9 @@ const ltrFacts: FactKey[] = ['contractNumber', 'invoiceNumber', 'deviceModel', '
 /** A fact as the site shows it, or nothing when it is not entered. */
 function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): string | undefined {
   switch (key) {
+    case 'preliminaryEstimate':
     case 'finalInvoice':
-      return site.finalInvoice != null ? money(site.finalInvoice) : undefined
+      return site[key] != null ? money(site[key]) : undefined
     case 'acUnits':
       return site.acUnits ? money(site.acUnits) : undefined
     case 'installedOn':

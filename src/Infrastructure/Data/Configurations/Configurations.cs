@@ -39,7 +39,6 @@ public class SiteConfiguration : IEntityTypeConfiguration<Site>
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Name).HasMaxLength(300).IsRequired();
         b.Property(x => x.ContractNumber).HasMaxLength(100);
-        b.Property(x => x.Hospital).HasMaxLength(300);
         b.Property(x => x.DeviceModel).HasMaxLength(100);
         b.Property(x => x.DeviceSerial).HasMaxLength(100);
         b.Property(x => x.InvoiceNumber).HasMaxLength(100);

@@ -2,7 +2,8 @@ import { type FactKey } from '@/features/sites/journey'
 
 /** The facts asked together, one small group per screen, in the order they come up on a site. */
 export const factGroups: FactKey[][] = [
-  ['contractNumber', 'hospital'],
+  ['contractNumber'],
+  ['preliminaryEstimate'],
   ['finalInvoice', 'invoiceNumber'],
   ['epoxy'],
   ['keysReceivedOn'],
@@ -20,7 +21,7 @@ export const pagesFor = (facts: FactKey[]) => factGroups.map((g) => g.filter((f)
 /** The label of a fact, as the site's details name it. */
 export const factLabel: Record<FactKey, string> = {
   contractNumber: 'sites.contractNumber',
-  hospital: 'sites.hospital',
+  preliminaryEstimate: 'money.preliminaryEstimate',
   finalInvoice: 'money.finalInvoice',
   invoiceNumber: 'sites.invoiceNumber',
   epoxy: 'nav.epoxy',

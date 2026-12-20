@@ -29,7 +29,6 @@ type Form = {
   engineerId?: string
   name: string
   contractNumber: string
-  hospital: string
   deviceModel: string
   deviceSerial: string
   installedOn: string
@@ -40,6 +39,7 @@ type Form = {
   acSupplier: string
   acInvoiceNumber: string
   acInstalledOn: string
+  preliminaryEstimate: string
   finalInvoice: string
   acUnits: string
   leadGlass: string
@@ -55,7 +55,6 @@ const fromSite = (s?: SiteDto, contractorId?: string): Form => ({
   engineerId: s?.engineerId ?? undefined,
   name: s?.name ?? '',
   contractNumber: s?.contractNumber ?? '',
-  hospital: s?.hospital ?? '',
   deviceModel: s?.deviceModel ?? '',
   deviceSerial: s?.deviceSerial ?? '',
   installedOn: s?.installedOn ?? '',
@@ -66,6 +65,7 @@ const fromSite = (s?: SiteDto, contractorId?: string): Form => ({
   acSupplier: s?.acSupplier ?? '',
   acInvoiceNumber: s?.acInvoiceNumber ?? '',
   acInstalledOn: s?.acInstalledOn ?? '',
+  preliminaryEstimate: s?.preliminaryEstimate?.toString() ?? '',
   finalInvoice: s?.finalInvoice?.toString() ?? '',
   acUnits: s?.acUnits ? String(s.acUnits) : '',
   leadGlass: s?.leadGlass ? String(s.leadGlass) : '',
@@ -111,7 +111,6 @@ export function SiteForm({
         engineerId: form.engineerId,
         name: form.name,
         contractNumber: form.contractNumber || undefined,
-        hospital: form.hospital || undefined,
         deviceModel: form.deviceModel || undefined,
         deviceSerial: form.deviceSerial || undefined,
         installedOn: form.installedOn || undefined,
@@ -122,6 +121,7 @@ export function SiteForm({
         acSupplier: form.acSupplier || undefined,
         acInvoiceNumber: form.acInvoiceNumber || undefined,
         acInstalledOn: form.acInstalledOn || undefined,
+        preliminaryEstimate: num(form.preliminaryEstimate),
         finalInvoice: num(form.finalInvoice),
         acUnits: num(form.acUnits) ?? 0,
         leadGlass: num(form.leadGlass) ?? 0,
@@ -197,12 +197,6 @@ export function SiteForm({
             <FieldSeparator>{t('sites.device')}</FieldSeparator>
             <div className='grid gap-4 sm:grid-cols-2'>
               <Field className='sm:col-span-2'>
-                <FieldLabel htmlFor='hospital'>{t('sites.hospital')}</FieldLabel>
-                <Input id='hospital' value={form.hospital} onChange={(e) => set('hospital', e.target.value)} />
-                <FieldDescription>{t('sites.hospitalHint')}</FieldDescription>
-                {error('hospital')}
-              </Field>
-              <Field className='sm:col-span-2'>
                 <FieldLabel htmlFor='deviceModel'>{t('sites.deviceModel')}</FieldLabel>
                 <SuggestField
                   id='deviceModel'
@@ -270,6 +264,12 @@ export function SiteForm({
 
             <FieldSeparator>{t('sites.amounts')}</FieldSeparator>
             <Field>
+              <FieldLabel htmlFor='preliminaryEstimate'>{t('money.preliminaryEstimate')}</FieldLabel>
+              <NumberField id='preliminaryEstimate' min={0} step={0.01} value={numValue(form.preliminaryEstimate)} onValueChange={(v) => set('preliminaryEstimate', v == null ? '' : String(v))} />
+              <FieldDescription>{t('sites.preliminaryEstimateHint')}</FieldDescription>
+              {error('preliminaryEstimate')}
+            </Field>
+            <Field>
               <FieldLabel htmlFor='invoiceNumber'>{t('sites.invoiceNumber')}</FieldLabel>
               <Input id='invoiceNumber' dir='ltr' className='rtl:text-right' value={form.invoiceNumber} onChange={(e) => set('invoiceNumber', e.target.value)} />
               {error('invoiceNumber')}
@@ -278,6 +278,7 @@ export function SiteForm({
               <Field>
                 <FieldLabel htmlFor='finalInvoice'>{t('money.finalInvoice')}</FieldLabel>
                 <NumberField id='finalInvoice' min={0} step={0.01} value={numValue(form.finalInvoice)} onValueChange={(v) => set('finalInvoice', v == null ? '' : String(v))} />
+                <FieldDescription>{t('sites.finalInvoiceHint')}</FieldDescription>
                 {error('finalInvoice')}
               </Field>
               <Field>

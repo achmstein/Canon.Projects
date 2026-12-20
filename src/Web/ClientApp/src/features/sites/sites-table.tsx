@@ -114,7 +114,7 @@ export function SitesTable({ sites, showContractor = true }: { sites: SiteDto[];
                 <TableCell colSpan={columns - 2} className='text-muted-foreground'>
                   {t('sites.count', { count: sites.length })}
                 </TableCell>
-                <TableCell className='text-end tabular-nums'>{money(sum((s) => s.total))}</TableCell>
+                <TableCell className='text-end tabular-nums'>{money(sum((s) => s.finalInvoice ?? 0))}</TableCell>
                 <TableCell className='text-end tabular-nums'>{money(sum((s) => s.remaining))}</TableCell>
               </TableRow>
             </TableFooter>

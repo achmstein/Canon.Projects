@@ -24,14 +24,16 @@ describe('journeyOf', () => {
     expect(states(site())).toEqual({ contract: 'current', installation: 'later', handover: 'later', dues: 'later', settled: 'later' })
   })
 
-  it('asks a new site only for what it lacks, and never for the hospital', () => {
-    const contract = journeyOf(site({ contractNumber: '53' }))[0]
-    expect(contract.missing).toEqual([])
-    expect(contract.facts).toContain('hospital')
+  it('asks a new site for the preliminary estimate, until its 60% is paid', () => {
+    expect(journeyOf(site({ contractNumber: '53' }))[0].missing).toEqual(['preliminaryEstimate'])
+    expect(journeyOf(site({ contractNumber: '53', preliminaryEstimate: 289270 }))[0].missing).toEqual([])
+    const paid = journeyOf(site({ contractNumber: '53', payments: payments([60]) }))[0]
+    expect(paid.missing).toEqual([])
+    expect(paid.facts).toContain('preliminaryEstimate')
   })
 
   it('asks for the final invoice only once the site is handed over', () => {
-    expect(journeyOf(site({ contractNumber: '53', isDelivered: true }))[0].missing).toEqual(['finalInvoice', 'invoiceNumber'])
+    expect(journeyOf(site({ contractNumber: '53', payments: payments([60]), isDelivered: true }))[0].missing).toEqual(['finalInvoice', 'invoiceNumber'])
   })
 
   it('moves on as the site is paid, installed and handed over', () => {

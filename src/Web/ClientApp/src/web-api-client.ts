@@ -1990,7 +1990,6 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     engineerId?: string | undefined;
     name?: string;
     contractNumber?: string | undefined;
-    hospital?: string | undefined;
     deviceModel?: string | undefined;
     deviceSerial?: string | undefined;
     installedOn?: string | undefined;
@@ -2003,6 +2002,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     acInstalledOn?: string | undefined;
     leadGlass?: number;
     acUnits?: number;
+    preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
@@ -2035,7 +2035,6 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.engineerId = _data["engineerId"];
             this.name = _data["name"];
             this.contractNumber = _data["contractNumber"];
-            this.hospital = _data["hospital"];
             this.deviceModel = _data["deviceModel"];
             this.deviceSerial = _data["deviceSerial"];
             this.installedOn = _data["installedOn"];
@@ -2048,6 +2047,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.acInstalledOn = _data["acInstalledOn"];
             this.leadGlass = _data["leadGlass"];
             this.acUnits = _data["acUnits"];
+            this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
@@ -2078,7 +2078,6 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["engineerId"] = this.engineerId;
         data["name"] = this.name;
         data["contractNumber"] = this.contractNumber;
-        data["hospital"] = this.hospital;
         data["deviceModel"] = this.deviceModel;
         data["deviceSerial"] = this.deviceSerial;
         data["installedOn"] = this.installedOn;
@@ -2091,6 +2090,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["acInstalledOn"] = this.acInstalledOn;
         data["leadGlass"] = this.leadGlass;
         data["acUnits"] = this.acUnits;
+        data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
@@ -2110,7 +2110,6 @@ export interface ICreateSiteCommand {
     engineerId?: string | undefined;
     name?: string;
     contractNumber?: string | undefined;
-    hospital?: string | undefined;
     deviceModel?: string | undefined;
     deviceSerial?: string | undefined;
     installedOn?: string | undefined;
@@ -2123,6 +2122,7 @@ export interface ICreateSiteCommand {
     acInstalledOn?: string | undefined;
     leadGlass?: number;
     acUnits?: number;
+    preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
@@ -3369,7 +3369,6 @@ export class SiteDto implements ISiteDto {
     engineerName!: string | undefined;
     name!: string;
     contractNumber!: string;
-    hospital!: string | undefined;
     deviceModel!: string | undefined;
     deviceSerial!: string | undefined;
     installedOn!: string | undefined;
@@ -3381,6 +3380,7 @@ export class SiteDto implements ISiteDto {
     acInvoiceNumber!: string | undefined;
     acInstalledOn!: string | undefined;
     acPayments!: StagePaymentDto[];
+    preliminaryEstimate!: number | undefined;
     finalInvoice!: number | undefined;
     leadGlass!: number;
     acUnits!: number;
@@ -3436,7 +3436,6 @@ export class SiteDto implements ISiteDto {
             this.engineerName = _data["engineerName"];
             this.name = _data["name"];
             this.contractNumber = _data["contractNumber"];
-            this.hospital = _data["hospital"];
             this.deviceModel = _data["deviceModel"];
             this.deviceSerial = _data["deviceSerial"];
             this.installedOn = _data["installedOn"];
@@ -3452,6 +3451,7 @@ export class SiteDto implements ISiteDto {
                 for (let item of _data["acPayments"])
                     this.acPayments!.push(StagePaymentDto.fromJS(item));
             }
+            this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
             this.leadGlass = _data["leadGlass"];
             this.acUnits = _data["acUnits"];
@@ -3508,7 +3508,6 @@ export class SiteDto implements ISiteDto {
         data["engineerName"] = this.engineerName;
         data["name"] = this.name;
         data["contractNumber"] = this.contractNumber;
-        data["hospital"] = this.hospital;
         data["deviceModel"] = this.deviceModel;
         data["deviceSerial"] = this.deviceSerial;
         data["installedOn"] = this.installedOn;
@@ -3524,6 +3523,7 @@ export class SiteDto implements ISiteDto {
             for (let item of this.acPayments)
                 data["acPayments"].push(item ? item.toJSON() : undefined as any);
         }
+        data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
         data["leadGlass"] = this.leadGlass;
         data["acUnits"] = this.acUnits;
@@ -3569,7 +3569,6 @@ export interface ISiteDto {
     engineerName: string | undefined;
     name: string;
     contractNumber: string;
-    hospital: string | undefined;
     deviceModel: string | undefined;
     deviceSerial: string | undefined;
     installedOn: string | undefined;
@@ -3581,6 +3580,7 @@ export interface ISiteDto {
     acInvoiceNumber: string | undefined;
     acInstalledOn: string | undefined;
     acPayments: StagePaymentDto[];
+    preliminaryEstimate: number | undefined;
     finalInvoice: number | undefined;
     leadGlass: number;
     acUnits: number;
@@ -3705,6 +3705,7 @@ export class StagePaymentDto implements IStagePaymentDto {
     stage!: number;
     share!: number;
     amount!: number;
+    amountKnown!: boolean;
     status!: PaymentStatus;
     requestedOn!: string | undefined;
     paidOn!: string | undefined;
@@ -3733,6 +3734,7 @@ export class StagePaymentDto implements IStagePaymentDto {
             this.stage = _data["stage"];
             this.share = _data["share"];
             this.amount = _data["amount"];
+            this.amountKnown = _data["amountKnown"];
             this.status = _data["status"];
             this.requestedOn = _data["requestedOn"];
             this.paidOn = _data["paidOn"];
@@ -3759,6 +3761,7 @@ export class StagePaymentDto implements IStagePaymentDto {
         data["stage"] = this.stage;
         data["share"] = this.share;
         data["amount"] = this.amount;
+        data["amountKnown"] = this.amountKnown;
         data["status"] = this.status;
         data["requestedOn"] = this.requestedOn;
         data["paidOn"] = this.paidOn;
@@ -3774,6 +3777,7 @@ export interface IStagePaymentDto {
     stage: number;
     share: number;
     amount: number;
+    amountKnown: boolean;
     status: PaymentStatus;
     requestedOn: string | undefined;
     paidOn: string | undefined;
@@ -4336,7 +4340,6 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     engineerId?: string | undefined;
     name?: string;
     contractNumber?: string | undefined;
-    hospital?: string | undefined;
     deviceModel?: string | undefined;
     deviceSerial?: string | undefined;
     installedOn?: string | undefined;
@@ -4349,6 +4352,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     acInstalledOn?: string | undefined;
     leadGlass?: number;
     acUnits?: number;
+    preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
@@ -4383,7 +4387,6 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.engineerId = _data["engineerId"];
             this.name = _data["name"];
             this.contractNumber = _data["contractNumber"];
-            this.hospital = _data["hospital"];
             this.deviceModel = _data["deviceModel"];
             this.deviceSerial = _data["deviceSerial"];
             this.installedOn = _data["installedOn"];
@@ -4396,6 +4399,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.acInstalledOn = _data["acInstalledOn"];
             this.leadGlass = _data["leadGlass"];
             this.acUnits = _data["acUnits"];
+            this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
@@ -4428,7 +4432,6 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["engineerId"] = this.engineerId;
         data["name"] = this.name;
         data["contractNumber"] = this.contractNumber;
-        data["hospital"] = this.hospital;
         data["deviceModel"] = this.deviceModel;
         data["deviceSerial"] = this.deviceSerial;
         data["installedOn"] = this.installedOn;
@@ -4441,6 +4444,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["acInstalledOn"] = this.acInstalledOn;
         data["leadGlass"] = this.leadGlass;
         data["acUnits"] = this.acUnits;
+        data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
@@ -4462,7 +4466,6 @@ export interface IUpdateSiteCommand {
     engineerId?: string | undefined;
     name?: string;
     contractNumber?: string | undefined;
-    hospital?: string | undefined;
     deviceModel?: string | undefined;
     deviceSerial?: string | undefined;
     installedOn?: string | undefined;
@@ -4475,6 +4478,7 @@ export interface IUpdateSiteCommand {
     acInstalledOn?: string | undefined;
     leadGlass?: number;
     acUnits?: number;
+    preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;

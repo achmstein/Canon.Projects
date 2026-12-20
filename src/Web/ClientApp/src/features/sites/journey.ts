@@ -3,7 +3,7 @@ import { EpoxySupply, PaymentStatus, type SiteDto, SitePhase } from '@/web-api-c
 /** A fact a site can be missing. The flows ask for these one small group at a time. */
 export type FactKey =
   | 'contractNumber'
-  | 'hospital'
+  | 'preliminaryEstimate'
   | 'finalInvoice'
   | 'invoiceNumber'
   | 'epoxy'
@@ -41,13 +41,13 @@ export const invoiceDue = (site: SiteDto) =>
   site.isDelivered || (site.payments.find((p) => p.stage === 80)?.status ?? PaymentStatus.NotRequested) !== PaymentStatus.NotRequested
 
 /**
- * Whether a fact is still to be entered. The hospital is never missing (letters fall back to the
- * site's name), and the air conditioning facts only count once the site has air conditioning.
+ * Whether a fact is still to be entered. The estimate is asked for until the 60% it sets is paid, and
+ * the air conditioning facts only count once the site has air conditioning.
  */
 export function isMissing(site: SiteDto, key: FactKey): boolean {
   switch (key) {
-    case 'hospital':
-      return false
+    case 'preliminaryEstimate':
+      return site.preliminaryEstimate == null && site.payments.find((p) => p.stage === 60)?.status !== PaymentStatus.Paid
     case 'invoiceNumber':
       return invoiceDue(site) && !site.invoiceNumber
     case 'keysReceivedOn':
@@ -79,7 +79,7 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
 }
 
 const stepFacts: Record<StepKey, (site: SiteDto) => FactKey[]> = {
-  contract: () => ['contractNumber', 'hospital', 'finalInvoice', 'invoiceNumber', 'epoxy'],
+  contract: () => ['contractNumber', 'preliminaryEstimate', 'finalInvoice', 'invoiceNumber', 'epoxy'],
   installation: (site) => [
     'keysReceivedOn',
     'deviceModel',

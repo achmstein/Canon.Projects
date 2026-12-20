@@ -243,7 +243,6 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
   const ac = track === PaymentTrack.AirConditioning
   const payments = ac ? site.acPayments : site.payments
   const p = payments.find((x) => x.stage === stage)
-  const known = ac ? site.acUnits > 0 : site.finalInvoice != null
   const payee = ac ? (site.acSupplier ?? '') : site.contractorName
   const printUrl = chequeRequestUrl(site.id, stage, ac ? 'ac' : undefined)
 
@@ -270,11 +269,11 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
       <div className='mt-3 flex items-baseline justify-between gap-3'>
         <div>
           <div className='text-xs text-muted-foreground'>{t('dashboard.tranche', { stage })}</div>
-          <div className='text-3xl font-semibold tracking-tight tabular-nums'>{known && p ? money(p.amount) : '—'}</div>
+          <div className='text-3xl font-semibold tracking-tight tabular-nums'>{p?.amountKnown ? money(p.amount) : '—'}</div>
         </div>
         <div className='text-end text-xs text-muted-foreground'>{site.name}</div>
       </div>
-      {!known && <p className='mt-2 text-xs text-muted-foreground'>{t('flow.cheque.noAmount')}</p>}
+      {!p?.amountKnown && <p className='mt-2 text-xs text-muted-foreground'>{t(!ac && stage === 60 ? 'flow.cheque.noAmount60' : 'flow.cheque.noAmount')}</p>}
     </div>
   )
 

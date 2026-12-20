@@ -26,6 +26,38 @@ public class StageConditionsTests
 
     private static SiteMetrics Metrics(Site site, DateOnly today) => SiteCalculator.Calculate(site, Settings, today);
 
+    /// <summary>The figures of a real site's papers: both cheques were issued for exactly these amounts.</summary>
+    [Test]
+    public void Amounts_Take60FromTheEstimate_ThenSettleAgainstTheFinalInvoice()
+    {
+        var site = new Site { Name = "Site", PreliminaryEstimate = 289_270m };
+
+        var before = Metrics(site, Day);
+        before.Tranches.Select(t => t.AmountKnown).ShouldBe([true, false, false, false]);
+        before.Tranches[0].Amount.ShouldBe(173_562m);
+        before.Total.ShouldBe(173_562m);
+
+        site.FinalInvoice = 340_096m;
+
+        var after = Metrics(site, Day);
+        after.Tranches[0].Amount.ShouldBe(173_562m);
+        after.Tranches[1].Amount.ShouldBe(98_514m);
+        after.Tranches.Sum(t => t.Amount).ShouldBe(340_096m);
+        after.Tranches.ShouldAllBe(t => t.AmountKnown);
+    }
+
+    [Test]
+    public void Amounts_WithNoEstimate_AreSharesOfTheFinalInvoice() =>
+        Metrics(NewSite(), Day).Tranches.Select(t => t.Amount).ShouldBe([60_000m, 20_000m, 10_000m, 10_000m]);
+
+    [Test]
+    public void Amounts_WhenTheEstimateWasFarTooHigh_AreNeverNegative()
+    {
+        var site = new Site { Name = "Site", PreliminaryEstimate = 150_000m, FinalInvoice = 100_000m };
+
+        Metrics(site, Day).Tranches.Select(t => t.Amount).ShouldBe([90_000m, 0m, 0m, 10_000m]);
+    }
+
     [Test]
     public void Stage60_IsDueAsSoonAsTheSiteExists()
     {

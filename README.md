@@ -10,6 +10,13 @@ The Projects Department's system (قسم المشروعات), formerly Canon.Con
 
 Each site has a final invoice (المستخلص النهائي) paid in four stages, in order. A stage moves **Not requested → Requested (cheque awaited) → Paid**. Only the latest stage that has started can be undone.
 
+The amounts come from two papers of the contractor's:
+
+- **60%** is a share of the preliminary estimate (المقايسة الابتدائية), its total *before* tax.
+- **80%, 90% and 100%** each bring what was paid up to that percentage of the final invoice's *net*: its total plus 14% VAT, less 1% commercial profits tax.
+
+For example, with an estimate of 289,270 and a final invoice of 340,096 net, the 60% cheque is 173,562 and the 80% cheque is 340,096 × 80% − 173,562 = 98,514. Cheques are rounded down to whole pounds, and the last one takes what is left. A site with no estimate entered takes every stage as a plain share of the final invoice.
+
 A stage's cheque can be requested only once the stage is due:
 
 | Stage | Falls due |

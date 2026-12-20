@@ -2,11 +2,13 @@ using Canon.Projects.Domain.Sites;
 
 namespace Canon.Projects.Application.Sites;
 
-/// <summary>One stage's cheque, with its share and amount of the final invoice.</summary>
+/// <summary>One stage's cheque, with its share and amount.</summary>
 public sealed record StagePaymentDto(
     int Stage,
     decimal Share,
     decimal Amount,
+    /// <summary>Whether what the amount is worked out from has been entered. The amount is 0 until then.</summary>
+    bool AmountKnown,
     PaymentStatus Status,
     DateOnly? RequestedOn,
     DateOnly? PaidOn,
@@ -26,7 +28,6 @@ public sealed record SiteDto
     public required string? EngineerName { get; init; }
     public required string Name { get; init; } = "";
     public required string ContractNumber { get; init; } = "";
-    public required string? Hospital { get; init; }
     public required string? DeviceModel { get; init; }
     public required string? DeviceSerial { get; init; }
     public required DateOnly? InstalledOn { get; init; }
@@ -39,6 +40,9 @@ public sealed record SiteDto
     public required DateOnly? AcInstalledOn { get; init; }
     /// <summary>The air conditioning supplier's two cheques (90%, then 100%), worked out from <see cref="AcUnits"/>.</summary>
     public required IReadOnlyList<StagePaymentDto> AcPayments { get; init; } = [];
+    /// <summary>The preliminary estimate's total before tax: what the 60% cheque is worked out from.</summary>
+    public required decimal? PreliminaryEstimate { get; init; }
+    /// <summary>The final invoice's net, after VAT and the commercial profits tax.</summary>
     public required decimal? FinalInvoice { get; init; }
     public required decimal LeadGlass { get; init; }
     public required decimal AcUnits { get; init; }
@@ -55,7 +59,7 @@ public sealed record SiteDto
     public required string? Notes { get; init; }
     public required int Version { get; init; }
 
-    /// <summary>What the contractor is paid in all: the final invoice.</summary>
+    /// <summary>What the contractor is paid in all: the final invoice, or the 60% of the estimate until it is in.</summary>
     public required decimal Total { get; init; }
     public required decimal Paid { get; init; }
     /// <summary>Cheques asked for and not issued yet.</summary>
@@ -85,7 +89,6 @@ public sealed record SiteDto
             EngineerName = s.Engineer?.Name,
             Name = s.Name,
             ContractNumber = s.ContractNumber,
-            Hospital = s.Hospital,
             DeviceModel = s.DeviceModel,
             DeviceSerial = s.DeviceSerial,
             InstalledOn = s.InstalledOn,
@@ -97,8 +100,9 @@ public sealed record SiteDto
             AcInvoiceNumber = s.AcInvoiceNumber,
             AcInstalledOn = s.AcInstalledOn,
             AcPayments = m.AcTranches
-                .Select(t => new StagePaymentDto((int)t.Stage, t.Share, t.Amount, t.Status, t.RequestedOn, t.PaidOn, t.ChequeNumber, t.DaysWaiting, t.Blocker, t.DueOn))
+                .Select(t => new StagePaymentDto((int)t.Stage, t.Share, t.Amount, t.AmountKnown, t.Status, t.RequestedOn, t.PaidOn, t.ChequeNumber, t.DaysWaiting, t.Blocker, t.DueOn))
                 .ToList(),
+            PreliminaryEstimate = s.PreliminaryEstimate,
             FinalInvoice = s.FinalInvoice,
             LeadGlass = s.LeadGlass,
             AcUnits = s.AcUnits,
@@ -124,7 +128,7 @@ public sealed record SiteDto
             DaysSinceLastPayment = m.DaysSinceLastPayment,
             Alerts = m.Alerts,
             Payments = m.Tranches
-                .Select(t => new StagePaymentDto((int)t.Stage, t.Share, t.Amount, t.Status, t.RequestedOn, t.PaidOn, t.ChequeNumber, t.DaysWaiting, t.Blocker, t.DueOn))
+                .Select(t => new StagePaymentDto((int)t.Stage, t.Share, t.Amount, t.AmountKnown, t.Status, t.RequestedOn, t.PaidOn, t.ChequeNumber, t.DaysWaiting, t.Blocker, t.DueOn))
                 .ToList(),
         };
     }

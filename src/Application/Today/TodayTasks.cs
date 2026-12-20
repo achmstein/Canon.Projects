@@ -95,14 +95,14 @@ public static class TodayTasks
                 new(kind, urgency, site.Id, SiteName: site.Name, ContractorName: site.Contractor?.Name, ContractNumber: site.ContractNumber);
 
             var handover = false;
-            void Scan(PaymentTrack track, IReadOnlyList<TrancheMetrics> tranches, bool amountKnown, string? payee)
+            void Scan(PaymentTrack track, IReadOnlyList<TrancheMetrics> tranches, string? payee)
             {
                 foreach (var t in tranches.Where(t => t.Status == PaymentStatus.Requested))
                 {
                     var late = t.DaysWaiting > settings.ChequeOverdueDays;
                     siteTasks.Add(For(late ? TaskKind.ChequeOverdue : TaskKind.ChequeWaiting, late ? TaskUrgency.Now : TaskUrgency.Waiting) with
                     {
-                        Stage = (int)t.Stage, Track = track, Amount = amountKnown ? t.Amount : null, Days = t.DaysWaiting, DueOn = t.RequestedOn, Payee = payee,
+                        Stage = (int)t.Stage, Track = track, Amount = t.AmountKnown ? t.Amount : null, Days = t.DaysWaiting, DueOn = t.RequestedOn, Payee = payee,
                     });
                 }
 
@@ -120,7 +120,7 @@ public static class TodayTasks
                     case StageBlocker.None:
                         siteTasks.Add(For(TaskKind.RequestCheque, TaskUrgency.Now) with
                         {
-                            Stage = stage, Track = track, Amount = amountKnown ? current.Amount : null, Payee = payee, Days = waited,
+                            Stage = stage, Track = track, Amount = current.AmountKnown ? current.Amount : null, Payee = payee, Days = waited,
                         });
                         break;
                     case StageBlocker.NotDelivered when !handover:
@@ -130,7 +130,7 @@ public static class TodayTasks
                     case StageBlocker.WaitingPeriod when current.DueOn is { } due && due.DayNumber - today.DayNumber <= SoonDays:
                         siteTasks.Add(For(TaskKind.Stage90Soon, TaskUrgency.Soon) with
                         {
-                            Stage = stage, Track = track, Amount = amountKnown ? current.Amount : null, DueOn = due, Days = due.DayNumber - today.DayNumber,
+                            Stage = stage, Track = track, Amount = current.AmountKnown ? current.Amount : null, DueOn = due, Days = due.DayNumber - today.DayNumber,
                         });
                         break;
                     case StageBlocker.FundsNotReceived:
@@ -142,10 +142,10 @@ public static class TodayTasks
                 }
             }
 
-            Scan(PaymentTrack.Contractor, m.Tranches, site.FinalInvoice is not null, null);
+            Scan(PaymentTrack.Contractor, m.Tranches, null);
             // The air conditioning cheques start once its supplier is known.
             if (!string.IsNullOrWhiteSpace(site.AcSupplier))
-                Scan(PaymentTrack.AirConditioning, m.AcTranches, site.AcUnits > 0, site.AcSupplier);
+                Scan(PaymentTrack.AirConditioning, m.AcTranches, site.AcSupplier);
 
             if (m.Alerts.Contains(SiteAlert.EpoxyQuantityMissing))
                 siteTasks.Add(For(TaskKind.EpoxyQuantity, TaskUrgency.Now));

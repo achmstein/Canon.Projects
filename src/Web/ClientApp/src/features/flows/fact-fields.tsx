@@ -51,12 +51,12 @@ export function FactInput({
   switch (fact) {
     case 'contractNumber':
       return <Field>{label}{text('contractNumber', ltr)}</Field>
-    case 'hospital':
+    case 'preliminaryEstimate':
       return (
         <Field>
           {label}
-          {text('hospital')}
-          <FieldDescription>{t('sites.hospitalHint')}</FieldDescription>
+          {number('preliminaryEstimate', { min: 0, step: 0.01 })}
+          <FieldDescription>{t('sites.preliminaryEstimateHint')}</FieldDescription>
         </Field>
       )
     case 'finalInvoice':
@@ -64,7 +64,7 @@ export function FactInput({
         <Field>
           {label}
           {number('finalInvoice', { min: 0, step: 0.01 })}
-          <FieldDescription>{t('flow.facts.finalInvoiceHint')}</FieldDescription>
+          <FieldDescription>{t('sites.finalInvoiceHint')}</FieldDescription>
         </Field>
       )
     case 'invoiceNumber':

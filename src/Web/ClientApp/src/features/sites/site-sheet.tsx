@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Check, FileWarning, Info, MoreHorizontal, Pencil, Printer, Trash2, Undo2, FileCheck2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -300,24 +301,40 @@ type Track = PaymentTrack.Contractor | PaymentTrack.AirConditioning
 
 const trackOf = (site: SiteDto, track: Track) =>
   track === PaymentTrack.AirConditioning
-    ? { payments: site.acPayments, known: site.acUnits > 0, beneficiary: site.acSupplier ?? '', print: (stage: number) => chequeRequestUrl(site.id, stage, 'ac') }
-    : { payments: site.payments, known: site.finalInvoice != null, beneficiary: site.contractorName, print: (stage: number) => chequeRequestUrl(site.id, stage) }
+    ? { payments: site.acPayments, beneficiary: site.acSupplier ?? '', print: (stage: number) => chequeRequestUrl(site.id, stage, 'ac') }
+    : { payments: site.payments, beneficiary: site.contractorName, print: (stage: number) => chequeRequestUrl(site.id, stage) }
+
+/**
+ * What a cheque's amount comes from. With an estimate entered, the 60% is a share of it and each later
+ * cheque tops up what was paid to its stage's part of the final invoice; otherwise it is a plain share.
+ */
+function amountBasis(site: SiteDto, track: Track, p: StagePaymentDto, t: TFunction): string {
+  if (track === PaymentTrack.AirConditioning || site.preliminaryEstimate == null) return percent(p.share)
+  return p.stage === 60 ? t('sites.basisEstimate') : t('sites.basisFinal', { stage: p.stage })
+}
 
 /** The contractor's four cheques and, when the site has air conditioning, its supplier's two. */
 function Payments({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
   const { t } = useTranslation()
   const { start } = useFlow()
+  // The 60% needs the preliminary estimate; every later cheque, the final invoice.
+  const first = site.payments.find((p) => p.stage === 60)
+  const needsEstimate = !first?.amountKnown && first?.status !== PaymentStatus.Paid
   const hasAc = site.acUnits > 0 || !!site.acSupplier || site.acPayments.some((p) => p.status !== PaymentStatus.NotRequested)
   return (
     <div className='space-y-6'>
-      {/* Every amount is a share of the final invoice: until it is known, say so and how to add it. */}
+      {/* Amounts come from the estimate, then the final invoice: until each is known, say so and how to add it. */}
       {site.finalInvoice == null && (
         <div className='flex items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3'>
           <Info className='size-5 shrink-0 text-warning-foreground' />
-          <p className='min-w-0 flex-1 text-sm'>{t('sites.amountsAfterInvoice')}</p>
+          <p className='min-w-0 flex-1 text-sm'>{t(needsEstimate ? 'sites.amountsAfterEstimate' : 'sites.amountsAfterInvoice')}</p>
           {canEdit && (
-            <Button size='sm' className='shrink-0 rounded-full' onClick={() => start({ kind: 'facts', siteId: site.id, facts: ['finalInvoice', 'invoiceNumber'] })}>
-              {t('sites.addInvoice')}
+            <Button
+              size='sm'
+              className='shrink-0 rounded-full'
+              onClick={() => start({ kind: 'facts', siteId: site.id, facts: needsEstimate ? ['preliminaryEstimate'] : ['finalInvoice', 'invoiceNumber'] })}
+            >
+              {t(needsEstimate ? 'sites.addEstimate' : 'sites.addInvoice')}
             </Button>
           )}
         </div>
@@ -354,7 +371,7 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
   const setStep = (step: Step) => start({ kind: 'cheque', siteId: site.id, track, stage: step.stage, action: step.action })
   const [undoing, setUndoing] = useState<StagePaymentDto>()
   const update = usePaymentUpdate(site, track)
-  const { payments, known, print } = trackOf(site, track)
+  const { payments, print } = trackOf(site, track)
   const overdue = track === PaymentTrack.Contractor && site.alerts.includes(SiteAlert.ChequeOverdue)
 
   const current = payments.find((p) => p.status !== PaymentStatus.Paid)
@@ -368,6 +385,7 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
           const last = i === payments.length - 1
           const paid = p.status === PaymentStatus.Paid
           const requested = p.status === PaymentStatus.Requested
+          const fromEstimate = track === PaymentTrack.Contractor && p.stage === 60
           // The first unpaid stage can move only once its own condition is met.
           const blocked = isCurrent && !requested && p.blocker !== StageBlocker.None
           return (
@@ -401,10 +419,10 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
                 <div className='min-w-0 flex-1'>
                   <div className='flex flex-wrap items-baseline gap-x-2'>
                     <span className={cn('text-base font-semibold tabular-nums', !paid && !requested && !isCurrent && 'text-muted-foreground')}>
-                      {known ? money(p.amount) : <span className='text-sm font-normal text-muted-foreground'>{t('sites.afterInvoice')}</span>}
+                      {p.amountKnown ? money(p.amount) : <span className='text-sm font-normal text-muted-foreground'>{t(fromEstimate ? 'sites.afterEstimate' : 'sites.afterInvoice')}</span>}
                     </span>
                     <span className='text-xs text-muted-foreground'>
-                      {t('dashboard.tranche', { stage: p.stage })} · {percent(p.share)}
+                      {t('dashboard.tranche', { stage: p.stage })} · {amountBasis(site, track, p, t)}
                     </span>
                   </div>
                   <div className='mt-0.5 text-xs text-muted-foreground'>
@@ -427,7 +445,7 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
                       </span>
                     )}
                     {blocked && t(track === PaymentTrack.AirConditioning ? `blocker.ac.${p.blocker}` : `blocker.${p.blocker}`, { date: date(p.dueOn) })}
-                    {!paid && !requested && isCurrent && !blocked && (known ? t('cheque.dueNow') : t('cheque.noAmount'))}
+                    {!paid && !requested && isCurrent && !blocked && t(p.amountKnown ? 'cheque.dueNow' : fromEstimate ? 'cheque.noAmount60' : 'cheque.noAmount')}
                     {!paid && !requested && !isCurrent && t('cheque.after', { stage: payments[i - 1]?.stage })}
                   </div>
                 </div>

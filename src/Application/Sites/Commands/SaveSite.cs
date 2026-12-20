@@ -12,7 +12,6 @@ public abstract record SiteFields
     public Guid? EngineerId { get; init; }
     public string Name { get; init; } = "";
     public string? ContractNumber { get; init; }
-    public string? Hospital { get; init; }
     public string? DeviceModel { get; init; }
     public string? DeviceSerial { get; init; }
     public DateOnly? InstalledOn { get; init; }
@@ -25,6 +24,7 @@ public abstract record SiteFields
     public DateOnly? AcInstalledOn { get; init; }
     public decimal LeadGlass { get; init; }
     public decimal AcUnits { get; init; }
+    public decimal? PreliminaryEstimate { get; init; }
     public decimal? FinalInvoice { get; init; }
     public DateOnly? KeysReceivedOn { get; init; }
     public DateOnly? EarthingCertificateOn { get; init; }
@@ -42,7 +42,6 @@ public abstract record SiteFields
         site.EngineerId = EngineerId;
         site.Name = Text.Clean(Name)!;
         site.ContractNumber = Text.Clean(ContractNumber) ?? "";
-        site.Hospital = Text.Clean(Hospital);
         site.DeviceModel = Text.Clean(DeviceModel);
         site.DeviceSerial = Text.Clean(DeviceSerial);
         site.InstalledOn = InstalledOn;
@@ -55,6 +54,7 @@ public abstract record SiteFields
         site.AcInstalledOn = AcInstalledOn;
         site.LeadGlass = LeadGlass;
         site.AcUnits = AcUnits;
+        site.PreliminaryEstimate = PreliminaryEstimate;
         site.FinalInvoice = FinalInvoice;
         site.KeysReceivedOn = KeysReceivedOn;
         site.EarthingCertificateOn = EarthingCertificateOn;
@@ -77,7 +77,6 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
             .WithMessage("التاريخ في المستقبل");
         RuleFor(x => x.Name).NotEmpty().WithMessage("اكتب اسم الموقع").MaximumLength(300);
         RuleFor(x => x.ContractNumber).MaximumLength(100);
-        RuleFor(x => x.Hospital).MaximumLength(300);
         RuleFor(x => x.DeviceModel).MaximumLength(100);
         RuleFor(x => x.DeviceSerial).MaximumLength(100);
         RuleFor(x => x.InvoiceNumber).MaximumLength(100);
@@ -102,6 +101,7 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
             .MustAsync((id, ct) => db.Engineers.AnyAsync(e => e.Id == id, ct))
             .When(x => x.EngineerId is not null)
             .WithMessage("المهندس غير موجود");
+        RuleFor(x => x.PreliminaryEstimate).GreaterThanOrEqualTo(0).When(x => x.PreliminaryEstimate is not null);
         RuleFor(x => x.FinalInvoice).GreaterThanOrEqualTo(0).When(x => x.FinalInvoice is not null);
         RuleFor(x => x.LeadGlass).GreaterThanOrEqualTo(0);
         RuleFor(x => x.AcUnits).GreaterThanOrEqualTo(0);

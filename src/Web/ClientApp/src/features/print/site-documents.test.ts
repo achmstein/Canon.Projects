@@ -46,14 +46,14 @@ describe('missingFor', () => {
 })
 
 describe('roomText', () => {
-  it('names the room from the model and the hospital it is in', () => {
-    expect(roomText(site({ deviceModel: 'Aquilion Lightning', hospital: 'مستشفى فاقوس العام' }))).toBe(
+  it('names the room from the model and the site it is in', () => {
+    expect(roomText(site({ deviceModel: 'Aquilion Lightning', name: 'مستشفى فاقوس العام' }))).toBe(
       'غرفة الأشعة المقطعية بمستشفى فاقوس العام'
     )
-    expect(roomText(site({ deviceModel: 'VANTAGE ORIAN', hospital: 'المستشفى الجامعي' }))).toBe('غرفة الرنين المغناطيسي بالمستشفى الجامعي')
+    expect(roomText(site({ deviceModel: 'VANTAGE ORIAN', name: 'المستشفى الجامعي' }))).toBe('غرفة الرنين المغناطيسي بالمستشفى الجامعي')
   })
 
-  it('falls back to the model, then to the device, and to the site when no hospital is entered', () => {
+  it('falls back to the model, then to the device', () => {
     expect(roomText(site({ deviceModel: 'Radrex-i' }))).toBe('غرفة جهاز Radrex-i بموقع')
     expect(roomText(site({}))).toBe('غرفة الجهاز بموقع')
   })

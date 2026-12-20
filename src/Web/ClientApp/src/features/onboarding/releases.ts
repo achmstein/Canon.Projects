@@ -9,6 +9,18 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    id: '2026-12-20',
+    items: [
+      {
+        title: { ar: 'المقايسة الابتدائية', en: 'The preliminary estimate' },
+        body: {
+          ar: 'أضفها في خطوة «العقد» مكان المستشفى: دفعة 60% تُحسب من إجماليها قبل الضريبة، ثم تُكمل دفعة 80% المصروف إلى 80% من صافي المستخلص النهائي.',
+          en: "Add it in the Contract step, where the hospital was: the 60% comes from its total before tax, then the 80% tops up what was paid to 80% of the final invoice's net.",
+        },
+      },
+    ],
+  },
+  {
     id: '2026-12-18',
     items: [
       {

@@ -24,8 +24,8 @@ const normal = (v: string) => v.trim().replace(/\s+/g, ' ').toUpperCase()
 export const deviceModelNamed = (name: string | null | undefined) =>
   name ? deviceModels.find((m) => normal(m.model) === normal(name)) : undefined
 
-/** Who the papers are addressed to: the hospital, or the site's name when none is entered. */
-export const addresseeOf = (site: SiteDto) => site.hospital || site.name
+/** Who the papers are addressed to: the hospital, which is what the site is named after. */
+export const addresseeOf = (site: SiteDto) => site.name
 
 /** The room each family of models goes in, as the cheque requests name it; known by the model's first word. */
 const rooms: [family: RegExp, room: string][] = [

@@ -39,11 +39,11 @@ public sealed class SitesExcelExporter : ISitesExporter
         [
             "م", "المقاول", "اسم الموقع", "رقم العقد", "مهندس الموقع",
             "60%", "80%", "90%", "100%",
-            "Lead Glass", "A/C'S", "المستخلص النهائي",
+            "Lead Glass", "A/C'S", "المقايسة الابتدائية", "المستخلص النهائي",
             "المصروف", "في انتظار الشيك", "لم يطلب", "المتبقي",
             "الخطوة التالية", "التسليم", "تنبيه", "ملاحظات",
         ];
-        const int firstMoney = 10, lastMoney = 16;
+        const int firstMoney = 10, lastMoney = 17;
 
         ws.Cell(1, 1).Value = title;
         ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14);
@@ -79,6 +79,8 @@ public sealed class SitesExcelExporter : ISitesExporter
             }
             ws.Cell(r, c++).Value = s.LeadGlass;
             ws.Cell(r, c++).Value = s.AcUnits;
+            if (s.PreliminaryEstimate is { } estimate) ws.Cell(r, c).Value = estimate;
+            c++;
             if (s.FinalInvoice is { } inv) ws.Cell(r, c).Value = inv;
             c++;
             ws.Cell(r, c++).Value = m.Paid;

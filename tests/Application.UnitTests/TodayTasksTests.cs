@@ -51,6 +51,15 @@ public class TodayTasksTests
     }
 
     [Test]
+    public void Estimate_GivesThe60ChequeItsAmount_BeforeTheFinalInvoice()
+    {
+        var site = NewSite(invoice: null);
+        site.PreliminaryEstimate = 289_270m;
+
+        Build([site]).Single(t => t.Kind == TaskKind.RequestCheque).Amount.ShouldBe(173_562m);
+    }
+
+    [Test]
     public void NotHandedOver_CarriesTheReason()
     {
         var site = NewSite();

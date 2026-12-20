@@ -7,6 +7,8 @@ namespace Canon.Projects.Domain.Sites;
 /// <summary>
 /// A site a contractor works on. The contractor is paid the final invoice in four stages
 /// (60%, 80%, 90%, 100%), one cheque each, in order: a stage's cheque is requested, then paid.
+/// The 60% is paid before the final invoice exists, so it is worked out from the preliminary
+/// estimate; the 80% then brings what was paid up to 80% of the final invoice.
 /// Each stage falls due on its own condition: 60% once the site is entered, 80% once the site is
 /// handed over, 90% two months after the 80% cheque is paid, 100% once the contract dues are received.
 /// The air conditioning supplier is paid its own invoice in two cheques: 90% once the units are
@@ -21,9 +23,6 @@ public class Site : BaseEntity
 
     public string Name { get; set; } = "";
     public string ContractNumber { get; set; } = "";
-
-    /// <summary>The hospital the device goes to: who letters and certificates are addressed to. The site name when empty.</summary>
-    public string? Hospital { get; set; }
 
     /// <summary>The device installed on the site, e.g. AQUILION PRIME, and its serial number.</summary>
     public string? DeviceModel { get; set; }
@@ -40,7 +39,15 @@ public class Site : BaseEntity
     public string? ElectricalCable { get; set; }
     public int? BreakerAmps { get; set; }
 
-    /// <summary>The final invoice (المستخلص النهائي): the total the contractor is paid across the four stages.</summary>
+    /// <summary>
+    /// The contractor's preliminary estimate (المقايسة الابتدائية): its total before tax. The 60% cheque is a share of it.
+    /// </summary>
+    public decimal? PreliminaryEstimate { get; set; }
+
+    /// <summary>
+    /// The final invoice (المستخلص النهائي): its net, with 14% VAT added and the 1% commercial profits tax
+    /// taken off. It is the total the contractor is paid across the four stages.
+    /// </summary>
     public decimal? FinalInvoice { get; set; }
 
     /// <summary>Kept for reference; it does not change what the contractor is paid.</summary>
