@@ -6,12 +6,11 @@ import { AcCheck, EpoxySupply, FoundCheck, type SiteDto } from '@/web-api-client
 import { date, money, quantity } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { ListGroup, ListRow } from '@/components/ui/list-group'
-import { factLabel } from '@/features/flows/facts'
 import { type Flow, startText, useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
 import { type FactKey, isSkipped, type JourneyStep, journeyOf, lockedBy, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
+import { StepFacts, StepProgress } from './step-facts'
 
 /** Facts that read left to right in either language: codes and numbers. */
 const ltrFacts: FactKey[] = ['contractNumber', 'invoiceNumber', 'deviceModel', 'deviceSerial', 'electricalCable', 'acInvoiceNumber', 'estimateNumber']
@@ -94,11 +93,11 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
   }
 }
 
-/** The flow a step's own button starts, beyond filling in facts: the inspection, the drawings, the preparation, the hand-over and the contract dues. */
+/** The flow a step's own button starts, beyond filling in facts: the inspection, the drawings, the preparation, the installation, the hand-over and the contract dues. */
 function stepFlow(step: JourneyStep, site: SiteDto): Flow | undefined {
   if (step.state === 'done') return undefined
-  // The inspection, the drawings and the preparation open only in their turn, and the hand-over once the device is installed.
-  if ((step.key === 'inspection' || step.key === 'drawings' || step.key === 'preparation') && step.state === 'current') return { kind: 'step', siteId: site.id, step: step.key }
+  // The work steps open only in their turn, and the hand-over once the device is installed.
+  if ((step.key === 'inspection' || step.key === 'drawings' || step.key === 'preparation' || step.key === 'installation') && step.state === 'current') return { kind: 'step', siteId: site.id, step: step.key }
   if (step.key === 'handover' && site.installedOn) return { kind: 'handover', siteId: site.id }
   if (step.key === 'dues') return { kind: 'dues', siteId: site.id }
   return undefined
@@ -113,7 +112,14 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
   const { t } = useTranslation()
   const { start } = useFlow()
   const steps = journeyOf(site)
-  const [open, setOpen] = useState<string | undefined>(() => steps.find((s) => s.state === 'current')?.key)
+  const current = steps.find((s) => s.state === 'current')?.key
+  const [open, setOpen] = useState<string | undefined>(current)
+  // Once a step is finished, the list moves on to the next one with it.
+  const [shown, setShown] = useState(current)
+  if (shown !== current) {
+    setShown(current)
+    setOpen(current)
+  }
 
   return (
     <ol className='rounded-2xl border bg-card p-2'>
@@ -122,6 +128,7 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
         const expanded = open === step.key
         const flow = stepFlow(step, site)
         const canExpand = step.facts.length > 0
+        const recorded = step.facts.filter((f) => factValue(site, f, t) && !step.missing.includes(f)).length
         const fillable = step.missing.filter((f) => !lockedBy(site, f))
         return (
           <li key={step.key} className='relative'>
@@ -165,8 +172,10 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
                   </span>
                 </button>
 
+                {step.state === 'current' && step.missing.length > 0 && <StepProgress done={recorded} total={recorded + step.missing.length} />}
+
                 {canEdit && flow && (
-                  <Button size='sm' className='mt-2 rounded-full' onClick={() => start(flow)}>
+                  <Button size='sm' variant={step.state === 'current' ? 'default' : 'outline'} className='mt-2 rounded-full' onClick={() => start(flow)}>
                     {t(...startText(flow))}
                   </Button>
                 )}
@@ -179,27 +188,9 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
 
                 {expanded && (
                   <div className='mt-3 space-y-3 animate-in fade-in-0 slide-in-from-top-1'>
-                    <ListGroup>
-                      {step.facts.map((f) => {
-                        const value = factValue(site, f, t)
-                        const lock = lockedBy(site, f)
-                        const missing = step.missing.includes(f) && !lock
-                        return (
-                          <ListRow
-                            key={f}
-                            label={t(factLabel[f])}
-                            hint={f === 'cables' ? site.cableNotes : undefined}
-                            value={value}
-                            ltr={ltrFacts.includes(f)}
-                            placeholder={lock ? t(`journey.after.${lock}`) : canEdit ? t('journey.add') : '—'}
-                            missing={missing}
-                            onClick={canEdit && !lock ? () => start({ kind: 'facts', siteId: site.id, facts: [f] }) : undefined}
-                          />
-                        )
-                      })}
-                    </ListGroup>
+                    <StepFacts site={site} step={step} canEdit={canEdit} valueOf={(f) => factValue(site, f, t)} ltr={ltrFacts} />
                     {canEdit && !flow && fillable.length > 1 && (
-                      <Button size='sm' className='w-full rounded-xl' onClick={() => start({ kind: 'facts', siteId: site.id, facts: fillable })}>
+                      <Button size='sm' variant='outline' className='w-full rounded-xl' onClick={() => start({ kind: 'facts', siteId: site.id, facts: fillable })}>
                         <Plus />
                         {t('journey.fillAll', { count: fillable.length })}
                       </Button>

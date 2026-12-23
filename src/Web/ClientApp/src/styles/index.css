@@ -34,6 +34,12 @@
     overflow: unset !important;
   }
 
+  /* The phone's tab bar goes away while a sheet or dialog is open: it cannot be used behind one, and
+     the keyboard would otherwise carry it up the screen. */
+  body:has(:is([data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content'])[data-state='open']) [data-slot='bottom-nav'] {
+    display: none !important;
+  }
+
   /* Cursor pointer for buttons */
   button:not(:disabled),
   [role='button']:not(:disabled) {

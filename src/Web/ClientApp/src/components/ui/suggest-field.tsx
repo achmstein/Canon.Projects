@@ -37,9 +37,10 @@ export function SuggestField({
           className
         )}
       />
+      {/* The list is drawn inside the Field, which stretches its children: its own width has to win. */}
       <AutocompleteContent
         sideOffset={4}
-        className='z-50 max-h-(--available-height) w-(--anchor-width) overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0'
+        className='z-50 max-h-(--available-height) w-(--anchor-width)! overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0'
       >
         <AutocompleteList>
           {suggestions.map((s) => (

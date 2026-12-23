@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react'
 import type { SettingsDto, SiteDto } from '@/web-api-client'
 import { cn } from '@/lib/utils'
-import { addresseeOf, certificateWording, deviceModelNamed, durationText, signatory } from './site-documents'
+import { addresseeOf, deviceModelNamed, durationText, signatory } from './site-documents'
 
 /**
  * The papers a site prints besides its cheque requests, each one A4 page and worded as the
- * company's own templates: the store issue request for epoxy, the requirements letter and the
- * warranty certificate (in Arabic, on the pre-printed letterhead), and the contract's own
- * certificates (in English, blank, to fill in by hand).
+ * company's own templates: the store issue request for epoxy, and the requirements letter
+ * and the warranty certificate, on the pre-printed letterhead.
  */
 
 const paperDate = (v: string | undefined) => {
@@ -18,11 +17,11 @@ const paperDate = (v: string | undefined) => {
 
 const plainNumber = (v: number | undefined) => (v == null ? '' : new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(v))
 
-function Page({ children, className, ltr }: { children: ReactNode; className?: string; ltr?: boolean }) {
+function Page({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
-      dir={ltr ? 'ltr' : 'rtl'}
-      lang={ltr ? 'en' : 'ar'}
+      dir='rtl'
+      lang='ar'
       className={cn('mx-auto box-border flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white text-black paper-form', className)}
       style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
     >
@@ -166,166 +165,5 @@ export function StoreIssueRequest({ site, settings, date }: { site: SiteDto; set
         <span>الحسابات</span>
       </div>
     </Page>
-  )
-}
-
-/** The wording that differs between the contracts' certificates. */
-const wordings = {
-  upa: {
-    party: 'UPA',
-    us: 'Supplier',
-    appendix: { cor: 'E', coico: 'N', cofcom: 'M' },
-    receivedAt: '(The Buyer s warehouse)',
-    representative: "The UPA's Representative:",
-    coicoEndUser: 'As an authorized agent of the End USER as Appendix F, I confirm that the above information is accurate and correct.',
-    cofcomCompleted: 'THIS CERTIFICATE IS TO CERTIFY THAT THE SUPPLIER HAS COMPLETED HIS OBLIGATIONS UNDER THIS CONTRACT EXCEPT FOR THE WARRANTY OBLIGATION',
-    cofcomUs: 'As a duly authorized agent of the Supplier, I confirm that the above information is accurate and correct.',
-    cofcomEndUser: "As an authorized agent of the UPA's or his Representative, I confirm that the above information is accurate and correct.",
-  },
-  goe: {
-    party: 'GOE',
-    us: 'Contractor',
-    appendix: { cor: 'E', coico: 'M', cofcom: 'P' },
-    receivedAt: '(Destinations as described in Attachment "F")',
-    representative: "The GOE's or [End-user] Representative :",
-    coicoEndUser:
-      'As an authorized agent of the GOE\'s or [End-user] Representative as attachment "F", I confirm that the above information is accurate and correct.',
-    cofcomCompleted: 'THIS CERTIFICATE IS TO CERTIFY THAT THE CONTRACTOR HAS COMPLETED HIS OBLIGATIONS UNDER THIS CONTRACT EXCEPT FOR THE WARRANTY OBLIGATION',
-    cofcomUs: 'As a duly authorized agent of the Contractor, I confirm that the above information is accurate and correct.',
-    cofcomEndUser:
-      'As an authorized agent of the GOE\'s or [End-user] Representative as attachment "F", I confirm that the above information is accurate and correct.',
-  },
-}
-
-function Certificate({ contractNumber, title, children }: { contractNumber: string; title: ReactNode; children: ReactNode }) {
-  const w = wordings[certificateWording(contractNumber)]
-  return (
-    <Page ltr className='px-[20mm] pt-[16mm] pb-[16mm] paper-small leading-snug'>
-      <div className='border-b border-black pb-[1mm]'>Contract # {contractNumber}</div>
-      <h1 className='mt-[6mm] paper-heading font-bold'>{title}</h1>
-      <div className='flex-1'>{children}</div>
-      <div className='flex items-end justify-between font-bold'>
-        <span className='border-t border-black pt-[1mm]'>For the {w.party}</span>
-        <span className='border-t border-black pt-[1mm]'>For the {w.us}</span>
-      </div>
-    </Page>
-  )
-}
-
-const box = 'border border-black px-[2mm] py-[1.2mm]'
-
-function SignatureCells({ left, right }: { left: string; right: string }) {
-  return (
-    <div className='grid grid-cols-2'>
-      {[left, right].map((text) => (
-        <div key={text} className={cn(box, 'flex min-h-[62mm] flex-col')}>
-          <p className='flex-1'>{text}</p>
-          <div className='border-t-2 border-black pt-[1mm]'>Signature</div>
-          <div className='mt-[8mm] border-t-2 border-black pt-[1mm]'>Title</div>
-          <div className='mt-[1.5mm]'>Date:</div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** Certificate of Receipt, blank but for the contract number. */
-export function CertificateOfReceipt({ contractNumber }: { contractNumber: string }) {
-  const w = wordings[certificateWording(contractNumber)]
-  return (
-    <Certificate
-      contractNumber={contractNumber}
-      title={
-        <>
-          Appendix {w.appendix.cor}: <span className='underline'>CERTIFICATE OF RECEIPT</span>
-        </>
-      }
-    >
-      <p className='mt-[6mm]'>
-        This certifies that the following shipment and invoice has been received by the {w.party}&apos;s or [ End-user ] Representative at{' '}
-        <b>{w.receivedAt}</b>.
-      </p>
-      <div className='mt-[4mm] space-y-[7.5mm]'>
-        {['CONTRACT #:', 'TERMS OF DELIVERY:', 'INVOICE NUMBER:', 'INVOICE DATE:', 'DATE RECEIVED:', 'PIECES:', 'WEIGHT:', 'VALUE:'].map((label) => (
-          <div key={label}>{label}</div>
-        ))}
-      </div>
-      <p className='mt-[8mm] paper-text'>
-        COMMENTS: please indicate any damage identified to have resulted during inland transportation, also note any discrepancies between
-        number of items received and the number identified on the notice of availability.
-      </p>
-      <div className='mt-[2mm] space-y-[5.5mm]'>
-        {Array.from({ length: 7 }, (_, i) => (
-          <div key={i} className='h-0 border-b border-black' />
-        ))}
-      </div>
-      <div className='mt-[8mm] font-bold underline'>{w.representative}</div>
-      <div className='mt-[2mm] space-y-[2mm]'>
-        <div>
-          SIGNATURE: <span className='ms-[4mm] inline-block w-[60mm] border-b border-black' />
-        </div>
-        <div>
-          NAME AND TITLE: <span className='inline-block w-[60mm] border-b border-black' />
-        </div>
-      </div>
-      <p className='mt-[8mm] paper-tiny'>
-        This certificate must be signed in three originals, one for the {w.us} and two for the {w.party}
-      </p>
-    </Certificate>
-  )
-}
-
-/** Certificate of Installation and Checkout (CoICo), blank but for the contract number. */
-export function CertificateOfInstallation({ contractNumber }: { contractNumber: string }) {
-  const w = wordings[certificateWording(contractNumber)]
-  return (
-    <Certificate
-      contractNumber={contractNumber}
-      title={
-        <>
-          Appendix {w.appendix.coico}: <span className='underline'>CERTIFICATE OF INSTALLATION AND CHECKOUT (CoICo)</span>
-        </>
-      }
-    >
-      <div className='mt-[12mm] border border-black'>
-        <div className={cn(box, 'font-bold')}>Contract Number:</div>
-        <div className='grid grid-cols-[2fr_3fr]'>
-          <div className={box}>CLIN No.:</div>
-          <div className={box}>ITEM NOMENCLATURE:</div>
-        </div>
-        <div className={box}>DATE OF INSTALLATION COMPLETION:</div>
-        <div className={box}>DATE OF ITEM TESTING FOR CHECKOUT:</div>
-        <div className={box}>
-          THIS CERTIFICATE IS TO CERTIFY THAT THE CONTRACTOR HAS SUCCESSFULLY COMPLETED INSTALLATION AND CHECKOUT OF THE ITEM LISTED ABOVE,
-          AND THAT THE ITEM IS PERFORMING IN ACCORDANCE WITH THE CONTRACT SPECIFICATION.
-        </div>
-        <SignatureCells
-          left='As a duly authorized agent of the Contractor, I confirm that the above information is accurate and correct.'
-          right={w.coicoEndUser}
-        />
-      </div>
-    </Certificate>
-  )
-}
-
-/** Certificate of Final Completion (CoFCom), blank but for the contract number. */
-export function CertificateOfCompletion({ contractNumber }: { contractNumber: string }) {
-  const w = wordings[certificateWording(contractNumber)]
-  return (
-    <Certificate
-      contractNumber={contractNumber}
-      title={
-        <>
-          Appendix {w.appendix.cofcom}: <span className='underline'>CERTIFICATE OF FINAL COMPLETION (CoFCom)</span>
-        </>
-      }
-    >
-      <div className='mt-[12mm] border border-black'>
-        <div className={cn(box, 'font-bold')}>Contract Number:</div>
-        <div className={box}>FINAL COMPLETION DATE:</div>
-        <div className={cn(box, 'min-h-[16mm]')}>{w.cofcomCompleted}</div>
-        <SignatureCells left={w.cofcomUs} right={w.cofcomEndUser} />
-      </div>
-    </Certificate>
   )
 }

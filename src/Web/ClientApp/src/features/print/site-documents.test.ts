@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EpoxySupply, type SiteDto } from '@/web-api-client'
-import { certificateWording, deviceModelNamed, durationText, missingFor, roomText } from './site-documents'
+import { deviceModelNamed, durationText, missingFor, roomText } from './site-documents'
 
 const site = (over: Partial<SiteDto>) => ({ name: 'موقع', epoxySupply: EpoxySupply.None, ...over }) as SiteDto
 
@@ -28,13 +28,6 @@ describe('missingFor', () => {
     expect(missingFor('electrical', site({}))).toEqual(['deviceModel', 'electricalCable', 'breakerAmps'])
     expect(missingFor('electrical', site({ deviceModel: 'Other', electricalCable: '3x95+1x50', breakerAmps: 300 }))).toEqual([])
     expect(deviceModelNamed(' aquilion  lightning ')?.breakerAmps).toBe(150)
-  })
-
-  it('prints the certificates blank at any time, in the wording of the contract', () => {
-    expect(missingFor('cor', site({}))).toEqual([])
-    expect(certificateWording('CAIRO/N/UPA/CANON/RAD/2021/53')).toBe('upa')
-    expect(certificateWording('CAIRO/N/UP-MS-MT/CANON/RAD/2020/91')).toBe('goe')
-    expect(certificateWording(undefined)).toBe('goe')
   })
 
   it('lists everything the warranty certificate still needs', () => {

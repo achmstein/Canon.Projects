@@ -2,11 +2,8 @@ import { EpoxySupply, type SiteDto } from '@/web-api-client'
 
 /** The papers a site can print besides its cheque requests, and what each one needs first. */
 
-export const siteDocuments = ['store-issue', 'electrical', 'warranty', 'cor', 'coico', 'cofcom'] as const
+export const siteDocuments = ['store-issue', 'electrical', 'warranty'] as const
 export type SiteDocument = (typeof siteDocuments)[number]
-
-/** The contract's own certificates. They print blank, to fill in by hand, under the contract number. */
-export const certificates: SiteDocument[] = ['cor', 'coico', 'cofcom']
 
 /**
  * The models we know. The cable and breaker a site needs depend on its distance from the main
@@ -43,12 +40,8 @@ export function roomText(site: SiteDto): string {
   return `${what} ب${addresseeOf(site).trim()}`
 }
 
-/** Signs the letters and certificates: the position only. */
+/** Signs the letter and the warranty: the position only. */
 export const signatory = { company: 'ميديكال تكنولوجي للتجارة', title: 'مدير المشروعات' }
-
-/** Contract 53's certificates speak of the UPA and the Supplier; 54's and 91's of the GOE and the Contractor. */
-export const certificateWording = (contractNumber: string | null | undefined): 'upa' | 'goe' =>
-  /\/UPA\//i.test(contractNumber ?? '') ? 'upa' : 'goe'
 
 /**
  * What is still missing before a document can be printed, as keys under `documents.missing`.
@@ -70,10 +63,6 @@ export function missingFor(doc: SiteDocument, site: SiteDto): string[] {
         !site.warrantyFrom && (site.isDelivered ? 'installedOn' : 'handover'),
         !site.warrantyMonths && 'warrantyMonths',
       ].filter((v): v is string => !!v)
-    case 'cor':
-    case 'coico':
-    case 'cofcom':
-      return []
   }
 }
 

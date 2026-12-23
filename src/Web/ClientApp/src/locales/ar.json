@@ -108,8 +108,8 @@
     "invoiceNumber": "رقم الفاتورة",
     "documents": "المستندات",
     "deviceModelHint": "اختر من القائمة أو اكتب موديلًا آخر.",
-    "electricalCable": "مقاس كابل الكهرباء",
-    "breakerAmps": "القاطع (أمبير)",
+    "electricalCable": "المقاس المطلوب للكابل",
+    "breakerAmps": "القاطع المطلوب (أمبير)",
     "electricalHint": "يختلفان حسب المسافة إلى اللوحة الرئيسية، ويُكتبان في خطاب متطلبات الكهرباء.",
     "ac": "التكييفات",
     "acSupplier": "مورد التكييفات",
@@ -490,18 +490,10 @@
       "deviceSerial": "الرقم المسلسل",
       "installedOn": "تاريخ التركيب",
       "warrantyMonths": "مدة الضمان",
-      "electricalCable": "كابل الكهرباء",
-      "breakerAmps": "قدرة القاطع",
+      "electricalCable": "المقاس المطلوب للكابل",
+      "breakerAmps": "القاطع المطلوب",
       "handover": "تسليم الموقع"
     },
-    "certificates": "شهادات العقد",
-    "certificatesHint": "تُطبع فارغة برقم العقد، وتُملأ يدويًّا.",
-    "cor": "COR - شهادة الاستلام",
-    "corHint": "Certificate of Receipt",
-    "coico": "COICO - شهادة التركيب والتشغيل",
-    "coicoHint": "Certificate of Installation and Checkout",
-    "cofcom": "COFCOM - شهادة الإتمام النهائي",
-    "cofcomHint": "Certificate of Final Completion",
     "earthing": "شهادة الأرضي",
     "leakage": "شهادة قياس التسريب",
     "received": "شهادات تُستلم",
@@ -698,7 +690,7 @@
       "hint": "اسم الموقع والمهندس وموديل الجهاز، ويُطلب المقاول وبقية البيانات عند حلول خطوتها.",
       "create": "أضف الموقع",
       "created": "أُضيف موقع {{name}}",
-      "createdHint": "الخطوة التالية: المعاينة.",
+      "createdHint": "نرشدك خطوة بخطوة، والبداية بالمعاينة. ويمكنك التوقف في أي وقت والمتابعة لاحقًا.",
       "contractorLater": "يُحدَّد عند التجهيز"
     },
     "cheque": {
@@ -761,7 +753,7 @@
         "preliminaryEstimate": "المقايسة الابتدائية",
         "finalInvoice": "المستخلص النهائي",
         "invoiceNumber": "فاتورة المقاول",
-        "epoxy": "الإيبوكسي",
+        "epoxy": "توريد الإيبوكسي",
         "deviceModel": "الجهاز",
         "deviceSerial": "الجهاز",
         "electricalCable": "المتطلبات الكهربائية",
@@ -815,9 +807,10 @@
       "inspection": "تمت المعاينة",
       "preparation": "تم الانتهاء من تجهيز الموقع",
       "installation": "سُجّل التركيب",
-      "partly": "ما زال ينقص الخطوة بعض البيانات، وتجدها في «اليوم».",
+      "partly": "حُفظ ما أدخلته. ولإنهاء الخطوة ينقص: {{what}}.",
       "drawings": "اكتمل الرسم الهندسي واعتماد العميل"
-    }
+    },
+    "comma": "، "
   },
   "journey": {
     "missingCount": "ينقص {{count}}",
@@ -869,6 +862,13 @@
       "title": "الرسم الهندسي واستلام الموقع",
       "current": "لم يكتمل الرسم والاعتماد بعد",
       "done": "اكتمل الرسم واعتمده العميل"
+    },
+    "progress": "{{done}} من {{total}}",
+    "sections": {
+      "contract": "المقاول والمقايسة",
+      "works": "أعمال الموقع",
+      "supplies": "التوريدات والتكييفات",
+      "finish": "المفاتيح والانتهاء"
     }
   },
   "tour": {
@@ -937,19 +937,19 @@
     "printLetter": "اطبع الخطاب",
     "fillLetter": "أكمل بيانات الخطاب",
     "cables": "كابل الكهرباء والأرضي",
-    "cableNotes": "ملاحظات: كابل الكهرباء والقاطع",
+    "cableNotes": "مواصفات الكابل والقاطع الموجودين (اختياري)",
     "cableNotesExample": "مثال: كابل 3x70+1x35، قاطع 250 أمبير",
     "storage": "مكان التشوين",
     "storageOn": "تاريخ مكان التشوين",
     "structural": "التعديلات الإنشائية"
   },
   "preparation": {
-    "epoxy": "الإيبوكسي",
+    "epoxy": "الانتهاء من الإيبوكسي",
     "leadGlass": "الزجاج الرصاص",
-    "ac": "الانتهاء من توريد وتركيب التكييفات",
+    "ac": "تركيب التكييفات",
     "deviceEntry": "دخول الجهاز",
-    "estimateAmount": "قيمة المقايسة الابتدائية",
-    "estimateNumber": "رقم المقايسة الابتدائية",
+    "estimateAmount": "قيمة المقايسة",
+    "estimateNumber": "رقم المقايسة",
     "estimateSubmittedOn": "تاريخ تقديم المقايسة",
     "worksStarted": "بدء الأعمال",
     "desk": "المكتب (Desk)",
@@ -957,7 +957,8 @@
     "thirdPartyPick": "ما الذي يحتاجه الموقع من الطرف الثالث؟",
     "thirdPartyHint": "اختر ما يلزم فقط، ثم علّم على كل بند عند توريده.",
     "supplied": "توريد {{name}}",
-    "finished": "الانتهاء من الموقع"
+    "finished": "الانتهاء من الموقع",
+    "epoxySupply": "توريد الإيبوكسي"
   },
   "foundCheck": {
     "NotChecked": "لم يُعاين",

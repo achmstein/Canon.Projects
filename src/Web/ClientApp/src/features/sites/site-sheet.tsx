@@ -38,7 +38,7 @@ import { NextStep } from '@/components/next-step'
 import { DetailSheet, PropertyList } from '@/components/page'
 import { StageProgress } from '@/components/stage-progress'
 import { StatusBadge } from '@/components/status-badge'
-import { certificates, missingFor, siteDocumentUrl, siteDocuments, type SiteDocument } from '@/features/print/site-documents'
+import { missingFor, siteDocumentUrl, siteDocuments, type SiteDocument } from '@/features/print/site-documents'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
 import { useFlow } from '@/features/flows/flow-store'
 import { type FactKey } from './journey'
@@ -209,29 +209,10 @@ function SiteFacts({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
 
 /** The site's papers besides the cheque requests: each one prints once the site holds what it says. */
 function Documents({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
-  const { t } = useTranslation()
-  const own = siteDocuments.filter((d) => !certificates.includes(d))
   return (
     <div className='space-y-5'>
-      <DocumentList site={site} docs={own} canEdit={canEdit} />
+      <DocumentList site={site} docs={siteDocuments} canEdit={canEdit} />
       <ReceivedPapers site={site} canEdit={canEdit} />
-      <DocumentList
-        site={site}
-        docs={certificates}
-        canEdit={canEdit}
-        title={t('documents.certificates')}
-        footer={
-          <>
-            {t('documents.certificatesHint')}
-            {site.contractNumber && (
-              <>
-                {' '}
-                <bdi dir='ltr'>{site.contractNumber}</bdi>
-              </>
-            )}
-          </>
-        }
-      />
     </div>
   )
 }
@@ -263,7 +244,7 @@ function ReceivedPapers({ site, canEdit }: { site: SiteDto; canEdit: boolean }) 
 }
 
 /** Papers as rows: tap one that is ready to print it, or one that lacks something to fill that in. */
-function DocumentList({ site, docs, canEdit, title, footer }: { site: SiteDto; docs: SiteDocument[]; canEdit: boolean; title?: string; footer?: React.ReactNode }) {
+function DocumentList({ site, docs, canEdit, title, footer }: { site: SiteDto; docs: readonly SiteDocument[]; canEdit: boolean; title?: string; footer?: React.ReactNode }) {
   const { t } = useTranslation()
   const { start } = useFlow()
   // The hand-over is a step of its own: asked for once the other details are in, and in its turn.

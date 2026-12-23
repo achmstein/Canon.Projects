@@ -21,6 +21,9 @@ type FlowState = {
   flow?: Flow
   /** Changes with every flow started, so starting the same flow again starts it afresh. */
   key: number
+  /** The site whose page opens once the guide is left: a new one, which has not been seen yet. */
+  landOn?: string
+  setLandOn: (siteId?: string) => void
   start: (flow: Flow) => void
   close: () => void
 }
@@ -28,6 +31,8 @@ type FlowState = {
 export const useFlow = create<FlowState>()((set) => ({
   flow: undefined,
   key: 0,
+  landOn: undefined,
+  setLandOn: (landOn) => set({ landOn }),
   start: (flow) => set((s) => ({ flow, key: s.key + 1 })),
   close: () => set({ flow: undefined }),
 }))
@@ -42,7 +47,8 @@ export const startText = (flow: Flow): [key: string, values: { stage: number | '
  * What to do next on a site, as a flow, when there is something the user can do now: request a
  * cheque that is due, record the step it waits for (inspection, drawings, preparation, installation), confirm
  * the hand-over, record the contract dues or the A/C installation.
- * Nothing when the site waits on others (a cheque requested, the two months) or is settled.
+ * While a cheque is with others, the work on the site goes on: the installation, then the hand-over.
+ * Nothing when the site only waits on others (the two months) or is settled.
  */
 export function suggestFor(site: SiteDto): Flow | undefined {
   const tracks = [
@@ -67,5 +73,7 @@ export function suggestFor(site: SiteDto): Flow | undefined {
           : { kind: 'step', siteId: site.id, step: site.inspectionPassed ? 'drawings' : 'inspection' }
     }
   }
+  if (site.preparationPassed && !site.isDelivered)
+    return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
   return undefined
 }

@@ -108,8 +108,8 @@
     "invoiceNumber": "Invoice number",
     "documents": "Documents",
     "deviceModelHint": "Pick one from the list or type another model.",
-    "electricalCable": "Power cable size",
-    "breakerAmps": "Breaker (A)",
+    "electricalCable": "Cable size needed",
+    "breakerAmps": "Breaker needed (A)",
     "electricalHint": "They depend on the distance to the main panel and go into the electrical requirements letter.",
     "ac": "Air conditioning",
     "acSupplier": "A/C supplier",
@@ -492,18 +492,10 @@
       "deviceSerial": "serial number",
       "installedOn": "installation date",
       "warrantyMonths": "warranty period",
-      "electricalCable": "power cable",
-      "breakerAmps": "breaker rating",
+      "electricalCable": "the cable size needed",
+      "breakerAmps": "the breaker needed",
       "handover": "the hand-over"
     },
-    "certificates": "Contract certificates",
-    "certificatesHint": "Printed blank with the contract number, to fill in by hand.",
-    "cor": "COR - Certificate of Receipt",
-    "corHint": "Appendix E",
-    "coico": "COICO - Installation and Checkout",
-    "coicoHint": "Certificate of Installation and Checkout",
-    "cofcom": "COFCOM - Final Completion",
-    "cofcomHint": "Certificate of Final Completion",
     "earthing": "Earthing certificate",
     "leakage": "Leakage measurement certificate",
     "received": "Certificates received",
@@ -703,7 +695,7 @@
       "hint": "The name, the engineer and the device model. The contractor and the rest are asked for when their step comes.",
       "create": "Add the site",
       "created": "{{name}} added",
-      "createdHint": "Next step: the inspection.",
+      "createdHint": "We will guide you step by step, starting with the inspection. Stop at any time and carry on later.",
       "contractorLater": "Named at the preparation"
     },
     "cheque": {
@@ -766,7 +758,7 @@
         "preliminaryEstimate": "Preliminary estimate",
         "finalInvoice": "The final invoice",
         "invoiceNumber": "The contractor's invoice",
-        "epoxy": "Epoxy",
+        "epoxy": "Epoxy supply",
         "deviceModel": "The device",
         "deviceSerial": "The device",
         "electricalCable": "Electrical requirements",
@@ -824,9 +816,10 @@
       "inspection": "Inspection done",
       "preparation": "Site preparation finished",
       "installation": "Installation recorded",
-      "partly": "The step still lacks something. It stays on Today.",
+      "partly": "What you entered is saved. The step still needs: {{what}}.",
       "drawings": "Drawings done and approved"
-    }
+    },
+    "comma": ", "
   },
   "journey": {
     "missingCount": "{{count}} missing",
@@ -878,6 +871,13 @@
       "title": "Drawings and site receipt",
       "current": "Drawings and approvals not finished yet",
       "done": "Drawn, and approved by the client"
+    },
+    "progress": "{{done}} of {{total}}",
+    "sections": {
+      "contract": "Contractor and estimate",
+      "works": "Site works",
+      "supplies": "Supplies and A/C",
+      "finish": "Keys and finish"
     }
   },
   "tour": {
@@ -947,19 +947,19 @@
     "printLetter": "Print the letter",
     "fillLetter": "Fill in the letter's details",
     "cables": "Power and earthing cables",
-    "cableNotes": "Notes: power cable and breaker",
+    "cableNotes": "The cable and breaker already there (optional)",
     "cableNotesExample": "e.g. cable 3x70+1x35, breaker 250 A",
     "storage": "Storage place",
     "storageOn": "Storage place date",
     "structural": "Structural changes"
   },
   "preparation": {
-    "epoxy": "Epoxy",
+    "epoxy": "Epoxy finished",
     "leadGlass": "Lead glass",
-    "ac": "A/C supplied and installed",
+    "ac": "A/C installed",
     "deviceEntry": "Device brought in",
-    "estimateAmount": "Preliminary estimate amount",
-    "estimateNumber": "Preliminary estimate number",
+    "estimateAmount": "Estimate amount",
+    "estimateNumber": "Estimate number",
     "estimateSubmittedOn": "Estimate submitted on",
     "worksStarted": "Works started",
     "desk": "Desk",
@@ -967,7 +967,8 @@
     "thirdPartyPick": "What does the site need from a 3rd party?",
     "thirdPartyHint": "Pick only what it needs, then tick each one once it is supplied.",
     "supplied": "{{name}} supplied",
-    "finished": "Site finished"
+    "finished": "Site finished",
+    "epoxySupply": "Epoxy supply"
   },
   "foundCheck": {
     "NotChecked": "Not checked",

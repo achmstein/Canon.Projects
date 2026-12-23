@@ -88,6 +88,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t('nav.main')}
+      data-slot='bottom-nav'
       className='fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border border-white/40 bg-background/75 shadow-[0_10px_40px_-8px_oklch(0_0_0/0.22),0_2px_6px_-2px_oklch(0_0_0/0.08)] ring-1 ring-black/[0.04] backdrop-blur-2xl backdrop-saturate-150 md:hidden dark:border-white/10 dark:ring-white/5'
     >
       <div className='grid grid-cols-5 p-1.5'>

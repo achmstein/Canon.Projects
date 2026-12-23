@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Printer } from 'lucide-react'
@@ -28,18 +28,25 @@ import { DateField } from '@/components/ui/date-field'
 import { SuggestField } from '@/components/ui/suggest-field'
 import { OptionSelect } from '@/components/option-select'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
-import { type FactKey, factsOfStep, partsDone, type WorkStep } from '@/features/sites/journey'
+import { type FactKey, factsOfStep, journeyOf, partsDone, type WorkStep } from '@/features/sites/journey'
 import { LetterPrompt } from '@/features/sites/letter-prompt'
 import { type SiteFieldValues, siteFields, updateCommand } from '@/features/sites/site-fields'
 import { FactInput } from './fact-fields'
 import { factLabel, incomplete, pagesFor } from './facts'
 import { fillFromProfile, modelSuggestions, profileOf, type ProfileFact } from '@/features/sites/device-profile'
 import { FlowDone, FlowFrame } from './flow-frame'
-import { type Flow, startText, suggestFor, useFlow } from './flow-store'
+import { type Flow, suggestFor, useFlow } from './flow-store'
 
 /** Shows the flow someone started, wherever they started it. Mounted once, in the layout. */
 export function FlowHost() {
-  const { flow, key, close } = useFlow()
+  const { flow, key, close, landOn, setLandOn } = useFlow()
+  const sheet = useSiteSheet()
+  // Opened only then: a sheet opening over the guide would close it.
+  useEffect(() => {
+    if (flow || !landOn) return
+    setLandOn(undefined)
+    void sheet.open(landOn)
+  }, [flow, landOn, setLandOn, sheet])
   return (
     <Dialog open={!!flow} onOpenChange={(open) => !open && close()}>
       <DialogContent className='sm:max-w-md' onOpenAutoFocus={(e) => e.preventDefault()}>
@@ -140,8 +147,7 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
   const engineers = useEngineers()
   const sites = useSites().data ?? []
   const refresh = useRefresh()
-  const sheet = useSiteSheet()
-  const { close, start } = useFlow()
+  const setLandOn = useFlow((s) => s.setLandOn)
   const [name, setName] = useState('')
   const [engineerId, setEngineerId] = useState<string>()
   const [deviceModel, setDeviceModel] = useState('')
@@ -164,15 +170,12 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
       ),
     onSuccess: (site) => {
       refresh()
-      close()
-      sheet.open(site.id)
-      const next = suggestFor(site)
-      toast.success(t('flow.newSite.created', { name: site.name }), {
-        description: t('flow.newSite.createdHint'),
-        action: next ? { label: t(...startText(next)), onClick: () => start(next) } : undefined,
-      })
+      setLandOn(site.id)
     },
   })
+
+  if (create.isSuccess)
+    return <FlowDone title={t('flow.newSite.created', { name: create.data.name })} detail={t('flow.newSite.createdHint')} next={suggestFor(create.data)} />
 
   return (
     <FlowFrame
@@ -602,10 +605,11 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
     // A step saved in part is not asked for again at once: it stays on Today.
     const partly = next?.kind === 'step' && next.step === step
     const done = step && !partly
+    const missing = journeyOf(save.data).find((s) => s.key === step)?.missing ?? []
     return (
       <FlowDone
         title={t(done ? `flow.stepDone.${step}` : 'flow.facts.done')}
-        detail={t(partly ? 'flow.stepDone.partly' : 'flow.facts.doneHint')}
+        detail={partly ? t('flow.stepDone.partly', { what: missing.map((f) => t(factLabel[f])).join(t('flow.comma')) }) : t('flow.facts.doneHint')}
         next={partly ? undefined : next}
       >
         {step === 'inspection' && <LetterPrompt site={save.data} canEdit />}

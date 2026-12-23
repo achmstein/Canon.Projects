@@ -167,7 +167,8 @@ const worksFacts: FactKey[] = [
 const stepOnlyFacts: FactKey[] = [...inspectionFacts, ...drawingsFacts, ...worksFacts, 'estimateNumber', 'estimateSubmittedOn', 'earthingCertificateOn']
 
 const stepFacts: Record<StepKey, (site: SiteDto) => FactKey[]> = {
-  inspection: () => [...inspectionFacts, 'electricalCable', 'breakerAmps'],
+  // The cable and breaker the device needs go in the letter to the hospital, sent when its cables are not there.
+  inspection: (site) => [...inspectionFacts, ...(site.cables === FoundCheck.NotFound ? (['electricalCable', 'breakerAmps'] as FactKey[]) : [])],
   drawings: () => drawingsFacts,
   preparation: (site) => [
     'contractor',
@@ -261,4 +262,18 @@ export function journeyOf(site: SiteDto): JourneyStep[] {
     const facts = stepFacts[key](site)
     return { key, state, facts, missing: facts.filter((f) => isMissing(site, f) && !(isSkipped(site, key) && stepOnlyFacts.includes(f) && !(f === 'acInstalledOn' && hasAc(site)))) }
   })
+}
+
+/** The preparation is long, so its facts are shown in groups. */
+const preparationSections: [key: string, facts: FactKey[]][] = [
+  ['contract', ['contractor', 'contractNumber', 'estimateNumber', 'estimateSubmittedOn', 'preliminaryEstimate']],
+  ['works', ['worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'epoxy', 'epoxyDoneOn']],
+  ['supplies', ['thirdParty', 'acSupplier', 'acUnits', 'acInvoiceNumber', 'acInstalledOn']],
+  ['finish', ['keysReceivedOn', 'earthingCertificateOn', 'deviceEnteredOn', 'siteFinishedOn']],
+]
+
+/** A step's facts as the site shows them: the preparation in its named groups, any other step in one without a name. */
+export function factSections(step: Pick<JourneyStep, 'key' | 'facts'>): { key?: string; facts: FactKey[] }[] {
+  if (step.key !== 'preparation') return [{ facts: step.facts }]
+  return preparationSections.map(([key, facts]) => ({ key, facts: facts.filter((f) => step.facts.includes(f)) })).filter((s) => s.facts.length > 0)
 }

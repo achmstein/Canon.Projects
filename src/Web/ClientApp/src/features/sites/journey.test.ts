@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase, type StagePaymentDto } from '@/web-api-client'
-import { factsOfStep, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
+import { factSections, factsOfStep, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
 
 const payments = (paid: number[]) =>
   [60, 80, 90, 100].map((stage) => ({ stage, status: paid.includes(stage) ? PaymentStatus.Paid : PaymentStatus.NotRequested }) as StagePaymentDto)
@@ -142,11 +142,18 @@ describe('the order of the steps', () => {
     expect(step(site(drawn), 'drawings')).toMatchObject({ state: 'done', missing: [] })
   })
 
+  it('shows every fact of a step once, in its groups', () => {
+    for (const s of journeyOf(site({ acSupplier: 'x', acUnits: 1 }))) {
+      expect(factSections(s).flatMap((x) => x.facts).sort()).toEqual([...s.facts].sort())
+    }
+  })
+
   it('needs the letter, and its figures, when the cables are not there', () => {
     const s = site({ ...inspected, cables: FoundCheck.NotFound })
     expect(needsLetter(site(inspected))).toBe(false)
     expect(needsLetter(s)).toBe(true)
     expect(step(s, 'inspection').missing).toEqual(['electricalCable', 'breakerAmps'])
+    expect(step(site({ cables: FoundCheck.Found }), 'inspection').facts).not.toContain('electricalCable')
   })
 
   it('needs the reason when the air conditioning is not acceptable', () => {
