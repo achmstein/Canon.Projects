@@ -22,7 +22,8 @@ public sealed record StagePaymentDto(
 public sealed record SiteDto
 {
     public required Guid Id { get; init; }
-    public required Guid ContractorId { get; init; }
+    /// <summary>None, with an empty name, until the preparation names a contractor.</summary>
+    public required Guid? ContractorId { get; init; }
     public required string ContractorName { get; init; } = "";
     public required Guid? EngineerId { get; init; }
     public required string? EngineerName { get; init; }
@@ -32,6 +33,8 @@ public sealed record SiteDto
     public required string? DeviceSerial { get; init; }
     public required DateOnly? InstalledOn { get; init; }
     public required int? WarrantyMonths { get; init; }
+    /// <summary>The day the warranty runs from: the hand-over, or the installation on a site handed over without a day.</summary>
+    public required DateOnly? WarrantyFrom { get; init; }
     public required string? InvoiceNumber { get; init; }
     public required string? ElectricalCable { get; init; }
     public required int? BreakerAmps { get; init; }
@@ -47,22 +50,45 @@ public sealed record SiteDto
     public required decimal LeadGlass { get; init; }
     public required decimal AcUnits { get; init; }
     public required DateOnly? InspectedOn { get; init; }
-    public required CableCheck PowerCable { get; init; }
-    public required CableCheck EarthCable { get; init; }
+    public required FoundCheck Cables { get; init; }
+    public required string? CableNotes { get; init; }
+    public required FoundCheck Storage { get; init; }
+    public required DateOnly? StorageOn { get; init; }
     public required AcCheck AcCondition { get; init; }
+    public required FoundCheck StructuralChanges { get; init; }
     public required string? InspectionNotes { get; init; }
+    public required bool PreliminaryDrawing { get; init; }
+    public required DateOnly? RadiologyApprovedOn { get; init; }
+    public required DateOnly? HospitalApprovedOn { get; init; }
+    public required bool ExecutiveDrawing { get; init; }
+    public required DateOnly? SiteReceivedOn { get; init; }
+    public required string? EstimateNumber { get; init; }
+    public required DateOnly? EstimateSubmittedOn { get; init; }
+    public required DateOnly? WorksStartedOn { get; init; }
     public required DateOnly? EpoxyDoneOn { get; init; }
     public required DateOnly? LeadGlassDoneOn { get; init; }
+    public required DateOnly? DeskDoneOn { get; init; }
+    public required bool NeedsEcg { get; init; }
+    public required DateOnly? EcgDoneOn { get; init; }
+    public required bool NeedsUps { get; init; }
+    public required DateOnly? UpsDoneOn { get; init; }
+    public required bool NeedsInjector { get; init; }
+    public required DateOnly? InjectorDoneOn { get; init; }
+    public required bool NeedsVitrea { get; init; }
+    public required DateOnly? VitreaDoneOn { get; init; }
     public required DateOnly? DeviceEnteredOn { get; init; }
     public required DateOnly? KeysReceivedOn { get; init; }
+    public required DateOnly? SiteFinishedOn { get; init; }
     /// <summary>The air conditioning is part of this site's preparation.</summary>
     public required bool NeedsAc { get; init; }
     public required bool InspectionDone { get; init; }
+    public required bool DrawingsDone { get; init; }
     public required bool PreparationDone { get; init; }
-    /// <summary>The day the last part of the preparation was finished, once all of it is.</summary>
+    /// <summary>The day the whole site was finished, once every part of the preparation is.</summary>
     public required DateOnly? PreparedOn { get; init; }
     /// <summary>The step is behind the site: finished, or the site moved on before the app asked for it.</summary>
     public required bool InspectionPassed { get; init; }
+    public required bool DrawingsPassed { get; init; }
     public required bool PreparationPassed { get; init; }
     public required DateOnly? EarthingCertificateOn { get; init; }
     public required DateOnly? LeakageCertificateOn { get; init; }
@@ -103,7 +129,7 @@ public sealed record SiteDto
         {
             Id = s.Id,
             ContractorId = s.ContractorId,
-            ContractorName = s.Contractor.Name,
+            ContractorName = s.Contractor?.Name ?? "",
             EngineerId = s.EngineerId,
             EngineerName = s.Engineer?.Name,
             Name = s.Name,
@@ -112,6 +138,7 @@ public sealed record SiteDto
             DeviceSerial = s.DeviceSerial,
             InstalledOn = s.InstalledOn,
             WarrantyMonths = s.WarrantyMonths,
+            WarrantyFrom = s.WarrantyFrom,
             InvoiceNumber = s.InvoiceNumber,
             ElectricalCable = s.ElectricalCable,
             BreakerAmps = s.BreakerAmps,
@@ -126,19 +153,42 @@ public sealed record SiteDto
             LeadGlass = s.LeadGlass,
             AcUnits = s.AcUnits,
             InspectedOn = s.InspectedOn,
-            PowerCable = s.PowerCable,
-            EarthCable = s.EarthCable,
+            Cables = s.Cables,
+            CableNotes = s.CableNotes,
+            Storage = s.Storage,
+            StorageOn = s.StorageOn,
             AcCondition = s.AcCondition,
+            StructuralChanges = s.StructuralChanges,
             InspectionNotes = s.InspectionNotes,
+            PreliminaryDrawing = s.PreliminaryDrawing,
+            RadiologyApprovedOn = s.RadiologyApprovedOn,
+            HospitalApprovedOn = s.HospitalApprovedOn,
+            ExecutiveDrawing = s.ExecutiveDrawing,
+            SiteReceivedOn = s.SiteReceivedOn,
+            EstimateNumber = s.EstimateNumber,
+            EstimateSubmittedOn = s.EstimateSubmittedOn,
+            WorksStartedOn = s.WorksStartedOn,
             EpoxyDoneOn = s.EpoxyDoneOn,
             LeadGlassDoneOn = s.LeadGlassDoneOn,
+            DeskDoneOn = s.DeskDoneOn,
+            NeedsEcg = s.NeedsEcg,
+            EcgDoneOn = s.EcgDoneOn,
+            NeedsUps = s.NeedsUps,
+            UpsDoneOn = s.UpsDoneOn,
+            NeedsInjector = s.NeedsInjector,
+            InjectorDoneOn = s.InjectorDoneOn,
+            NeedsVitrea = s.NeedsVitrea,
+            VitreaDoneOn = s.VitreaDoneOn,
             DeviceEnteredOn = s.DeviceEnteredOn,
             KeysReceivedOn = s.KeysReceivedOn,
+            SiteFinishedOn = s.SiteFinishedOn,
             NeedsAc = s.NeedsAc,
             InspectionDone = s.InspectionDone,
+            DrawingsDone = s.DrawingsDone,
             PreparationDone = s.PreparationDone,
             PreparedOn = s.PreparedOn,
             InspectionPassed = s.InspectionPassed,
+            DrawingsPassed = s.DrawingsPassed,
             PreparationPassed = s.PreparationPassed,
             EarthingCertificateOn = s.EarthingCertificateOn,
             LeakageCertificateOn = s.LeakageCertificateOn,

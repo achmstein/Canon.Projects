@@ -266,6 +266,13 @@ function ReceivedPapers({ site, canEdit }: { site: SiteDto; canEdit: boolean }) 
 function DocumentList({ site, docs, canEdit, title, footer }: { site: SiteDto; docs: SiteDocument[]; canEdit: boolean; title?: string; footer?: React.ReactNode }) {
   const { t } = useTranslation()
   const { start } = useFlow()
+  // The hand-over is a step of its own: asked for once the other details are in, and in its turn.
+  const fill = (missing: string[]) => {
+    const facts = missing.filter((m) => m !== 'handover') as FactKey[]
+    if (facts.length) return () => start({ kind: 'facts', siteId: site.id, facts })
+    if (site.installedOn) return () => start({ kind: 'handover', siteId: site.id })
+    return site.preparationPassed ? () => start({ kind: 'step', siteId: site.id, step: 'installation' }) : undefined
+  }
   return (
     <ListGroup title={title} footer={footer}>
       {docs.map((doc) => {
@@ -284,7 +291,7 @@ function DocumentList({ site, docs, canEdit, title, footer }: { site: SiteDto; d
               ready
                 ? () => window.open(siteDocumentUrl(site.id, doc), '_blank', 'noopener')
                 : canEdit
-                  ? () => start({ kind: 'facts', siteId: site.id, facts: missing as FactKey[] })
+                  ? fill(missing)
                   : undefined
             }
           />
@@ -548,7 +555,7 @@ function History({ id }: { id: string }) {
   const value = (name: string, v: string | undefined) => {
     if (v == null || v === '') return '—'
     if (name.endsWith('.Status')) return t(`payment.${v}`)
-    if (name === 'PowerCable' || name === 'EarthCable') return t(`cableCheck.${v}`)
+    if (name === 'Cables' || name === 'Storage' || name === 'StructuralChanges') return t(`foundCheck.${v}`)
     if (name === 'AcCondition') return t(`acCheck.${v}`)
     if (name === 'EpoxySupply') return t(`epoxySupply.${v}`)
     if (v === 'true') return t('common.yes')

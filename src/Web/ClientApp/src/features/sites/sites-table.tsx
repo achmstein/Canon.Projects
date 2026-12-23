@@ -28,7 +28,7 @@ export function SitesTable({ sites, showContractor = true }: { sites: SiteDto[];
               <div className='truncate font-medium'>{s.name}</div>
               <div className='truncate text-xs text-muted-foreground'>
                 {showContractor && s.contractorName}
-                {showContractor && s.contractNumber && ' · '}
+                {showContractor && s.contractorName && s.contractNumber && ' · '}
                 {s.contractNumber && <bdi dir='ltr'>{s.contractNumber}</bdi>}
               </div>
             </div>
@@ -85,7 +85,7 @@ export function SitesTable({ sites, showContractor = true }: { sites: SiteDto[];
                     </div>
                   )}
                 </TableCell>
-                {showContractor && <TableCell className='text-muted-foreground'>{s.contractorName}</TableCell>}
+                {showContractor && <TableCell className='text-muted-foreground'>{s.contractorName || '—'}</TableCell>}
                 <TableCell>
                   <StageProgress stage={s.paidStage} />
                 </TableCell>

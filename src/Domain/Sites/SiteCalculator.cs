@@ -142,7 +142,7 @@ public static class SiteCalculator
     public static HashSet<Guid> FindDuplicates(IEnumerable<Site> sites)
     {
         var result = new HashSet<Guid>();
-        foreach (var group in sites.GroupBy(s => DuplicateKey(s.Contractor?.Name ?? s.ContractorId.ToString(), s.Name, s.ContractNumber)))
+        foreach (var group in sites.GroupBy(s => DuplicateKey(s.Contractor?.Name ?? s.ContractorId?.ToString() ?? "", s.Name, s.ContractNumber)))
             if (group.Count() > 1)
                 foreach (var s in group) result.Add(s.Id);
         return result;

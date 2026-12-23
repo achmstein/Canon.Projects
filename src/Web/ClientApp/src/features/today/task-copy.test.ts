@@ -52,6 +52,7 @@ describe('taskCopy', () => {
   it('opens the step a site has reached', () => {
     const step = (kind: TaskKind) => taskCopy(task({ kind }), 30).action
     expect(step(TaskKind.RecordInspection)).toMatchObject({ flow: { kind: 'step', step: 'inspection' } })
+    expect(step(TaskKind.FinishDrawings)).toMatchObject({ flow: { kind: 'step', step: 'drawings' } })
     expect(step(TaskKind.FinishPreparation)).toMatchObject({ flow: { kind: 'step', step: 'preparation' } })
     expect(step(TaskKind.RecordInstallation)).toMatchObject({ flow: { kind: 'step', step: 'installation' } })
   })

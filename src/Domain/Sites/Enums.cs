@@ -48,14 +48,12 @@ public enum StageBlocker
     NotPrepared,
 }
 
-/// <summary>What the inspection found of a cable (power or earthing).</summary>
-public enum CableCheck
+/// <summary>Whether the inspection found something on the site: the cables, a storage place, structural changes.</summary>
+public enum FoundCheck
 {
     NotChecked = 0,
-    /// <summary>It is there and technically acceptable.</summary>
-    Accepted = 1,
-    /// <summary>There is none: the hospital is sent the electricity and earthing letter.</summary>
-    Missing = 2,
+    Found = 1,
+    NotFound = 2,
 }
 
 /// <summary>What the inspection found of the air conditioning.</summary>

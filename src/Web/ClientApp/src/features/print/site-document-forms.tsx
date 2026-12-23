@@ -91,7 +91,7 @@ export function ElectricalLetter({ site, date }: { site: SiteDto; date: string }
   )
 }
 
-/** شهادة الضمان: the device, its serial number, and how long it is covered from the day it was installed. */
+/** شهادة الضمان: the device, its serial number, and how long it is covered from its hand-over. */
 export function WarrantyCertificate({ site }: { site: SiteDto }) {
   return (
     <Letter>
@@ -100,8 +100,8 @@ export function WarrantyCertificate({ site }: { site: SiteDto }) {
       <p className='mt-[6mm] text-justify'>
         تضمن شركة {signatory.company} بصفتها الوكيل الوحيد في جمهورية مصر العربية لشركة كانون للأجهزة الطبية اليابانية (توشيبا سابقًا)
         جهاز الأشعة المقطعية موديل <Latin>{site.deviceModel}</Latin> رقم مسلسل <Latin>{site.deviceSerial}</Latin> بالمستشفى، وذلك
-        لمدة <span className='font-bold'>{site.warrantyMonths ? durationText(site.warrantyMonths) : ''}</span> من تاريخ التركيب والتشغيل
-        وهو <Latin>{paperDate(site.installedOn ?? undefined)}</Latin>، وهذا الضمان ضد عيوب الصناعة ولا يسري في حالتي سوء الاستعمال أو
+        لمدة <span className='font-bold'>{site.warrantyMonths ? durationText(site.warrantyMonths) : ''}</span> من تاريخ{' '}
+        {site.deliveredOn ? 'التسليم' : 'التركيب والتشغيل'} وهو <Latin>{paperDate(site.warrantyFrom ?? undefined)}</Latin>، وهذا الضمان ضد عيوب الصناعة ولا يسري في حالتي سوء الاستعمال أو
         الإهمال الجسيم.
       </p>
       <p className='mt-[2mm]'>وهذه شهادة منا بذلك.</p>

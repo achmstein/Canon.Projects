@@ -32,18 +32,19 @@ A site whose next stage is due and not yet requested carries the **Cheque due** 
 
 ## Today: the app's home
 
-The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, inspections, preparations and installations to record, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, contractor and contract number; every other fact is asked for when its step comes, from the site's journey (Contract → Inspection → Site preparation → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
+The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, inspections, drawings, preparations and installations to record, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, engineer and device model (it has no contractor until its preparation); every other fact is asked for when its step comes, from the site's journey (Inspection → Drawings and site receipt → Site preparation → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
 
 ### The order of the steps
 
 Each step can be recorded only once the one before it is finished (`Site.EnsureStepOrder`):
 
-- **Inspection** (المعاينة): needs the contract number. It records the day, the power and earthing cables (there and acceptable, or not there: the electricity and earthing letter is offered), and the air conditioning (acceptable, or not, with the reason).
-- **Site preparation** (تجهيز الموقع): epoxy, lead glass, air conditioning, device entry and keys, each with its day. The air conditioning is left out when the inspection accepted what is there and the site has no supplier.
-- **Installation**: model, serial number, installation date and warranty. Once the date is in, Today asks for the final invoice.
-- **Hand-over**: its day starts the two-month wait.
+- **Inspection** (المعاينة): its day; the power and earthing cables (there, with notes on the cable and breaker, or not: the electricity and earthing letter is offered); a storage place, with its date; the air conditioning (acceptable, or not, with the reason); and whether structural changes are needed.
+- **Drawings and site receipt** (الرسم الهندسي واستلام الموقع): the preliminary and executive drawings, ticked without a day, and the client's approval from both the General Administration of Radiology and the hospital, each with its day. The day the site was received is kept when known; nothing waits for it.
+- **Site preparation** (تجهيز الموقع): the contractor; the preliminary estimate's number and the day it was submitted; the start of the works; lead glass, desk, epoxy, keys, air conditioning and the earthing certificate, each with its day; and the third-party items the site needs (ECG, UPS, Injector, Vitrea). The air conditioning is left out when the inspection accepted what is there and the site has no supplier. Last comes the day the whole site was finished, once every other item is in. The contract number, the estimate's amount and the day the device entered are asked for here too, but nothing waits for them.
+- **Installation**: model, serial number and installation date. Once the date is in, Today asks for the final invoice.
+- **Hand-over**: its day starts the two-month wait and the warranty, whose length is asked for here. A site handed over without a day counts its warranty from the installation.
 
-Sites that already had a cheque, or were installed or handed over, when these steps were added (or when they are imported from the workbook) are exempt from the inspection and the preparation (`Site.PreparationWaived`).
+Sites that already had a cheque, or were installed or handed over, when these steps were added (or when they are imported from the workbook) are exempt from the steps before the installation (`Site.PreparationWaived`).
 
 ## Learning the app, and installing it
 

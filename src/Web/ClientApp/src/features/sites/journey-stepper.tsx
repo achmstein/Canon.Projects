@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Check, ChevronDown, Plus } from 'lucide-react'
-import { AcCheck, CableCheck, EpoxySupply, type SiteDto } from '@/web-api-client'
+import { AcCheck, EpoxySupply, FoundCheck, type SiteDto } from '@/web-api-client'
 import { date, money, quantity } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -10,11 +10,11 @@ import { ListGroup, ListRow } from '@/components/ui/list-group'
 import { factLabel } from '@/features/flows/facts'
 import { type Flow, startText, useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { type FactKey, isSkipped, type JourneyStep, journeyOf, lockedBy } from './journey'
+import { type FactKey, isSkipped, type JourneyStep, journeyOf, lockedBy, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
 
 /** Facts that read left to right in either language: codes and numbers. */
-const ltrFacts: FactKey[] = ['contractNumber', 'invoiceNumber', 'deviceModel', 'deviceSerial', 'electricalCable', 'acInvoiceNumber']
+const ltrFacts: FactKey[] = ['contractNumber', 'invoiceNumber', 'deviceModel', 'deviceSerial', 'electricalCable', 'acInvoiceNumber', 'estimateNumber']
 
 /** A fact as the site shows it, or nothing when it is not entered. */
 function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): string | undefined {
@@ -28,15 +28,35 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
     case 'acInstalledOn':
     case 'keysReceivedOn':
     case 'inspectedOn':
+    case 'radiologyApprovedOn':
+    case 'hospitalApprovedOn':
+    case 'siteReceivedOn':
+    case 'estimateSubmittedOn':
+    case 'worksStartedOn':
+    case 'siteFinishedOn':
     case 'epoxyDoneOn':
     case 'leadGlassDoneOn':
+    case 'deskDoneOn':
     case 'deviceEnteredOn':
     case 'earthingCertificateOn':
     case 'leakageCertificateOn':
       return site[key] ? date(site[key]) : undefined
-    case 'powerCable':
-    case 'earthCable':
-      return site[key] === CableCheck.NotChecked ? undefined : t(`cableCheck.${site[key]}`)
+    case 'cables':
+    case 'storage':
+    case 'structuralChanges': {
+      if (site[key] === FoundCheck.NotChecked) return undefined
+      const more = key === 'storage' && site.storageOn ? date(site.storageOn) : undefined
+      return [t(`foundCheck.${site[key]}`), more].filter(Boolean).join(' · ')
+    }
+    case 'preliminaryDrawing':
+    case 'executiveDrawing':
+      return site[key] ? t('drawings.ready') : undefined
+    case 'contractor':
+      return site.contractorName || undefined
+    case 'thirdParty': {
+      const needed = thirdParty.filter((p) => site[p.needs])
+      return needed.length ? needed.map((p) => (site[p.done] ? `${p.name} ✓` : p.name)).join(' · ') : undefined
+    }
     case 'acCondition':
       return site.acCondition === AcCheck.NotChecked ? undefined : t(`acCheck.${site.acCondition}`)
     case 'warrantyMonths':
@@ -57,10 +77,10 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
   const k = `journey.${step.key}`
   if (isSkipped(site, step.key)) return t('journey.skipped')
   switch (step.key) {
-    case 'contract':
-      return t(step.state === 'done' ? `${k}.done` : `${k}.current`)
     case 'inspection':
       return step.state === 'done' ? t(`${k}.done`, { date: date(site.inspectedOn) }) : t(`${k}.current`)
+    case 'drawings':
+      return t(step.state === 'done' ? `${k}.done` : `${k}.current`)
     case 'preparation':
       return step.state === 'done' ? t(`${k}.done`, { date: date(site.preparedOn) }) : t(`${k}.current`)
     case 'installation':
@@ -74,18 +94,18 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
   }
 }
 
-/** The flow a step's own button starts, beyond filling in facts: the inspection, the preparation, the hand-over and the contract dues. */
+/** The flow a step's own button starts, beyond filling in facts: the inspection, the drawings, the preparation, the hand-over and the contract dues. */
 function stepFlow(step: JourneyStep, site: SiteDto): Flow | undefined {
   if (step.state === 'done') return undefined
-  // The inspection and the preparation open only in their turn, and the hand-over once the device is installed.
-  if ((step.key === 'inspection' || step.key === 'preparation') && step.state === 'current') return { kind: 'step', siteId: site.id, step: step.key }
+  // The inspection, the drawings and the preparation open only in their turn, and the hand-over once the device is installed.
+  if ((step.key === 'inspection' || step.key === 'drawings' || step.key === 'preparation') && step.state === 'current') return { kind: 'step', siteId: site.id, step: step.key }
   if (step.key === 'handover' && site.installedOn) return { kind: 'handover', siteId: site.id }
   if (step.key === 'dues') return { kind: 'dues', siteId: site.id }
   return undefined
 }
 
 /**
- * The site's road: Contract → Inspection → Preparation → Installation → Hand-over → Contract dues → Settled. Each step shows
+ * The site's road: Inspection → Drawings → Preparation → Installation → Hand-over → Contract dues → Settled. Each step shows
  * where it stands and what it still lacks, and fills that in with a short flow, so nothing has
  * to be known on the first day.
  */
@@ -168,6 +188,7 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
                           <ListRow
                             key={f}
                             label={t(factLabel[f])}
+                            hint={f === 'cables' ? site.cableNotes : undefined}
                             value={value}
                             ltr={ltrFacts.includes(f)}
                             placeholder={lock ? t(`journey.after.${lock}`) : canEdit ? t('journey.add') : '—'}

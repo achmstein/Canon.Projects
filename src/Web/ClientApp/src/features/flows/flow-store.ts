@@ -40,7 +40,7 @@ export const startText = (flow: Flow): [key: string, values: { stage: number | '
 
 /**
  * What to do next on a site, as a flow, when there is something the user can do now: request a
- * cheque that is due, record the step it waits for (inspection, preparation, installation), confirm
+ * cheque that is due, record the step it waits for (inspection, drawings, preparation, installation), confirm
  * the hand-over, record the contract dues or the A/C installation.
  * Nothing when the site waits on others (a cheque requested, the two months) or is settled.
  */
@@ -58,11 +58,13 @@ export function suggestFor(site: SiteDto): Flow | undefined {
       case StageBlocker.NotDelivered:
         return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
       case StageBlocker.NotPrepared:
-        return { kind: 'step', siteId: site.id, step: site.inspectionPassed ? 'preparation' : 'inspection' }
+        return { kind: 'step', siteId: site.id, step: !site.inspectionPassed ? 'inspection' : !site.drawingsPassed ? 'drawings' : 'preparation' }
       case StageBlocker.FundsNotReceived:
         return { kind: 'dues', siteId: site.id }
       case StageBlocker.NotInstalled:
-        return site.inspectionPassed ? { kind: 'facts', siteId: site.id, facts: ['acInstalledOn'] } : { kind: 'step', siteId: site.id, step: 'inspection' }
+        return site.drawingsPassed
+          ? { kind: 'facts', siteId: site.id, facts: ['acInstalledOn'] }
+          : { kind: 'step', siteId: site.id, step: site.inspectionPassed ? 'drawings' : 'inspection' }
     }
   }
   return undefined

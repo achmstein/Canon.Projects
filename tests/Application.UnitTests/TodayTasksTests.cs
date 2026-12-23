@@ -29,7 +29,7 @@ public class TodayTasksTests
     private static void Inspect(Site site)
     {
         site.InspectedOn = Today;
-        site.PowerCable = site.EarthCable = CableCheck.Accepted;
+        site.Cables = site.Storage = site.StructuralChanges = FoundCheck.Found;
         site.AcCondition = AcCheck.Rejected;
     }
 
@@ -41,20 +41,37 @@ public class TodayTasksTests
     }
 
     [Test]
-    public void FreshSite_AsksForInspection_ThenPreparation_ThenThe60()
+    public void FreshSite_AsksForInspection_ThenDrawings_ThenPreparation_ThenThe60()
     {
         var site = FreshSite();
         site.AcSupplier = "مورد";
         Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.RecordInspection);
 
         Inspect(site);
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishDrawings);
+
+        site.PreliminaryDrawing = site.ExecutiveDrawing = true;
+        site.RadiologyApprovedOn = site.HospitalApprovedOn = Today;
         Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishPreparation);
 
-        site.EpoxyDoneOn = site.LeadGlassDoneOn = site.AcInstalledOn = site.DeviceEnteredOn = Today.AddDays(-9);
-        site.KeysReceivedOn = Today.AddDays(-4);
+        site.EstimateNumber = "12";
+        site.EstimateSubmittedOn = site.WorksStartedOn = site.EpoxyDoneOn = site.LeadGlassDoneOn = site.DeskDoneOn
+            = site.AcInstalledOn = site.KeysReceivedOn = site.EarthingCertificateOn = Today.AddDays(-9);
+        site.SiteFinishedOn = Today.AddDays(-4);
         var cheque = Build([site]).Single(t => t.Track == PaymentTrack.Contractor);
         cheque.Kind.ShouldBe(TaskKind.RequestCheque);
         cheque.Days.ShouldBe(4);
+    }
+
+    [Test]
+    public void SiteWithNoContractorYet_IsAskedForItsInspection()
+    {
+        var site = FreshSite();
+        site.Contractor = null;
+
+        var task = Build([site]).ShouldHaveSingleItem();
+        task.Kind.ShouldBe(TaskKind.RecordInspection);
+        task.ContractorName.ShouldBeNull();
     }
 
     [Test]

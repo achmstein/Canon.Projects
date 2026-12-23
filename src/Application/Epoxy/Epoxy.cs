@@ -80,10 +80,10 @@ public class GetEpoxyQueryHandler(IApplicationDbContext db) : IRequestHandler<Ge
             summary,
             receipts.OrderByDescending(r => r.Date).ThenByDescending(r => r.Created)
                 .Select(EpoxyReceiptDto.From).ToList(),
-            Usage(sites, s => s.Contractor.Name),
+            Usage(sites, s => s.Contractor?.Name ?? "—"),
             Usage(sites, s => s.Engineer?.Name ?? "—"),
-            sites.OrderBy(s => s.Contractor.Name).ThenBy(s => s.Name)
-                .Select(s => new EpoxySiteDto(s.Id, s.Name, s.Contractor.Name, s.Engineer?.Name, s.EpoxyQuantity)).ToList());
+            sites.OrderBy(s => s.Contractor?.Name).ThenBy(s => s.Name)
+                .Select(s => new EpoxySiteDto(s.Id, s.Name, s.Contractor?.Name ?? "", s.Engineer?.Name, s.EpoxyQuantity)).ToList());
     }
 
     private static List<EpoxyUsage> Usage(List<Site> sites, Func<Site, string> key) =>

@@ -12,10 +12,24 @@ export const releases: Release[] = [
     id: '2026-12-23',
     items: [
       {
-        title: { ar: 'المعاينة وتجهيز الموقع', en: 'Inspection and site preparation' },
+        title: { ar: 'خطوات الموقع بالترتيب', en: 'The site, step by step' },
         body: {
-          ar: 'خطوتان جديدتان بعد العقد: المعاينة (كابل الكهرباء، كابل الأرضي، التكييفات)، ثم التجهيز (الإيبوكسي، الزجاج الرصاص، التكييفات، دخول الجهاز، المفاتيح). كل خطوة تفتح بعد انتهاء ما قبلها.',
-          en: 'Two new steps after the contract: the inspection (power cable, earthing cable, A/C), then the preparation (epoxy, lead glass, A/C, device entry, keys). Each step opens once the one before it is finished.',
+          ar: 'المعاينة، ثم الرسم الهندسي واعتماد العميل، ثم تجهيز الموقع بكل بنوده، ثم التركيب، ثم التسليم. كل خطوة تفتح بعد انتهاء ما قبلها.',
+          en: "The inspection, the drawings and the client's approval, the site preparation item by item, the installation, then the hand-over. Each step opens once the one before it is finished.",
+        },
+      },
+      {
+        title: { ar: 'موقع جديد أسرع', en: 'A quicker new site' },
+        body: {
+          ar: 'اسم الموقع والمهندس وموديل الجهاز فقط. المقاول ورقم العقد والمقايسة تُسجَّل في خطوة تجهيز الموقع.',
+          en: 'Just the name, the engineer and the device model. The contractor, contract number and estimate are recorded in the preparation step.',
+        },
+      },
+      {
+        title: { ar: 'الضمان من التسليم', en: 'Warranty from the hand-over' },
+        body: {
+          ar: 'مدة الضمان تُسأل عند التسليم وتُحسب من تاريخه.',
+          en: 'The warranty period is asked for at the hand-over, and runs from its date.',
         },
       },
       {

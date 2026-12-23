@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223150129_InspectionAndPreparation";
+    public override string LastMigrationId => "20261223182407_DrawingsAndPreparationItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -263,18 +263,30 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("BreakerAmps")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("CableNotes")
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Cables")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("ContractNumber")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("ContractorId")
+                b.Property<Guid?>("ContractorId")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("Created")
                     .HasColumnType("TEXT");
 
                 b.Property<DateOnly?>("DeliveredOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("DeskDoneOn")
                     .HasColumnType("TEXT");
 
                 b.Property<DateOnly?>("DeviceEnteredOn")
@@ -288,12 +300,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("TEXT");
 
-                b.Property<string>("EarthCable")
-                    .IsRequired()
-                    .HasMaxLength(20)
+                b.Property<DateOnly?>("EarthingCertificateOn")
                     .HasColumnType("TEXT");
 
-                b.Property<DateOnly?>("EarthingCertificateOn")
+                b.Property<DateOnly?>("EcgDoneOn")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("ElectricalCable")
@@ -314,6 +324,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("TEXT");
 
+                b.Property<string>("EstimateNumber")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("EstimateSubmittedOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("ExecutiveDrawing")
+                    .HasColumnType("INTEGER");
+
                 b.Property<decimal?>("FinalInvoice")
                     .HasColumnType("TEXT");
 
@@ -321,6 +341,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("HandoverHold")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("HospitalApprovedOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("InjectorDoneOn")
                     .HasColumnType("TEXT");
 
                 b.Property<DateOnly?>("InspectedOn")
@@ -360,14 +386,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("TEXT");
 
+                b.Property<bool>("NeedsEcg")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("NeedsInjector")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("NeedsUps")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("NeedsVitrea")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Notes")
                     .HasMaxLength(2000)
                     .HasColumnType("TEXT");
 
-                b.Property<string>("PowerCable")
-                    .IsRequired()
-                    .HasMaxLength(20)
-                    .HasColumnType("TEXT");
+                b.Property<bool>("PreliminaryDrawing")
+                    .HasColumnType("INTEGER");
 
                 b.Property<decimal?>("PreliminaryEstimate")
                     .HasColumnType("TEXT");
@@ -375,15 +411,46 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("PreparationWaived")
                     .HasColumnType("INTEGER");
 
+                b.Property<DateOnly?>("RadiologyApprovedOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("SiteFinishedOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("SiteReceivedOn")
+                    .HasColumnType("TEXT");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("Storage")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("StorageOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("StructuralChanges")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("UpsDoneOn")
+                    .HasColumnType("TEXT");
 
                 b.Property<int>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("INTEGER");
 
+                b.Property<DateOnly?>("VitreaDoneOn")
+                    .HasColumnType("TEXT");
+
                 b.Property<int?>("WarrantyMonths")
                     .HasColumnType("INTEGER");
+
+                b.Property<DateOnly?>("WorksStartedOn")
+                    .HasColumnType("TEXT");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "AcPayment100", "Canon.Projects.Domain.Sites.Site.AcPayment100#StagePayment", b1 =>
                     {
@@ -725,8 +792,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Canon.Projects.Domain.Contractors.Contractor", "Contractor")
                     .WithMany("Sites")
                     .HasForeignKey("ContractorId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne("Canon.Projects.Domain.Engineers.Engineer", "Engineer")
                     .WithMany("Sites")

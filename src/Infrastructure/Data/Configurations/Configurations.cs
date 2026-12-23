@@ -46,8 +46,11 @@ public class SiteConfiguration : IEntityTypeConfiguration<Site>
         b.Property(x => x.AcSupplier).HasMaxLength(200);
         b.Property(x => x.AcInvoiceNumber).HasMaxLength(100);
         b.Property(x => x.Notes).HasMaxLength(2000);
-        b.Property(x => x.PowerCable).HasConversion<string>().HasMaxLength(20);
-        b.Property(x => x.EarthCable).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Cables).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.CableNotes).HasMaxLength(300);
+        b.Property(x => x.Storage).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.StructuralChanges).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.EstimateNumber).HasMaxLength(100);
         b.Property(x => x.AcCondition).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.InspectionNotes).HasMaxLength(1000);
         // Each stage's cheque lives in the site's own row: Payment60_Status, Payment60_PaidOn, …

@@ -1,4 +1,4 @@
-import { AcCheck, CableCheck, EpoxySupply, PaymentStatus, type SiteDto, SitePhase } from '@/web-api-client'
+import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase } from '@/web-api-client'
 
 /** A fact a site can be missing. The flows ask for these one small group at a time. */
 export type FactKey =
@@ -19,18 +19,31 @@ export type FactKey =
   | 'acInstalledOn'
   | 'keysReceivedOn'
   | 'inspectedOn'
-  | 'powerCable'
-  | 'earthCable'
+  | 'cables'
+  | 'storage'
   | 'acCondition'
+  | 'structuralChanges'
   | 'inspectionNotes'
+  | 'preliminaryDrawing'
+  | 'radiologyApprovedOn'
+  | 'hospitalApprovedOn'
+  | 'executiveDrawing'
+  | 'siteReceivedOn'
+  | 'contractor'
+  | 'estimateNumber'
+  | 'estimateSubmittedOn'
+  | 'worksStartedOn'
   | 'epoxyDoneOn'
   | 'leadGlassDoneOn'
+  | 'deskDoneOn'
+  | 'thirdParty'
   | 'deviceEnteredOn'
+  | 'siteFinishedOn'
   | 'earthingCertificateOn'
   | 'leakageCertificateOn'
 
 /** The road a site travels, in order. Each step is reached by an event in the real world. */
-export type StepKey = 'contract' | 'inspection' | 'preparation' | 'installation' | 'handover' | 'dues' | 'settled'
+export type StepKey = 'inspection' | 'drawings' | 'preparation' | 'installation' | 'handover' | 'dues' | 'settled'
 export type StepState = 'done' | 'current' | 'later'
 
 export type JourneyStep = {
@@ -44,10 +57,33 @@ export type JourneyStep = {
 
 const hasAc = (site: SiteDto) => site.acUnits > 0 || !!site.acSupplier
 
-const cableMissing = (site: SiteDto) => site.powerCable === CableCheck.Missing || site.earthCable === CableCheck.Missing
+/** The hospital is sent the electricity and earthing letter: the cables were not there, and the site is not prepared yet. */
+export const needsLetter = (site: SiteDto) => site.cables === FoundCheck.NotFound && !site.preparationPassed
 
-/** The hospital is sent the electricity and earthing letter: a cable was not there, and the site is not prepared yet. */
-export const needsLetter = (site: SiteDto) => cableMissing(site) && !site.preparationPassed
+/** What a third party may supply for a site: whether the site needs it, and the day it was supplied. */
+export const thirdParty = [
+  { name: 'ECG', needs: 'needsEcg', done: 'ecgDoneOn' },
+  { name: 'UPS', needs: 'needsUps', done: 'upsDoneOn' },
+  { name: 'Injector', needs: 'needsInjector', done: 'injectorDoneOn' },
+  { name: 'Vitrea', needs: 'needsVitrea', done: 'vitreaDoneOn' },
+] as const
+
+type Dated = string | null | undefined
+type Parts = { contractorId?: Dated } & Partial<
+  Record<
+    | 'estimateNumber' | 'estimateSubmittedOn' | 'worksStartedOn' | 'leadGlassDoneOn' | 'deskDoneOn' | 'epoxyDoneOn' | 'keysReceivedOn'
+    | 'acInstalledOn' | 'earthingCertificateOn' | (typeof thirdParty)[number]['done'],
+    Dated
+  >
+> &
+  Partial<Record<(typeof thirdParty)[number]['needs'], boolean>>
+
+/** Every part of the preparation is recorded, so the site can be marked finished: the server's own rule. */
+export const partsDone = (v: Parts, needsAc: boolean) =>
+  !!(v.contractorId && v.estimateNumber?.trim() && v.estimateSubmittedOn && v.worksStartedOn && v.leadGlassDoneOn && v.deskDoneOn) &&
+  !!(v.epoxyDoneOn && v.keysReceivedOn && v.earthingCertificateOn) &&
+  (!needsAc || !!v.acInstalledOn) &&
+  thirdParty.every((p) => !v[p.needs] || !!v[p.done])
 
 /** The contractor submits the final invoice once the device is installed and operating. */
 export const invoiceDue = (site: SiteDto) =>
@@ -64,17 +100,34 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
       return site.preliminaryEstimate == null && site.payments.find((p) => p.stage === 60)?.status !== PaymentStatus.Paid
     case 'invoiceNumber':
       return invoiceDue(site) && !site.invoiceNumber
-    case 'powerCable':
-    case 'earthCable':
-      return site[key] === CableCheck.NotChecked
+    case 'cables':
+    case 'storage':
+    case 'structuralChanges':
+      return site[key] === FoundCheck.NotChecked
+    case 'contractor':
+      return !site.contractorId
+    case 'thirdParty':
+      return thirdParty.some((p) => site[p.needs] && !site[p.done])
+    // Recorded when known: nothing waits for it.
+    case 'deviceEnteredOn':
+    case 'siteReceivedOn':
+      return false
     case 'acCondition':
       return site.acCondition === AcCheck.NotChecked
     case 'inspectionNotes':
       return site.acCondition === AcCheck.Rejected && !site.inspectionNotes
     case 'inspectedOn':
+    case 'preliminaryDrawing':
+    case 'radiologyApprovedOn':
+    case 'hospitalApprovedOn':
+    case 'executiveDrawing':
+    case 'estimateNumber':
+    case 'estimateSubmittedOn':
+    case 'worksStartedOn':
     case 'epoxyDoneOn':
     case 'leadGlassDoneOn':
-    case 'deviceEnteredOn':
+    case 'deskDoneOn':
+    case 'siteFinishedOn':
     case 'keysReceivedOn':
     case 'earthingCertificateOn':
     case 'leakageCertificateOn':
@@ -104,25 +157,46 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
   }
 }
 
-const inspectionFacts: FactKey[] = ['inspectedOn', 'powerCable', 'earthCable', 'acCondition', 'inspectionNotes']
-const preparationFacts: FactKey[] = ['epoxyDoneOn', 'leadGlassDoneOn', 'acInstalledOn', 'deviceEnteredOn', 'keysReceivedOn']
+const inspectionFacts: FactKey[] = ['inspectedOn', 'cables', 'storage', 'acCondition', 'structuralChanges', 'inspectionNotes']
+const drawingsFacts: FactKey[] = ['preliminaryDrawing', 'radiologyApprovedOn', 'hospitalApprovedOn', 'executiveDrawing', 'siteReceivedOn']
+/** The work on the site itself, which starts once the drawings are approved. The papers around it can come earlier. */
+const worksFacts: FactKey[] = [
+  'worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'thirdParty', 'epoxyDoneOn', 'keysReceivedOn', 'acInstalledOn', 'deviceEnteredOn', 'siteFinishedOn',
+]
+/** What only a site going through these steps is asked for. */
+const stepOnlyFacts: FactKey[] = [...inspectionFacts, ...drawingsFacts, ...worksFacts, 'estimateNumber', 'estimateSubmittedOn', 'earthingCertificateOn']
 
 const stepFacts: Record<StepKey, (site: SiteDto) => FactKey[]> = {
-  contract: () => ['contractNumber', 'preliminaryEstimate', 'epoxy'],
   inspection: () => [...inspectionFacts, 'electricalCable', 'breakerAmps'],
+  drawings: () => drawingsFacts,
   preparation: (site) => [
-    ...preparationFacts.filter((f) => f !== 'acInstalledOn' || site.needsAc),
+    'contractor',
+    'contractNumber',
+    'estimateNumber',
+    'estimateSubmittedOn',
+    'preliminaryEstimate',
+    'worksStartedOn',
+    'leadGlassDoneOn',
+    'deskDoneOn',
+    'thirdParty',
+    'epoxy',
+    'epoxyDoneOn',
+    'keysReceivedOn',
+    ...(site.needsAc ? (['acInstalledOn'] as FactKey[]) : []),
+    'earthingCertificateOn',
+    'deviceEnteredOn',
+    'siteFinishedOn',
     ...(hasAc(site) ? (['acSupplier', 'acUnits', 'acInvoiceNumber'] as FactKey[]) : []),
   ],
-  installation: () => ['deviceModel', 'deviceSerial', 'installedOn', 'warrantyMonths', 'finalInvoice', 'invoiceNumber'],
-  handover: () => [],
+  installation: () => ['deviceModel', 'deviceSerial', 'installedOn', 'finalInvoice', 'invoiceNumber'],
+  handover: () => ['warrantyMonths'],
   dues: () => [],
   settled: () => [],
 }
 
 const stepDone: Record<StepKey, (site: SiteDto) => boolean> = {
-  contract: (site) => !!site.contractNumber || site.inspectionPassed,
   inspection: (site) => site.inspectionPassed,
+  drawings: (site) => site.drawingsPassed,
   preparation: (site) => site.preparationPassed,
   installation: (site) => !!site.installedOn || site.isDelivered,
   handover: (site) => site.isDelivered,
@@ -130,35 +204,50 @@ const stepDone: Record<StepKey, (site: SiteDto) => boolean> = {
   settled: (site) => site.phase === SitePhase.Completed,
 }
 
-export const journeySteps: StepKey[] = ['contract', 'inspection', 'preparation', 'installation', 'handover', 'dues', 'settled']
+export const journeySteps: StepKey[] = ['inspection', 'drawings', 'preparation', 'installation', 'handover', 'dues', 'settled']
 
 /** The site moved on before the app asked for this step, so what it lacks is not worth asking for. */
 export const isSkipped = (site: SiteDto, step: StepKey) =>
-  (step === 'inspection' && site.inspectionPassed && !site.inspectionDone) || (step === 'preparation' && site.preparationPassed && !site.preparationDone)
+  (step === 'inspection' && site.inspectionPassed && !site.inspectionDone) ||
+  (step === 'drawings' && site.drawingsPassed && !site.drawingsDone) ||
+  (step === 'preparation' && site.preparationPassed && !site.preparationDone)
+
+const recorded = (site: SiteDto, fact: FactKey) => (fact === 'thirdParty' ? thirdParty.some((p) => site[p.done]) : !!site[fact as keyof SiteDto])
 
 /**
- * The step to finish before this fact can be recorded, if any: the server refuses it until then.
+ * What to finish before this fact can be recorded, if anything: the server refuses it until then.
+ * That is the step before it or, to mark the site finished, the other parts of the preparation.
  * A fact already recorded can always be corrected.
  */
-export function lockedBy(site: SiteDto, fact: FactKey): StepKey | undefined {
-  if (inspectionFacts.includes(fact)) return site.contractNumber || site.inspectionPassed ? undefined : 'contract'
-  if (preparationFacts.includes(fact)) return site.inspectionPassed || !isMissing(site, fact) ? undefined : 'inspection'
+export function lockedBy(site: SiteDto, fact: FactKey): StepKey | 'parts' | undefined {
+  if (drawingsFacts.includes(fact)) return site.inspectionPassed || recorded(site, fact) ? undefined : 'inspection'
+  if (worksFacts.includes(fact)) {
+    if (recorded(site, fact) || site.preparationPassed) return undefined
+    if (!site.drawingsPassed) return site.inspectionPassed ? 'drawings' : 'inspection'
+    return fact === 'siteFinishedOn' && !partsDone(site, site.needsAc) ? 'parts' : undefined
+  }
   if (fact === 'installedOn') return site.preparationPassed || site.installedOn ? undefined : 'preparation'
   return undefined
 }
 
 /** The steps recorded as facts, each by its own short flow. */
-export type WorkStep = 'inspection' | 'preparation' | 'installation'
+export type WorkStep = 'inspection' | 'drawings' | 'preparation' | 'installation'
 
 /** What a step's flow asks: what the step still lacks, or all of it when nothing is missing. */
 export function factsOfStep(site: SiteDto, step: WorkStep): FactKey[] {
   const own: FactKey[] =
     step === 'inspection'
-      ? ['contractNumber', ...inspectionFacts]
-      : step === 'preparation'
-        ? preparationFacts.filter((f) => f !== 'acInstalledOn' || site.needsAc)
-        : ['deviceModel', 'deviceSerial', 'installedOn', 'warrantyMonths']
-  const missing = own.filter((f) => isMissing(site, f))
+      ? inspectionFacts
+      : step === 'drawings'
+        ? drawingsFacts
+        : step === 'preparation'
+          ? stepFacts.preparation(site).filter((f) => f !== 'epoxy' && f !== 'acSupplier' && f !== 'acUnits' && f !== 'acInvoiceNumber')
+          : ['deviceModel', 'deviceSerial', 'installedOn']
+  // The third-party items are chosen here, and the days nothing waits for offered, until the step is finished.
+  const offered = (f: FactKey) =>
+    (f === 'siteReceivedOn' && !site.drawingsDone && !site.siteReceivedOn) ||
+    (!site.preparationDone && (f === 'thirdParty' || (f === 'deviceEnteredOn' && !site.deviceEnteredOn)))
+  const missing = own.filter((f) => isMissing(site, f) || offered(f))
   return missing.length ? missing : own
 }
 
@@ -170,6 +259,6 @@ export function journeyOf(site: SiteDto): JourneyStep[] {
     const state: StepState = done ? 'done' : current ? 'later' : 'current'
     if (state === 'current') current = true
     const facts = stepFacts[key](site)
-    return { key, state, facts, missing: facts.filter((f) => isMissing(site, f) && !(isSkipped(site, key) && (inspectionFacts.includes(f) || (preparationFacts.includes(f) && !(f === 'acInstalledOn' && hasAc(site)))))) }
+    return { key, state, facts, missing: facts.filter((f) => isMissing(site, f) && !(isSkipped(site, key) && stepOnlyFacts.includes(f) && !(f === 'acInstalledOn' && hasAc(site)))) }
   })
 }

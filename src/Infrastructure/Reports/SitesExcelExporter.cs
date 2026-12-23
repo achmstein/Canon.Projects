@@ -62,7 +62,7 @@ public sealed class SitesExcelExporter : ISitesExporter
         {
             var c = 1;
             ws.Cell(r, c++).Value = ++n;
-            ws.Cell(r, c++).Value = s.Contractor.Name;
+            ws.Cell(r, c++).Value = s.Contractor?.Name;
             ws.Cell(r, c++).Value = s.Name;
             ws.Cell(r, c++).Value = s.ContractNumber;
             ws.Cell(r, c++).Value = s.Engineer?.Name;

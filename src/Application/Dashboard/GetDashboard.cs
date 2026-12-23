@@ -55,7 +55,7 @@ public class GetDashboardQueryHandler(SiteViews views, IApplicationDbContext db)
 
         var cheques = all.SelectMany(v => v.Metrics.Tranches.Select(t => (View: v, Tranche: t))).ToList();
         ChequeItem Item((SiteView View, TrancheMetrics Tranche) x, DateOnly? on, int? days) =>
-            new(x.View.Site.Id, x.View.Site.Name, x.View.Site.Contractor.Name, (int)x.Tranche.Stage, x.Tranche.Amount, on, days);
+            new(x.View.Site.Id, x.View.Site.Name, x.View.Site.Contractor?.Name ?? "", (int)x.Tranche.Stage, x.Tranche.Amount, on, days);
 
         var waiting = cheques
             .Where(x => x.Tranche.Status == PaymentStatus.Requested)
@@ -85,7 +85,7 @@ public class GetDashboardQueryHandler(SiteViews views, IApplicationDbContext db)
         var phases = Enum.GetValues<SitePhase>().Select(p => new PhaseCount(p, all.Count(v => v.Metrics.Phase == p))).ToList();
         var alerts = Enum.GetValues<SiteAlert>().Select(a => new AlertCount(a, all.Count(v => v.Metrics.Alerts.Contains(a)))).ToList();
 
-        var contractors = all.GroupBy(v => (v.Site.ContractorId, v.Site.Contractor.Name))
+        var contractors = all.Where(v => v.Site.Contractor is not null).GroupBy(v => (ContractorId: v.Site.Contractor!.Id, v.Site.Contractor.Name))
             .Select(g => new ContractorSummary(g.Key.ContractorId, g.Key.Name, g.Count(),
                 g.Sum(v => v.Metrics.Total), g.Sum(v => v.Metrics.Paid), g.Sum(v => v.Metrics.Requested),
                 g.Sum(v => v.Metrics.Remaining), g.Count(FollowUp)))

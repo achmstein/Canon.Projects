@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Printer } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import {
-  AcCheck,
   CreateSiteCommand,
   EpoxySupply,
   PaymentAction,
@@ -24,15 +23,16 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { NumberField } from '@/components/ui/number-field'
 import { DateField } from '@/components/ui/date-field'
 import { SuggestField } from '@/components/ui/suggest-field'
 import { OptionSelect } from '@/components/option-select'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
-import { type FactKey, factsOfStep, type WorkStep } from '@/features/sites/journey'
+import { type FactKey, factsOfStep, partsDone, type WorkStep } from '@/features/sites/journey'
 import { LetterPrompt } from '@/features/sites/letter-prompt'
 import { type SiteFieldValues, siteFields, updateCommand } from '@/features/sites/site-fields'
 import { FactInput } from './fact-fields'
-import { factLabel, pagesFor } from './facts'
+import { factLabel, incomplete, pagesFor } from './facts'
 import { fillFromProfile, modelSuggestions, profileOf, type ProfileFact } from '@/features/sites/device-profile'
 import { FlowDone, FlowFrame } from './flow-frame'
 import { type Flow, startText, suggestFor, useFlow } from './flow-store'
@@ -122,7 +122,7 @@ function SiteLine({ site }: { site: SiteDto }) {
           {site.contractorName}
           {site.contractNumber && (
             <>
-              {' · '}
+              {site.contractorName && ' · '}
               <bdi dir='ltr'>{site.contractNumber}</bdi>
             </>
           )}
@@ -132,22 +132,21 @@ function SiteLine({ site }: { site: SiteDto }) {
   )
 }
 
-// ——— New site: three facts, two screens ———
+// ——— New site: the site, its engineer and its device, on one screen ———
 
 function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: string }) {
   const { t } = useTranslation()
   const contractors = useContractors()
   const engineers = useEngineers()
-  const sites = useSites()
+  const sites = useSites().data ?? []
   const refresh = useRefresh()
   const sheet = useSiteSheet()
   const { close, start } = useFlow()
-  const [at, setAt] = useState(0)
   const [name, setName] = useState('')
-  const [contractorId, setContractorId] = useState(initialContractor)
-  const [contractNumber, setContractNumber] = useState('')
   const [engineerId, setEngineerId] = useState<string>()
-  const contracts = [...new Set((sites.data ?? []).map((s) => s.contractNumber).filter(Boolean))].sort()
+  const [deviceModel, setDeviceModel] = useState('')
+  // Asked for only when the site is added from a contractor's own page; otherwise the preparation names one.
+  const [contractorId, setContractorId] = useState(initialContractor)
 
   const create = useMutation({
     mutationFn: () =>
@@ -155,8 +154,8 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
         new CreateSiteCommand({
           name: name.trim(),
           contractorId,
-          contractNumber: contractNumber.trim() || undefined,
           engineerId,
+          deviceModel: deviceModel.trim() || undefined,
           acUnits: 0,
           leadGlass: 0,
           isDelivered: false,
@@ -175,46 +174,15 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
     },
   })
 
-  if (at === 0)
-    return (
-      <FlowFrame
-        title={t('flow.newSite.title')}
-        hint={t('flow.newSite.hint')}
-        at={0}
-        of={2}
-        primary={{ label: t('flow.next'), disabled: !name.trim() || !contractorId, onClick: () => setAt(1) }}
-      >
-        <Field>
-          <FieldLabel htmlFor='new-site-name'>{t('sites.site')}</FieldLabel>
-          <Input id='new-site-name' autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor='new-site-contractor'>{t('sites.contractor')}</FieldLabel>
-          <OptionSelect
-            id='new-site-contractor'
-            className='h-11 w-full'
-            value={contractorId}
-            onChange={setContractorId}
-            placeholder={t('common.choose')}
-            options={(contractors.data ?? []).filter((c) => c.isActive).map((c) => ({ value: c.id, label: c.name }))}
-          />
-        </Field>
-      </FlowFrame>
-    )
-
   return (
     <FlowFrame
-      title={t('flow.newSite.contractTitle')}
-      hint={t('flow.newSite.contractHint')}
-      at={1}
-      of={2}
-      onBack={() => setAt(0)}
-      primary={{ label: t('flow.newSite.create'), pending: create.isPending, onClick: () => create.mutate() }}
+      title={t('flow.newSite.title')}
+      hint={t('flow.newSite.hint')}
+      primary={{ label: t('flow.newSite.create'), disabled: !name.trim(), pending: create.isPending, onClick: () => create.mutate() }}
     >
       <Field>
-        <FieldLabel htmlFor='new-site-contract'>{t('sites.contractNumber')}</FieldLabel>
-        <SuggestField id='new-site-contract' dir='ltr' className='rtl:text-right' value={contractNumber} onValueChange={setContractNumber} suggestions={contracts} />
-        <FieldDescription>{t('flow.newSite.contractNumberHint')}</FieldDescription>
+        <FieldLabel htmlFor='new-site-name'>{t('sites.site')}</FieldLabel>
+        <Input id='new-site-name' autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <Field>
         <FieldLabel htmlFor='new-site-engineer'>
@@ -229,6 +197,25 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
           options={(engineers.data ?? []).filter((e) => e.isActive).map((e) => ({ value: e.id, label: e.name }))}
         />
       </Field>
+      <Field>
+        <FieldLabel htmlFor='new-site-model'>
+          {t('sites.deviceModel')} <span className='font-normal text-muted-foreground'>({t('cheque.optional')})</span>
+        </FieldLabel>
+        <SuggestField id='new-site-model' dir='ltr' className='rtl:text-right' value={deviceModel} onValueChange={setDeviceModel} suggestions={modelSuggestions(sites)} />
+      </Field>
+      {initialContractor && (
+        <Field>
+          <FieldLabel htmlFor='new-site-contractor'>{t('sites.contractor')}</FieldLabel>
+          <OptionSelect
+            id='new-site-contractor'
+            className='h-11 w-full'
+            value={contractorId}
+            onChange={setContractorId}
+            allLabel={t('flow.newSite.contractorLater')}
+            options={(contractors.data ?? []).filter((c) => c.isActive || c.id === contractorId).map((c) => ({ value: c.id, label: c.name }))}
+          />
+        </Field>
+      )}
     </FlowFrame>
   )
 }
@@ -340,6 +327,10 @@ function HandoverFlow({ site }: { site: SiteDto }) {
   const save = useSaveFacts(site)
   const [why, setWhy] = useState(false)
   const [on, setOn] = useState(today())
+  const sites = useSites().data ?? []
+  // What sites with this model usually get, until the user says.
+  const [typed, setTyped] = useState<number | null>()
+  const warranty = typed !== undefined ? typed : (site.warrantyMonths ?? profileOf(site.deviceModel, sites, site.id)?.warrantyMonths ?? null)
   const [reason, setReason] = useState(site.handoverHold ?? '')
   const said = (r: (typeof holdReasons)[number]) => t(`flow.handover.reasons.${r}`)
 
@@ -392,7 +383,7 @@ function HandoverFlow({ site }: { site: SiteDto }) {
     <FlowFrame
       title={t('flow.handover.title', { name: site.name })}
       hint={site.handoverHold ? t('flow.handover.lastReason', { reason: site.handoverHold }) : t('flow.handover.hint')}
-      primary={{ label: t('flow.handover.yes'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ isDelivered: true, deliveredOn: on }) }}
+      primary={{ label: t('flow.handover.yes'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ isDelivered: true, deliveredOn: on, warrantyMonths: warranty ?? undefined }) }}
       secondary={
         <Button type='button' variant='ghost' className='w-full' onClick={() => setWhy(true)}>
           {t('flow.handover.notYet')}
@@ -404,6 +395,11 @@ function HandoverFlow({ site }: { site: SiteDto }) {
         <FieldLabel id='delivered-on-label'>{t('sites.deliveredOn')}</FieldLabel>
         <DateField aria-labelledby='delivered-on-label' max={today()} value={on || null} onValueChange={(v) => setOn(v ?? '')} />
         <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor='handover-warranty'>{t('sites.warrantyMonths')}</FieldLabel>
+        <NumberField id='handover-warranty' min={1} max={240} step={1} value={warranty} onValueChange={setTyped} />
+        <FieldDescription>{t('flow.handover.warrantyHint')}</FieldDescription>
       </Field>
     </FlowFrame>
   )
@@ -574,13 +570,14 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
   const save = useSaveFacts(site)
   // An unaccepted air conditioning needs its reason, so the notes come with the answer.
   const [facts] = useState<FactKey[]>(() => (asked.includes('acCondition') && !asked.includes('inspectionNotes') ? [...asked, 'inspectionNotes'] : asked))
-  const pages = pagesFor(facts)
   const [at, setAt] = useState(0)
   const [values, setValues] = useState<SiteFieldValues>(() => ({
     ...siteFields(site),
     // The inspection is usually recorded on its day.
     ...(facts.includes('inspectedOn') && !site.inspectedOn ? { inspectedOn: today() } : {}),
   }))
+  // The site is marked finished last, once every other part of the preparation is there.
+  const pages = pagesFor(facts).filter((p) => p[0] !== 'siteFinishedOn' || !!site.siteFinishedOn || partsDone(values, site.needsAc))
   const sites = useSites().data ?? []
   // The specs the chosen model filled in, so that choosing another model swaps them.
   const [filled, setFilled] = useState<Set<ProfileFact>>(new Set())
@@ -628,10 +625,7 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
       primary={{
         label: last ? t('common.save') : t('flow.next'),
         pending: save.isPending,
-        // The server refuses it without the reason; a ticked day must be a whole date.
-        disabled:
-          (page.includes('acCondition') && values.acCondition === AcCheck.Rejected && !values.inspectionNotes?.trim()) ||
-          page.some((f) => f in values && values[f as keyof SiteFieldValues] === ''),
+        disabled: page.some((f) => incomplete(f, values)),
         onClick: () => (last ? save.mutate({ ...values, acUnits: values.acUnits ?? 0, leadGlass: values.leadGlass ?? 0 }) : setAt(at + 1)),
       }}
     >

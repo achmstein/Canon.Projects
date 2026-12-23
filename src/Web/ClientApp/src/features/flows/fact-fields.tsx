@@ -1,23 +1,49 @@
 import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
-import { AcCheck, CableCheck, EpoxySupply } from '@/web-api-client'
+import { AcCheck, EpoxySupply, FoundCheck } from '@/web-api-client'
 import { today } from '@/lib/format'
+import { useContractors, useSites } from '@/lib/queries'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { CheckDate } from '@/components/ui/check-date'
+import { CheckCard, CheckDate } from '@/components/ui/check-date'
 import { ChoiceCards } from '@/components/ui/choice-cards'
 import { DateField } from '@/components/ui/date-field'
 import { NumberField } from '@/components/ui/number-field'
+import { PickChips } from '@/components/ui/pick-chips'
 import { SuggestField } from '@/components/ui/suggest-field'
 import { Textarea } from '@/components/ui/textarea'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
+import { OptionSelect } from '@/components/option-select'
 import { deviceModelNamed, deviceModels } from '@/features/print/site-documents'
-import { type FactKey } from '@/features/sites/journey'
+import { type FactKey, thirdParty } from '@/features/sites/journey'
 import { factLabel } from './facts'
 import { type SiteFieldValues } from '@/features/sites/site-fields'
 
 type Values = SiteFieldValues
 type Set = (patch: Partial<Values>) => void
+
+/** Which contractor does the work. */
+function ContractorInput({ id, value, onChange }: { id: string; value?: string; onChange: (value: string | undefined) => void }) {
+  const { t } = useTranslation()
+  const contractors = useContractors().data ?? []
+  return (
+    <OptionSelect
+      id={id}
+      className='h-11 w-full'
+      value={value}
+      onChange={onChange}
+      placeholder={t('common.choose')}
+      options={contractors.filter((c) => c.isActive || c.id === value).map((c) => ({ value: c.id, label: c.name }))}
+    />
+  )
+}
+
+/** The contract number: one already used, or a new one. */
+function ContractInput({ id, value, onChange }: { id: string; value?: string; onChange: (value: string | undefined) => void }) {
+  const sites = useSites().data ?? []
+  const used = [...new Set(sites.map((s) => s.contractNumber).filter(Boolean))].sort()
+  return <SuggestField id={id} {...ltr} value={value ?? ''} onValueChange={(v) => onChange(v || undefined)} suggestions={used} />
+}
 
 const ltr = { dir: 'ltr' as const, className: 'rtl:text-right' }
 
@@ -49,11 +75,39 @@ export function FactInput({
   const day = (key: keyof Values) => (
     <DateField aria-labelledby={`${id}-label`} max={today()} value={(values[key] as string | undefined) ?? null} onValueChange={(v) => set({ [key]: v ?? undefined })} />
   )
+  const found = (key: 'cables' | 'storage' | 'structuralChanges', onFound: Partial<Values> = {}, missingHint?: string) => (
+    <ChoiceCards
+      aria-labelledby={`${id}-label`}
+      value={values[key] && values[key] !== FoundCheck.NotChecked ? values[key] : null}
+      onValueChange={(v) => set({ [key]: v, ...(v === FoundCheck.Found ? onFound : {}) })}
+      choices={[
+        { value: FoundCheck.Found, label: t('foundCheck.Found') },
+        { value: FoundCheck.NotFound, label: t('foundCheck.NotFound'), hint: missingHint },
+      ]}
+    />
+  )
   const typical = deviceModelNamed(values.deviceModel)
 
   switch (fact) {
     case 'contractNumber':
-      return <Field>{label}{text('contractNumber', ltr)}</Field>
+      return (
+        <Field>
+          {label}
+          <ContractInput id={id} value={values.contractNumber} onChange={(v) => set({ contractNumber: v })} />
+          <FieldDescription>{t('sites.contractNumberHint')}</FieldDescription>
+        </Field>
+      )
+    case 'contractor':
+      return (
+        <Field>
+          {label}
+          <ContractorInput id={id} value={values.contractorId} onChange={(v) => set({ contractorId: v })} />
+        </Field>
+      )
+    case 'estimateNumber':
+      return <Field>{label}{text('estimateNumber', ltr)}</Field>
+    case 'estimateSubmittedOn':
+      return <Field>{label}{day('estimateSubmittedOn')}</Field>
     case 'preliminaryEstimate':
       return (
         <Field>
@@ -129,21 +183,75 @@ export function FactInput({
       return <Field>{label}{day('installedOn')}</Field>
     case 'inspectedOn':
       return <Field>{label}{day('inspectedOn')}</Field>
-    case 'powerCable':
-    case 'earthCable':
+    case 'cables':
+      return (
+        <>
+          <Field>
+            <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
+            {found('cables', {}, t('inspection.missingHint'))}
+          </Field>
+          {values.cables === FoundCheck.Found && (
+            <Field>
+              <FieldLabel htmlFor={id}>{t('inspection.cableNotes')}</FieldLabel>
+              <Input
+                id={id}
+                autoComplete='off'
+                maxLength={300}
+                placeholder={t('inspection.cableNotesExample')}
+                value={values.cableNotes ?? ''}
+                onChange={(e) => set({ cableNotes: e.target.value || undefined })}
+              />
+            </Field>
+          )}
+        </>
+      )
+    case 'storage':
+      return (
+        <>
+          <Field>
+            <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
+            {found('storage', { storageOn: values.storageOn ?? values.inspectedOn ?? today() })}
+          </Field>
+          {values.storage === FoundCheck.Found && (
+            <Field>
+              <FieldLabel id='storage-on-label'>{t('inspection.storageOn')}</FieldLabel>
+              <DateField aria-labelledby='storage-on-label' value={values.storageOn ?? null} onValueChange={(v) => set({ storageOn: v ?? undefined })} />
+            </Field>
+          )}
+        </>
+      )
+    case 'structuralChanges':
       return (
         <Field>
           <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
-          <ChoiceCards
-            aria-labelledby={`${id}-label`}
-            value={values[fact] && values[fact] !== CableCheck.NotChecked ? values[fact] : null}
-            onValueChange={(v) => set({ [fact]: v })}
-            choices={[
-              { value: CableCheck.Accepted, label: t('cableCheck.Accepted') },
-              { value: CableCheck.Missing, label: t('cableCheck.Missing'), hint: t('inspection.missingHint') },
-            ]}
-          />
+          {found('structuralChanges')}
         </Field>
+      )
+    case 'preliminaryDrawing':
+    case 'executiveDrawing':
+      return <CheckCard label={t(factLabel[fact])} checked={!!values[fact]} onCheckedChange={(v) => set({ [fact]: v })} />
+    case 'thirdParty':
+      return (
+        <>
+          <Field>
+            <FieldLabel id={`${id}-label`}>{t('preparation.thirdPartyPick')}</FieldLabel>
+            <PickChips
+              aria-labelledby={`${id}-label`}
+              picked={thirdParty.filter((p) => values[p.needs]).map((p) => p.name)}
+              onPickedChange={(name, on) => {
+                const p = thirdParty.find((x) => x.name === name)!
+                set({ [p.needs]: on, ...(on ? {} : { [p.done]: undefined }) })
+              }}
+              choices={thirdParty.map((p) => ({ value: p.name, label: <bdi>{p.name}</bdi> }))}
+            />
+            <FieldDescription>{t('preparation.thirdPartyHint')}</FieldDescription>
+          </Field>
+          {thirdParty
+            .filter((p) => values[p.needs])
+            .map((p) => (
+              <CheckDate key={p.name} label={t('preparation.supplied', { name: p.name })} value={values[p.done] ?? null} onValueChange={(v) => set({ [p.done]: v ?? undefined })} />
+            ))}
+        </>
       )
     case 'acCondition':
       return (
@@ -174,13 +282,19 @@ export function FactInput({
           />
         </Field>
       )
+    case 'radiologyApprovedOn':
+    case 'hospitalApprovedOn':
+    case 'siteReceivedOn':
+    case 'worksStartedOn':
     case 'epoxyDoneOn':
     case 'leadGlassDoneOn':
+    case 'deskDoneOn':
     case 'acInstalledOn':
     case 'deviceEnteredOn':
     case 'keysReceivedOn':
-      return <CheckDate label={t(fact === 'acInstalledOn' ? 'preparation.ac' : factLabel[fact])} value={values[fact] ?? null} onValueChange={(v) => set({ [fact]: v ?? undefined })} />
     case 'earthingCertificateOn':
+    case 'siteFinishedOn':
+      return <CheckDate label={t(fact === 'acInstalledOn' ? 'preparation.ac' : factLabel[fact])} value={values[fact] ?? null} onValueChange={(v) => set({ [fact]: v ?? undefined })} />
     case 'leakageCertificateOn':
       return (
         <Field>

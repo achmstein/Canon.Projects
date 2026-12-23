@@ -28,7 +28,7 @@ public sealed class SiteViews(IApplicationDbContext db, TimeProvider clock, Site
         return all
             .Where(s => engineer is null || s.EngineerId == engineer)
             .Where(s => contractorId is null || s.ContractorId == contractorId)
-            .OrderBy(s => s.Contractor.Name).ThenBy(s => s.SortOrder)
+            .OrderBy(s => s.Contractor?.Name).ThenBy(s => s.SortOrder)
             .Select(s => new SiteView(s, SiteCalculator.Calculate(s, settings, today, duplicates.Contains(s.Id))))
             .ToList();
     }
@@ -46,8 +46,9 @@ public sealed class SiteViews(IApplicationDbContext db, TimeProvider clock, Site
             .Where(s => s.ContractorId == site.ContractorId && s.Id != id)
             .Select(s => new { s.Name, s.ContractNumber })
             .ToListAsync(ct);
-        var key = SiteCalculator.DuplicateKey(site.Contractor.Name, site.Name, site.ContractNumber);
-        var isDuplicate = siblings.Any(s => SiteCalculator.DuplicateKey(site.Contractor.Name, s.Name, s.ContractNumber) == key);
+        var contractor = site.Contractor?.Name ?? "";
+        var key = SiteCalculator.DuplicateKey(contractor, site.Name, site.ContractNumber);
+        var isDuplicate = siblings.Any(s => SiteCalculator.DuplicateKey(contractor, s.Name, s.ContractNumber) == key);
 
         return new SiteView(site, SiteCalculator.Calculate(site, await SettingsAsync(ct), Today, isDuplicate));
     }

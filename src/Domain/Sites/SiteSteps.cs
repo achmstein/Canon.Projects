@@ -4,13 +4,14 @@ namespace Canon.Projects.Domain.Sites;
 /// What a site had recorded of its steps at one moment. Taken before an edit, so that
 /// <see cref="Site.EnsureStepOrder"/> can tell what the edit records for the first time.
 /// </summary>
-public sealed record SiteSteps(bool Inspection, IReadOnlyList<bool> Preparation, bool Installed, bool Delivered)
+public sealed record SiteSteps(IReadOnlyList<bool> Drawings, IReadOnlyList<bool> Preparation, bool Finished, bool Installed, bool Delivered)
 {
-    public static readonly SiteSteps None = new(false, [false, false, false, false, false], false, false);
+    public static readonly SiteSteps None = Of(new Site());
 
     public static SiteSteps Of(Site site) => new(
-        site.InspectedOn is not null || site.PowerCable != CableCheck.NotChecked || site.EarthCable != CableCheck.NotChecked || site.AcCondition != AcCheck.NotChecked,
+        [site.PreliminaryDrawing, site.RadiologyApprovedOn is not null, site.HospitalApprovedOn is not null, site.ExecutiveDrawing, site.SiteReceivedOn is not null],
         site.PreparationDays.Select(d => d is not null).ToList(),
+        site.SiteFinishedOn is not null,
         site.InstalledOn is not null,
         site.IsDelivered);
 }

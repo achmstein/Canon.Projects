@@ -2,6 +2,7 @@ import {
   AlarmClock,
   Banknote,
   ClipboardCheck,
+  DraftingCompass,
   HardHat,
   MonitorCog,
   CalendarClock,
@@ -95,6 +96,14 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         title: { key: 'task.RecordInspection.title', values: v },
         why: { key: 'task.RecordInspection.why', values: v },
         action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'inspection' } },
+      }
+    case TaskKind.FinishDrawings:
+      return {
+        icon: DraftingCompass,
+        tone: 'attention',
+        title: { key: 'task.FinishDrawings.title', values: v },
+        why: { key: 'task.FinishDrawings.why', values: v },
+        action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'drawings' } },
       }
     case TaskKind.FinishPreparation:
       return {

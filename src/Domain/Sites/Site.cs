@@ -13,13 +13,14 @@ namespace Canon.Projects.Domain.Sites;
 /// site is handed over, 90% two months after the hand-over, 100% once the contract dues are received.
 /// The air conditioning supplier is paid its own invoice in two cheques: 90% once the units are
 /// supplied and installed, the remaining 10% (the 100% stage) two months after the hand-over.
-/// The work goes in order, each step waiting for the one before it: contract, inspection,
-/// preparation, installation, hand-over.
+/// The work goes in order, each step waiting for the one before it: inspection, drawings and site
+/// receipt, preparation, installation, hand-over.
 /// </summary>
 public class Site : BaseEntity
 {
-    public Guid ContractorId { get; set; }
-    public Contractor Contractor { get; set; } = null!;
+    /// <summary>Who does the work. A new site has none yet: the preparation starts by naming one.</summary>
+    public Guid? ContractorId { get; set; }
+    public Contractor? Contractor { get; set; }
     public Guid? EngineerId { get; set; }
     public Engineer? Engineer { get; set; }
 
@@ -30,9 +31,15 @@ public class Site : BaseEntity
     public string? DeviceModel { get; set; }
     public string? DeviceSerial { get; set; }
 
-    /// <summary>The day the device was installed and put into operation. The warranty runs from it.</summary>
+    /// <summary>The day the device was installed and put into operation.</summary>
     public DateOnly? InstalledOn { get; set; }
     public int? WarrantyMonths { get; set; }
+
+    /// <summary>
+    /// The day the warranty runs from: the hand-over. A site handed over before the app kept that day
+    /// counts from its installation, as it used to.
+    /// </summary>
+    public DateOnly? WarrantyFrom => IsDelivered ? DeliveredOn ?? InstalledOn : null;
 
     /// <summary>The contractor's invoice for the final invoice amount. The amount always includes VAT.</summary>
     public string? InvoiceNumber { get; set; }
@@ -45,6 +52,10 @@ public class Site : BaseEntity
     /// The contractor's preliminary estimate (المقايسة الابتدائية): its total before tax. The 60% cheque is a share of it.
     /// </summary>
     public decimal? PreliminaryEstimate { get; set; }
+
+    /// <summary>The estimate's number, and the day the contractor submitted it.</summary>
+    public string? EstimateNumber { get; set; }
+    public DateOnly? EstimateSubmittedOn { get; set; }
 
     /// <summary>
     /// The final invoice (المستخلص النهائي): its net, with 14% VAT added and the 1% commercial profits tax
@@ -65,23 +76,62 @@ public class Site : BaseEntity
 
     /// <summary>The day the site was inspected (المعاينة), and what was found there.</summary>
     public DateOnly? InspectedOn { get; set; }
-    public CableCheck PowerCable { get; set; }
-    public CableCheck EarthCable { get; set; }
+
+    /// <summary>The power and earthing cables. Not there: the hospital is sent the electricity and earthing letter.</summary>
+    public FoundCheck Cables { get; set; }
+
+    /// <summary>The power cable and breaker found there.</summary>
+    public string? CableNotes { get; set; }
+
+    /// <summary>A place to store the device until it is installed (مكان التشوين), and the day it is available.</summary>
+    public FoundCheck Storage { get; set; }
+    public DateOnly? StorageOn { get; set; }
+
     public AcCheck AcCondition { get; set; }
+
+    /// <summary>Whether the site needs structural changes (التعديلات الإنشائية).</summary>
+    public FoundCheck StructuralChanges { get; set; }
 
     /// <summary>The inspection's notes; why the air conditioning is not acceptable, when it is not.</summary>
     public string? InspectionNotes { get; set; }
 
+    /// <summary>
+    /// Drawings and site receipt (الرسم الهندسي واستلام الموقع). The day of a drawing does not matter;
+    /// the client's approval has one from each of its two sides.
+    /// </summary>
+    public bool PreliminaryDrawing { get; set; }
+    public DateOnly? RadiologyApprovedOn { get; set; }
+    public DateOnly? HospitalApprovedOn { get; set; }
+    public bool ExecutiveDrawing { get; set; }
+
+    /// <summary>The day the site was received to work on. Kept when known; the preparation does not wait for it.</summary>
+    public DateOnly? SiteReceivedOn { get; set; }
+
     /// <summary>Site preparation (تجهيز الموقع): the day each part was finished. The air conditioning's is <see cref="AcInstalledOn"/>, the keys' <see cref="KeysReceivedOn"/>.</summary>
+    public DateOnly? WorksStartedOn { get; set; }
     public DateOnly? EpoxyDoneOn { get; set; }
     public DateOnly? LeadGlassDoneOn { get; set; }
+    public DateOnly? DeskDoneOn { get; set; }
 
-    /// <summary>The day the device was brought into the site (دخول الجهاز).</summary>
+    /// <summary>The third-party items the site needs, and the day each was supplied.</summary>
+    public bool NeedsEcg { get; set; }
+    public DateOnly? EcgDoneOn { get; set; }
+    public bool NeedsUps { get; set; }
+    public DateOnly? UpsDoneOn { get; set; }
+    public bool NeedsInjector { get; set; }
+    public DateOnly? InjectorDoneOn { get; set; }
+    public bool NeedsVitrea { get; set; }
+    public DateOnly? VitreaDoneOn { get; set; }
+
+    /// <summary>The day the device was brought into the site (دخول الجهاز). Kept when known; nothing waits for it.</summary>
     public DateOnly? DeviceEnteredOn { get; set; }
 
+    /// <summary>The day the whole site was finished (الانتهاء من الموقع): recorded last, once every part is.</summary>
+    public DateOnly? SiteFinishedOn { get; set; }
+
     /// <summary>
-    /// The site was already past its preparation when the app began recording the inspection and the
-    /// preparation, so neither is asked of it.
+    /// The site was already past its preparation when the app began recording the steps before the
+    /// installation, so none of them is asked of it.
     /// </summary>
     public bool PreparationWaived { get; set; }
 
@@ -147,21 +197,37 @@ public class Site : BaseEntity
     /// </summary>
     public bool NeedsAc => AcCondition != AcCheck.Accepted || AcUnits > 0 || !string.IsNullOrWhiteSpace(AcSupplier);
 
-    /// <summary>The day each part of the preparation was finished: epoxy, lead glass, air conditioning, device entry, keys.</summary>
-    public IReadOnlyList<DateOnly?> PreparationDays => [EpoxyDoneOn, LeadGlassDoneOn, AcInstalledOn, DeviceEnteredOn, KeysReceivedOn];
+    /// <summary>The days of the work on the site, which starts once the drawings are approved.</summary>
+    public IReadOnlyList<DateOnly?> PreparationDays =>
+    [
+        WorksStartedOn, LeadGlassDoneOn, DeskDoneOn, EpoxyDoneOn, EcgDoneOn, UpsDoneOn, InjectorDoneOn, VitreaDoneOn,
+        AcInstalledOn, KeysReceivedOn, DeviceEnteredOn, SiteFinishedOn,
+    ];
 
     public bool InspectionDone =>
-        InspectedOn is not null && PowerCable != CableCheck.NotChecked && EarthCable != CableCheck.NotChecked && AcCondition != AcCheck.NotChecked;
+        InspectedOn is not null && Cables != FoundCheck.NotChecked && Storage != FoundCheck.NotChecked
+        && AcCondition != AcCheck.NotChecked && StructuralChanges != FoundCheck.NotChecked;
 
-    public bool PreparationDone =>
-        EpoxyDoneOn is not null && LeadGlassDoneOn is not null && DeviceEnteredOn is not null && KeysReceivedOn is not null
-        && (AcInstalledOn is not null || !NeedsAc);
+    public bool DrawingsDone => PreliminaryDrawing && RadiologyApprovedOn is not null && HospitalApprovedOn is not null && ExecutiveDrawing;
 
-    /// <summary>The day the last part of the preparation was finished, once all of it is.</summary>
-    public DateOnly? PreparedOn => PreparationDone ? PreparationDays.Max() : null;
+    /// <summary>Every part of the preparation is there but the last: the day the whole site was finished.</summary>
+    public bool PreparationPartsDone =>
+        (ContractorId is not null || Contractor is not null)
+        && !string.IsNullOrWhiteSpace(EstimateNumber) && EstimateSubmittedOn is not null
+        && WorksStartedOn is not null && LeadGlassDoneOn is not null && DeskDoneOn is not null && EpoxyDoneOn is not null
+        && (!NeedsEcg || EcgDoneOn is not null) && (!NeedsUps || UpsDoneOn is not null)
+        && (!NeedsInjector || InjectorDoneOn is not null) && (!NeedsVitrea || VitreaDoneOn is not null)
+        && KeysReceivedOn is not null && (!NeedsAc || AcInstalledOn is not null) && EarthingCertificateOn is not null;
+
+    public bool PreparationDone => PreparationPartsDone && SiteFinishedOn is not null;
+
+    /// <summary>The day the preparation was finished, once all of it is.</summary>
+    public DateOnly? PreparedOn => PreparationDone ? SiteFinishedOn : null;
 
     /// <summary>The preparation is behind the site: finished, or the site moved on before the app asked for it.</summary>
     public bool PreparationPassed => PreparationDone || PreparationWaived || InstalledOn is not null || IsDelivered;
+
+    public bool DrawingsPassed => DrawingsDone || PreparationPassed;
 
     public bool InspectionPassed => InspectionDone || PreparationPassed;
 
@@ -174,10 +240,14 @@ public class Site : BaseEntity
         var now = SiteSteps.Of(this);
         var moved = PreparationWaived || before.Installed || before.Delivered;
 
-        if (now.Inspection && !before.Inspection && !moved && string.IsNullOrWhiteSpace(ContractNumber))
-            throw new DomainException("ContractFirst", "سجّل رقم العقد أولًا، ثم المعاينة.");
-        if (now.Preparation.Zip(before.Preparation, (n, b) => n && !b).Any(x => x) && !moved && !InspectionDone)
-            throw new DomainException("InspectionFirst", "أكمل المعاينة أولًا، ثم تجهيز الموقع.");
+        static bool Added(IReadOnlyList<bool> now, IReadOnlyList<bool> before) => now.Zip(before, (n, b) => n && !b).Any(x => x);
+
+        if (Added(now.Drawings, before.Drawings) && !moved && !InspectionDone)
+            throw new DomainException("InspectionFirst", "أكمل المعاينة أولًا، ثم الرسم الهندسي واستلام الموقع.");
+        if (Added(now.Preparation, before.Preparation) && !moved && !(InspectionDone && DrawingsDone))
+            throw new DomainException("DrawingsFirst", "أكمل الرسم الهندسي واعتماد العميل أولًا، ثم تجهيز الموقع.");
+        if (now.Finished && !before.Finished && !moved && !PreparationPartsDone)
+            throw new DomainException("PartsFirst", "أكمل بنود تجهيز الموقع أولًا، ثم سجّل الانتهاء من الموقع.");
         if (now.Installed && !before.Installed && !moved && !PreparationDone)
             throw new DomainException("PreparationFirst", "أكمل تجهيز الموقع أولًا، ثم سجّل التركيب.");
         if (now.Delivered && !before.Delivered && !now.Installed)
@@ -294,7 +364,7 @@ public class Site : BaseEntity
         switch (BlockerFor(track, stage, on))
         {
             case StageBlocker.NotPrepared:
-                throw new DomainException("NotPrepared", "تستحق دفعة 60% بعد الانتهاء من تجهيز الموقع. أكمل المعاينة والتجهيز أولًا.");
+                throw new DomainException("NotPrepared", "تستحق دفعة 60% بعد الانتهاء من تجهيز الموقع. أكمل الخطوات السابقة أولًا.");
             case StageBlocker.NotDelivered when track == PaymentTrack.AirConditioning:
                 throw new DomainException("NotDelivered", "تُصرف الـ10% الباقية للتكييفات بعد شهرين من تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
             case StageBlocker.NotDelivered:

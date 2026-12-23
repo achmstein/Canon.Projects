@@ -64,14 +64,15 @@ public class StageConditionsTests
         var site = new Site
         {
             Name = "Site", FinalInvoice = 100_000m,
-            EpoxyDoneOn = Day, LeadGlassDoneOn = Day, AcInstalledOn = Day, DeviceEnteredOn = Day,
+            ContractorId = Guid.NewGuid(), EstimateNumber = "12", EstimateSubmittedOn = Day, WorksStartedOn = Day,
+            EpoxyDoneOn = Day, LeadGlassDoneOn = Day, DeskDoneOn = Day, AcInstalledOn = Day, KeysReceivedOn = Day, EarthingCertificateOn = Day,
         };
 
         site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NotPrepared);
         Metrics(site, Day).Alerts.ShouldNotContain(SiteAlert.ChequeDue);
         Should.Throw<DomainException>(() => site.RequestCheque(Stage.S60, Day)).Code.ShouldBe("NotPrepared");
 
-        site.KeysReceivedOn = Day.AddDays(3);
+        site.SiteFinishedOn = Day.AddDays(3);
 
         site.PreparedOn.ShouldBe(Day.AddDays(3));
         site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.None);

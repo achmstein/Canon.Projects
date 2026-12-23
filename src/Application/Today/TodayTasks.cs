@@ -17,6 +17,8 @@ public enum TaskKind
     ConfirmHandover,
     /// <summary>The site was not inspected yet, and its 60% cheque waits for the steps after that.</summary>
     RecordInspection,
+    /// <summary>The preparation waits for the drawings and the client's approval of them.</summary>
+    FinishDrawings,
     /// <summary>The 60% cheque waits for the site preparation to be finished.</summary>
     FinishPreparation,
     /// <summary>The next cheque waits for the hand-over, which waits for the device to be installed.</summary>
@@ -133,7 +135,9 @@ public static class TodayTasks
                         });
                         break;
                     case StageBlocker.NotPrepared:
-                        siteTasks.Add(For(site.InspectionPassed ? TaskKind.FinishPreparation : TaskKind.RecordInspection, TaskUrgency.Now) with { Days = waited });
+                        siteTasks.Add(For(
+                            !site.InspectionPassed ? TaskKind.RecordInspection : !site.DrawingsPassed ? TaskKind.FinishDrawings : TaskKind.FinishPreparation,
+                            TaskUrgency.Now) with { Days = waited });
                         break;
                     // The hand-over waits for the installation: ask for that first.
                     case StageBlocker.NotDelivered when !handover && site.InstalledOn is null:
@@ -154,7 +158,7 @@ public static class TodayTasks
                         funds.Add((view, waited));
                         break;
                     // Part of the preparation: asked with it while that is open.
-                    case StageBlocker.NotInstalled when !siteTasks.Any(t => t.Kind is TaskKind.RecordInspection or TaskKind.FinishPreparation):
+                    case StageBlocker.NotInstalled when !siteTasks.Any(t => t.Kind is TaskKind.RecordInspection or TaskKind.FinishDrawings or TaskKind.FinishPreparation):
                         siteTasks.Add(For(TaskKind.RecordAcInstall, TaskUrgency.Now) with { Stage = stage, Track = track, Payee = payee, Days = waited });
                         break;
                 }

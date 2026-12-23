@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { today } from '@/lib/format'
 import { CheckDate } from './check-date'
 import { ChoiceCards } from './choice-cards'
+import { PickChips } from './pick-chips'
 
 afterEach(cleanup)
 
@@ -32,5 +33,17 @@ describe('CheckDate', () => {
     expect(onChange).toHaveBeenLastCalledWith(today())
     await userEvent.click(screen.getByRole('checkbox'))
     expect(onChange).toHaveBeenLastCalledWith(null)
+  })
+})
+
+describe('PickChips', () => {
+  it('presses each chip in and out on its own', async () => {
+    const onChange = vi.fn()
+    render(<PickChips aria-label='Items' picked={['UPS']} onPickedChange={onChange} choices={[{ value: 'ECG', label: 'ECG' }, { value: 'UPS', label: 'UPS' }]} />)
+    expect(screen.getByRole('button', { name: 'UPS' }).getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(screen.getByRole('button', { name: 'ECG' }))
+    expect(onChange).toHaveBeenLastCalledWith('ECG', true)
+    await userEvent.click(screen.getByRole('button', { name: 'UPS' }))
+    expect(onChange).toHaveBeenLastCalledWith('UPS', false)
   })
 })

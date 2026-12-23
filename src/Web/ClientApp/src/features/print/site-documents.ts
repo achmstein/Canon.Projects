@@ -66,7 +66,8 @@ export function missingFor(doc: SiteDocument, site: SiteDto): string[] {
       return [
         !site.deviceModel && 'deviceModel',
         !site.deviceSerial && 'deviceSerial',
-        !site.installedOn && 'installedOn',
+        // The warranty runs from the hand-over; a site handed over without a day, from its installation.
+        !site.warrantyFrom && (site.isDelivered ? 'installedOn' : 'handover'),
         !site.warrantyMonths && 'warrantyMonths',
       ].filter((v): v is string => !!v)
     case 'cor':

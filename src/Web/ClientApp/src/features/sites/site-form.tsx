@@ -52,7 +52,7 @@ type Form = {
 }
 
 const fromSite = (s?: SiteDto, contractorId?: string): Form => ({
-  contractorId: s?.contractorId ?? contractorId,
+  contractorId: s?.contractorId ?? contractorId ?? undefined,
   engineerId: s?.engineerId ?? undefined,
   name: s?.name ?? '',
   contractNumber: s?.contractNumber ?? '',

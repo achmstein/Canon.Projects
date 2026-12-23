@@ -9,7 +9,8 @@ namespace Canon.Projects.Application.Sites.Commands;
 
 public abstract record SiteFields
 {
-    public Guid ContractorId { get; init; }
+    /// <summary>None on a new site: the preparation names one. Once named it can be changed, not taken off.</summary>
+    public Guid? ContractorId { get; init; }
     public Guid? EngineerId { get; init; }
     public string Name { get; init; } = "";
     public string? ContractNumber { get; init; }
@@ -28,14 +29,35 @@ public abstract record SiteFields
     public decimal? PreliminaryEstimate { get; init; }
     public decimal? FinalInvoice { get; init; }
     public DateOnly? InspectedOn { get; init; }
-    public CableCheck PowerCable { get; init; }
-    public CableCheck EarthCable { get; init; }
+    public FoundCheck Cables { get; init; }
+    public string? CableNotes { get; init; }
+    public FoundCheck Storage { get; init; }
+    public DateOnly? StorageOn { get; init; }
     public AcCheck AcCondition { get; init; }
+    public FoundCheck StructuralChanges { get; init; }
     public string? InspectionNotes { get; init; }
+    public bool PreliminaryDrawing { get; init; }
+    public DateOnly? RadiologyApprovedOn { get; init; }
+    public DateOnly? HospitalApprovedOn { get; init; }
+    public bool ExecutiveDrawing { get; init; }
+    public DateOnly? SiteReceivedOn { get; init; }
+    public string? EstimateNumber { get; init; }
+    public DateOnly? EstimateSubmittedOn { get; init; }
+    public DateOnly? WorksStartedOn { get; init; }
     public DateOnly? EpoxyDoneOn { get; init; }
     public DateOnly? LeadGlassDoneOn { get; init; }
+    public DateOnly? DeskDoneOn { get; init; }
+    public bool NeedsEcg { get; init; }
+    public DateOnly? EcgDoneOn { get; init; }
+    public bool NeedsUps { get; init; }
+    public DateOnly? UpsDoneOn { get; init; }
+    public bool NeedsInjector { get; init; }
+    public DateOnly? InjectorDoneOn { get; init; }
+    public bool NeedsVitrea { get; init; }
+    public DateOnly? VitreaDoneOn { get; init; }
     public DateOnly? DeviceEnteredOn { get; init; }
     public DateOnly? KeysReceivedOn { get; init; }
+    public DateOnly? SiteFinishedOn { get; init; }
     public DateOnly? EarthingCertificateOn { get; init; }
     public DateOnly? LeakageCertificateOn { get; init; }
     public bool IsDelivered { get; init; }
@@ -68,14 +90,35 @@ public abstract record SiteFields
         site.PreliminaryEstimate = PreliminaryEstimate;
         site.FinalInvoice = FinalInvoice;
         site.InspectedOn = InspectedOn;
-        site.PowerCable = PowerCable;
-        site.EarthCable = EarthCable;
+        site.Cables = Cables;
+        site.CableNotes = Cables == FoundCheck.Found ? Text.Clean(CableNotes) : null;
+        site.Storage = Storage;
+        site.StorageOn = Storage == FoundCheck.Found ? StorageOn : null;
         site.AcCondition = AcCondition;
+        site.StructuralChanges = StructuralChanges;
         site.InspectionNotes = string.IsNullOrWhiteSpace(InspectionNotes) ? null : InspectionNotes.Trim();
+        site.PreliminaryDrawing = PreliminaryDrawing;
+        site.RadiologyApprovedOn = RadiologyApprovedOn;
+        site.HospitalApprovedOn = HospitalApprovedOn;
+        site.ExecutiveDrawing = ExecutiveDrawing;
+        site.SiteReceivedOn = SiteReceivedOn;
+        site.EstimateNumber = Text.Clean(EstimateNumber);
+        site.EstimateSubmittedOn = EstimateSubmittedOn;
+        site.WorksStartedOn = WorksStartedOn;
         site.EpoxyDoneOn = EpoxyDoneOn;
         site.LeadGlassDoneOn = LeadGlassDoneOn;
+        site.DeskDoneOn = DeskDoneOn;
+        site.NeedsEcg = NeedsEcg;
+        site.EcgDoneOn = NeedsEcg ? EcgDoneOn : null;
+        site.NeedsUps = NeedsUps;
+        site.UpsDoneOn = NeedsUps ? UpsDoneOn : null;
+        site.NeedsInjector = NeedsInjector;
+        site.InjectorDoneOn = NeedsInjector ? InjectorDoneOn : null;
+        site.NeedsVitrea = NeedsVitrea;
+        site.VitreaDoneOn = NeedsVitrea ? VitreaDoneOn : null;
         site.DeviceEnteredOn = DeviceEnteredOn;
         site.KeysReceivedOn = KeysReceivedOn;
+        site.SiteFinishedOn = SiteFinishedOn;
         site.EarthingCertificateOn = EarthingCertificateOn;
         site.LeakageCertificateOn = LeakageCertificateOn;
         site.IsDelivered = IsDelivered;
@@ -117,16 +160,29 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
             .WithMessage("تاريخ التركيب لا يمكن أن يكون في المستقبل");
         RuleFor(x => x.ContractorId)
             .MustAsync((id, ct) => db.Contractors.AnyAsync(c => c.Id == id, ct))
+            .When(x => x.ContractorId is not null)
             .WithMessage("اختر المقاول");
         RuleFor(x => x.HandoverHold).MaximumLength(300);
-        RuleFor(x => x.PowerCable).IsInEnum();
-        RuleFor(x => x.EarthCable).IsInEnum();
+        RuleFor(x => x.Cables).IsInEnum();
+        RuleFor(x => x.CableNotes).MaximumLength(300);
+        RuleFor(x => x.Storage).IsInEnum();
+        RuleFor(x => x.StorageOn).NotNull().When(x => x.Storage == FoundCheck.Found).WithMessage("حدّد تاريخ مكان التشوين");
+        RuleFor(x => x.StructuralChanges).IsInEnum();
+        RuleFor(x => x.EstimateNumber).MaximumLength(100);
+        RuleFor(x => x.SiteFinishedOn).GreaterThanOrEqualTo(x => x.WorksStartedOn)
+            .When(x => x.SiteFinishedOn is not null && x.WorksStartedOn is not null)
+            .WithMessage("تاريخ الانتهاء من الموقع قبل تاريخ بدء الأعمال");
         RuleFor(x => x.AcCondition).IsInEnum();
         RuleFor(x => x.InspectionNotes).MaximumLength(1000);
         RuleFor(x => x.InspectionNotes).NotEmpty().When(x => x.AcCondition == AcCheck.Rejected)
             .WithMessage("اكتب سبب عدم قبول التكييفات في الملاحظات");
         foreach (var day in new Expression<Func<T, DateOnly?>>[]
-                 { x => x.InspectedOn, x => x.EpoxyDoneOn, x => x.LeadGlassDoneOn, x => x.DeviceEnteredOn, x => x.KeysReceivedOn, x => x.DeliveredOn })
+                 {
+                     x => x.InspectedOn, x => x.RadiologyApprovedOn, x => x.HospitalApprovedOn, x => x.SiteReceivedOn,
+                     x => x.EstimateSubmittedOn, x => x.WorksStartedOn, x => x.EpoxyDoneOn, x => x.LeadGlassDoneOn, x => x.DeskDoneOn,
+                     x => x.EcgDoneOn, x => x.UpsDoneOn, x => x.InjectorDoneOn, x => x.VitreaDoneOn,
+                     x => x.DeviceEnteredOn, x => x.KeysReceivedOn, x => x.SiteFinishedOn, x => x.DeliveredOn,
+                 })
             RuleFor(day)
                 .Must(d => d is null || d <= DateOnly.FromDateTime(clock.GetLocalNow().DateTime))
                 .WithMessage("التاريخ في المستقبل");
@@ -152,8 +208,7 @@ public class CreateSiteCommandHandler(IApplicationDbContext db, SiteViews views,
 {
     public async Task<Guid> Handle(CreateSiteCommand request, CancellationToken cancellationToken)
     {
-        var orders = await db.Sites.Where(s => s.ContractorId == request.ContractorId).Select(s => s.SortOrder).ToListAsync(cancellationToken);
-        var site = new Site { SortOrder = orders.Count == 0 ? 1 : orders.Max() + 1 };
+        var site = new Site { SortOrder = await SiteLoader.NextOrder(db, request.ContractorId, cancellationToken) };
         request.ApplyTo(site, SiteSteps.None, views.Today);
         // An engineer's account adds sites to that engineer.
         if (await scope.EngineerAsync() is { } own) site.EngineerId = own;
@@ -184,6 +239,11 @@ public class UpdateSiteCommandHandler(IApplicationDbContext db, SiteViews views,
     {
         var site = await SiteLoader.ForUpdate(db, scope, request.Id, request.Version, cancellationToken);
         var fundsBefore = site.FundsReceivedOn;
+        if (request.ContractorId is null && site.ContractorId is not null)
+            throw new Common.Exceptions.ValidationException("contractorId", "اختر المقاول");
+        // A site joins its new contractor's list at the end.
+        if (request.ContractorId != site.ContractorId)
+            site.SortOrder = await SiteLoader.NextOrder(db, request.ContractorId, cancellationToken);
         request.ApplyTo(site, SiteSteps.Of(site), views.Today);
         if (await scope.EngineerAsync() is { } own) site.EngineerId = own;
         // Our money arrives once for the whole contract: the day is the same on every site of it.
@@ -262,6 +322,9 @@ public class DeleteSiteCommandHandler(IApplicationDbContext db) : IRequestHandle
 
 internal static class SiteLoader
 {
+    public static async Task<int> NextOrder(IApplicationDbContext db, Guid? contractorId, CancellationToken ct) =>
+        (await db.Sites.Where(s => s.ContractorId == contractorId).MaxAsync(s => (int?)s.SortOrder, ct) ?? 0) + 1;
+
     public static async Task<Site> ForUpdate(IApplicationDbContext db, SiteScope scope, Guid id, int version, CancellationToken ct)
     {
         var site = await db.Sites.FindAsync([id], ct) ?? throw new NotFoundException(nameof(Site), id);

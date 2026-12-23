@@ -38,9 +38,11 @@ describe('missingFor', () => {
   })
 
   it('lists everything the warranty certificate still needs', () => {
-    expect(missingFor('warranty', site({ deviceModel: 'AQUILION PRIME' }))).toEqual(['deviceSerial', 'installedOn', 'warrantyMonths'])
+    expect(missingFor('warranty', site({ deviceModel: 'AQUILION PRIME' }))).toEqual(['deviceSerial', 'handover', 'warrantyMonths'])
+    // Handed over before the app kept the day: it counts from the installation.
+    expect(missingFor('warranty', site({ deviceModel: 'X', deviceSerial: 'A1', isDelivered: true, warrantyMonths: 24 }))).toEqual(['installedOn'])
     expect(
-      missingFor('warranty', site({ deviceModel: 'AQUILION PRIME', deviceSerial: 'A1', installedOn: '2026-05-01', warrantyMonths: 24 })),
+      missingFor('warranty', site({ deviceModel: 'AQUILION PRIME', deviceSerial: 'A1', warrantyFrom: '2026-05-01', warrantyMonths: 24 })),
     ).toEqual([])
   })
 })

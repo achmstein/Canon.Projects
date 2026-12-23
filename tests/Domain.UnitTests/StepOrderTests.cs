@@ -4,7 +4,7 @@ using Canon.Projects.Domain.Sites;
 namespace Canon.Projects.Domain.UnitTests;
 
 /// <summary>
-/// The work goes in order: contract, inspection, preparation, installation, hand-over. A step cannot
+/// The work goes in order: inspection, drawings, preparation, installation, hand-over. A step cannot
 /// be recorded until the one before it is finished; sites already past a step are left alone.
 /// </summary>
 public class StepOrderTests
@@ -27,42 +27,65 @@ public class StepOrderTests
         }
     }
 
-    private static Site WithContract() => new() { Name = "Site", ContractNumber = "53" };
+    private static Site NewSite() => new() { Name = "Site" };
 
     private static void Inspect(Site s)
     {
         s.InspectedOn = Day;
-        s.PowerCable = CableCheck.Accepted;
-        s.EarthCable = CableCheck.Missing;
+        s.Cables = s.StructuralChanges = FoundCheck.NotFound;
+        s.Storage = FoundCheck.Found;
         s.AcCondition = AcCheck.Rejected;
     }
 
-    private static void Prepare(Site s) =>
-        s.EpoxyDoneOn = s.LeadGlassDoneOn = s.AcInstalledOn = s.DeviceEnteredOn = s.KeysReceivedOn = Day;
+    private static void Draw(Site s)
+    {
+        s.PreliminaryDrawing = s.ExecutiveDrawing = true;
+        s.RadiologyApprovedOn = s.HospitalApprovedOn = Day;
+    }
+
+    /// <summary>Every part of the preparation but the last: the site finished.</summary>
+    private static void Work(Site s)
+    {
+        s.ContractorId = Guid.NewGuid();
+        s.EstimateNumber = "12";
+        s.EstimateSubmittedOn = s.WorksStartedOn = s.LeadGlassDoneOn = s.DeskDoneOn = s.EpoxyDoneOn
+            = s.KeysReceivedOn = s.AcInstalledOn = s.EarthingCertificateOn = Day;
+    }
+
+    private static void Prepare(Site s)
+    {
+        Work(s);
+        s.SiteFinishedOn = Day;
+    }
 
     private static void Deliver(Site s) => (s.IsDelivered, s.DeliveredOn) = (true, Day);
 
     [Test]
     public void EachStep_WaitsForTheOneBeforeIt()
     {
-        Edit(new Site { Name = "Site" }, Inspect).ShouldBe("ContractFirst");
-        Edit(WithContract(), s => s.EpoxyDoneOn = Day).ShouldBe("InspectionFirst");
-        Edit(WithContract(), s => { s.InspectedOn = Day; s.KeysReceivedOn = Day; }).ShouldBe("InspectionFirst");
-        Edit(WithContract(), s => { Inspect(s); s.InstalledOn = Day; }).ShouldBe("PreparationFirst");
-        Edit(WithContract(), s => { Inspect(s); Prepare(s); Deliver(s); }).ShouldBe("InstallationFirst");
+        Edit(NewSite(), s => s.PreliminaryDrawing = true).ShouldBe("InspectionFirst");
+        Edit(NewSite(), s => { Inspect(s); s.StructuralChanges = FoundCheck.NotChecked; Draw(s); }).ShouldBe("InspectionFirst");
+        Edit(NewSite(), s => { Inspect(s); s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
+        // Both sides of the client approve the drawings.
+        Edit(NewSite(), s => { Inspect(s); Draw(s); s.HospitalApprovedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); s.SiteFinishedOn = Day; }).ShouldBe("PartsFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); s.InstalledOn = Day; }).ShouldBe("PreparationFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Deliver(s); }).ShouldBe("InstallationFirst");
     }
 
     [Test]
     public void StepsInOrder_AreAllowed_OneByOneOrTogether()
     {
-        var site = WithContract();
+        var site = NewSite();
         Edit(site, Inspect).ShouldBeNull();
+        Edit(site, Draw).ShouldBeNull();
         Edit(site, s => s.EpoxyDoneOn = Day).ShouldBeNull();
-        Edit(site, Prepare).ShouldBeNull();
+        Edit(site, Work).ShouldBeNull();
+        Edit(site, s => s.SiteFinishedOn = Day).ShouldBeNull();
         Edit(site, s => s.InstalledOn = Day).ShouldBeNull();
         Edit(site, Deliver).ShouldBeNull();
 
-        Edit(WithContract(), s => { Inspect(s); Prepare(s); s.InstalledOn = Day; Deliver(s); }).ShouldBeNull();
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); s.InstalledOn = Day; Deliver(s); }).ShouldBeNull();
     }
 
     [Test]
@@ -79,7 +102,7 @@ public class StepOrderTests
     [Test]
     public void AcceptedAirConditioning_IsNotAskedForAgain_UnlessASupplierWorksOnIt()
     {
-        var site = WithContract();
+        var site = NewSite();
         Inspect(site);
         Prepare(site);
         site.AcInstalledOn = null;
@@ -90,5 +113,43 @@ public class StepOrderTests
 
         site.AcSupplier = "مورد";
         site.PreparationDone.ShouldBeFalse();
+    }
+
+    [Test]
+    public void Preparation_WaitsForTheThirdPartyItemsChosen_AndForNoOthers()
+    {
+        var site = NewSite();
+        Prepare(site);
+        site.PreparationDone.ShouldBeTrue();
+
+        site.NeedsUps = true;
+        site.PreparationDone.ShouldBeFalse();
+        site.UpsDoneOn = Day;
+        site.PreparationDone.ShouldBeTrue();
+    }
+
+    [Test]
+    public void Preparation_NeedsAContractor_ButNotTheDeviceEntry()
+    {
+        var site = NewSite();
+        Prepare(site);
+        site.DeviceEnteredOn.ShouldBeNull();
+        site.PreparationDone.ShouldBeTrue();
+
+        site.ContractorId = null;
+        site.PreparationDone.ShouldBeFalse();
+    }
+
+    [Test]
+    public void Warranty_RunsFromTheHandOver_OrTheInstallationWhenItsDayIsUnknown()
+    {
+        var site = new Site { Name = "Site", InstalledOn = Day };
+        site.WarrantyFrom.ShouldBeNull();
+
+        site.IsDelivered = true;
+        site.WarrantyFrom.ShouldBe(Day);
+
+        site.DeliveredOn = Day.AddDays(20);
+        site.WarrantyFrom.ShouldBe(Day.AddDays(20));
     }
 }

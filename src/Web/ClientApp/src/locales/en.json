@@ -129,7 +129,8 @@
     "addInvoice": "Add the invoice",
     "keysReceivedOn": "Keys",
     "paidThisMonth": "Paid this month",
-    "deliveredOn": "Handed over on"
+    "deliveredOn": "Handed over on",
+    "contractNumberHint": "Sites on the same contract share their contract dues."
   },
   "alert": {
     "Duplicate": "Duplicate",
@@ -312,14 +313,35 @@
     "HandoverHold": "Why not handed over",
     "SortOrder": "Order",
     "InspectedOn": "Inspected on",
-    "PowerCable": "Power cable (inspection)",
-    "EarthCable": "Earthing cable",
     "AcCondition": "Air conditioning check",
     "InspectionNotes": "Inspection notes",
     "EpoxyDoneOn": "Epoxy finished",
     "LeadGlassDoneOn": "Lead glass finished",
     "DeviceEnteredOn": "Device brought in",
-    "DeliveredOn": "Handed over on"
+    "DeliveredOn": "Handed over on",
+    "Cables": "Power and earthing cables",
+    "CableNotes": "Cable and breaker notes",
+    "Storage": "Storage place",
+    "StorageOn": "Storage place date",
+    "StructuralChanges": "Structural changes",
+    "PreliminaryDrawing": "Preliminary drawing",
+    "RadiologyApprovedOn": "Approved by radiology administration",
+    "HospitalApprovedOn": "Approved by the hospital",
+    "ExecutiveDrawing": "Executive drawing",
+    "SiteReceivedOn": "Site received",
+    "EstimateNumber": "Preliminary estimate number",
+    "EstimateSubmittedOn": "Estimate submitted",
+    "WorksStartedOn": "Works started",
+    "DeskDoneOn": "Desk finished",
+    "SiteFinishedOn": "Site finished",
+    "NeedsEcg": "ECG needed",
+    "EcgDoneOn": "ECG supplied",
+    "NeedsUps": "UPS needed",
+    "UpsDoneOn": "UPS supplied",
+    "NeedsInjector": "Injector needed",
+    "InjectorDoneOn": "Injector supplied",
+    "NeedsVitrea": "Vitrea needed",
+    "VitreaDoneOn": "Vitrea supplied"
   },
   "errors": {
     "401": {
@@ -417,7 +439,7 @@
     "title": "How it works",
     "intro": "The app follows what each contractor is owed: every site is paid in four stages in order, one cheque per stage. The 60% comes from the preliminary estimate before tax; the 80% then tops up what was paid to 80% of the final invoice's net.",
     "s1t": "Add the site",
-    "s1": "From Today or Sites → New site: the site name, the contractor and the contract number. Then record the steps in order: inspection, site preparation, installation, hand-over. A step opens once the one before it is finished.",
+    "s1": "From Today or Sites → New site: the site name, the engineer and the device model. Then record the steps in order: inspection, drawings and site receipt, site preparation (which starts with the contractor), installation, hand-over. A step opens once the one before it is finished.",
     "s2t": "Request the cheque",
     "s2": "Each stage falls due on its own condition: 60% once the site preparation is finished, 80% when you mark it handed over, 90% two months after the hand-over, and 100% once you record the contract dues. Today tells you when a stage is due; its button records the request and prints the cheque request form.",
     "s3t": "Record the payment",
@@ -463,7 +485,7 @@
     "electrical": "Electrical requirements letter",
     "electricalHint": "What the hospital must prepare for the device's room.",
     "warranty": "Warranty certificate",
-    "warrantyHint": "Covers the device from the day it was installed.",
+    "warrantyHint": "Covers the device from the hand-over.",
     "missing": {
       "epoxy": "an epoxy quantity that we supply",
       "deviceModel": "device model",
@@ -471,7 +493,8 @@
       "installedOn": "installation date",
       "warrantyMonths": "warranty period",
       "electricalCable": "power cable",
-      "breakerAmps": "breaker rating"
+      "breakerAmps": "breaker rating",
+      "handover": "the hand-over"
     },
     "certificates": "Contract certificates",
     "certificatesHint": "Printed blank with the contract number, to fill in by hand.",
@@ -641,7 +664,7 @@
     },
     "RecordInspection": {
       "title": "Was {{site}} inspected?",
-      "why": "The preparation and the 60% cheque wait for the inspection"
+      "why": "The drawings, the preparation and the 60% cheque wait for the inspection"
     },
     "FinishPreparation": {
       "title": "Is {{site}} fully prepared?",
@@ -650,6 +673,10 @@
     "RecordInstallation": {
       "title": "Was the device installed at {{site}}?",
       "why": "The hand-over and the next cheque wait for the installation date"
+    },
+    "FinishDrawings": {
+      "title": "Are the drawings of {{site}} done and approved?",
+      "why": "The preparation and the 60% cheque wait for the client's approval"
     }
   },
   "flow": {
@@ -668,17 +695,16 @@
       "duesCatchUp": "Catch up on contract dues",
       "inspection": "Record the inspection",
       "preparation": "Record the preparation",
-      "installation": "Record the installation"
+      "installation": "Record the installation",
+      "drawings": "Record the drawings"
     },
     "newSite": {
       "title": "Which site is it?",
-      "hint": "Just the name and the contractor. Everything else is asked for when its step comes.",
-      "contractTitle": "Which contract is it on?",
-      "contractHint": "Sites on the same contract share their contract dues.",
-      "contractNumberHint": "Pick one you've used or type a new one. You can leave it for later.",
+      "hint": "The name, the engineer and the device model. The contractor and the rest are asked for when their step comes.",
       "create": "Add the site",
       "created": "{{name}} added",
-      "createdHint": "Next step: the inspection."
+      "createdHint": "Next step: the inspection.",
+      "contractorLater": "Named at the preparation"
     },
     "cheque": {
       "payee": "Paid to",
@@ -718,7 +744,8 @@
         "client": "Waiting for the client",
         "papers": "Waiting for certificates"
       },
-      "onHint": "The two-month wait for the 90% and the A/C's remainder counts from it."
+      "onHint": "The warranty, and the two-month wait for the 90% and the A/C's remainder, count from it.",
+      "warrantyHint": "The warranty runs from the hand-over date."
     },
     "dues": {
       "title": "Contract dues for {{contract}}",
@@ -744,8 +771,8 @@
         "deviceSerial": "The device",
         "electricalCable": "Electrical requirements",
         "breakerAmps": "Electrical requirements",
-        "installedOn": "Installation and warranty",
-        "warrantyMonths": "Installation and warranty",
+        "installedOn": "Installation",
+        "warrantyMonths": "Warranty",
         "acSupplier": "Air conditioning",
         "acUnits": "Air conditioning",
         "acInvoiceNumber": "Air conditioning",
@@ -754,13 +781,26 @@
         "earthingCertificateOn": "Certificates",
         "leakageCertificateOn": "Certificates",
         "inspectedOn": "The inspection",
-        "powerCable": "The cables",
-        "earthCable": "The cables",
-        "acCondition": "Air conditioning check",
+        "acCondition": "A/C and structural changes",
         "inspectionNotes": "Inspection notes",
         "epoxyDoneOn": "Site preparation",
         "leadGlassDoneOn": "Site preparation",
-        "deviceEnteredOn": "Site preparation"
+        "deviceEnteredOn": "Site preparation",
+        "cables": "The inspection",
+        "storage": "Storage place",
+        "structuralChanges": "Structural changes",
+        "preliminaryDrawing": "Drawings and site receipt",
+        "radiologyApprovedOn": "Drawings and site receipt",
+        "hospitalApprovedOn": "Drawings and site receipt",
+        "executiveDrawing": "Drawings and site receipt",
+        "siteReceivedOn": "Drawings and site receipt",
+        "contractor": "Contractor and contract",
+        "estimateNumber": "Preliminary estimate",
+        "estimateSubmittedOn": "Preliminary estimate",
+        "worksStartedOn": "Site preparation",
+        "deskDoneOn": "Site preparation",
+        "thirdParty": "3rd party",
+        "siteFinishedOn": "Site finished"
       },
       "modelFilled": "Filled in: {{what}}.",
       "modelLearned_one": "Learned from 1 of your sites with this model. Change any that differ.",
@@ -784,18 +824,14 @@
       "inspection": "Inspection done",
       "preparation": "Site preparation finished",
       "installation": "Installation recorded",
-      "partly": "The step still lacks something. It stays on Today."
+      "partly": "The step still lacks something. It stays on Today.",
+      "drawings": "Drawings done and approved"
     }
   },
   "journey": {
     "missingCount": "{{count}} missing",
     "editAll": "Edit all details",
     "noInvoiceYet": "Final invoice not added yet",
-    "contract": {
-      "title": "Contract",
-      "current": "Add the contract number",
-      "done": "Contract recorded"
-    },
     "installation": {
       "title": "Installation",
       "current": "Not installed yet",
@@ -833,9 +869,15 @@
       "done": "Finished {{date}}"
     },
     "after": {
-      "contract": "After the contract",
       "inspection": "After the inspection",
-      "preparation": "After the preparation"
+      "preparation": "After the preparation",
+      "drawings": "After the drawings",
+      "parts": "After the other items"
+    },
+    "drawings": {
+      "title": "Drawings and site receipt",
+      "current": "Drawings and approvals not finished yet",
+      "done": "Drawn, and approved by the client"
     }
   },
   "tour": {
@@ -849,7 +891,7 @@
     },
     "journey": {
       "title": "Each site shows what is missing",
-      "body": "Open a site to see its path: Contract, Inspection, Site preparation, Installation, Hand-over, Contract dues, Settled. Anything missing is marked \"Add\". Tap it and fill it in."
+      "body": "Open a site to see its path: Inspection, Drawings, Site preparation, Installation, Hand-over, Contract dues, Settled. Anything missing is marked \"Add\". Tap it and fill it in."
     },
     "rules": {
       "title": "The rules are yours",
@@ -888,11 +930,6 @@
   "profile": {
     "guide": "How the app works"
   },
-  "cableCheck": {
-    "NotChecked": "Not checked",
-    "Accepted": "There, and acceptable",
-    "Missing": "Not there"
-  },
   "acCheck": {
     "NotChecked": "Not checked",
     "Accepted": "Acceptable",
@@ -900,22 +937,49 @@
   },
   "inspection": {
     "on": "Inspected on",
-    "powerCable": "Power cable",
-    "earthCable": "Earthing cable",
     "ac": "Air conditioning",
     "notes": "Inspection notes",
     "reason": "Why not",
     "notesExample": "e.g. the space needs structural changes",
     "missingHint": "An electricity and earthing letter will be sent",
     "rejectedHint": "Write why in the notes",
-    "letterNeeded": "The power or earthing cable is not there: send the hospital the electricity and earthing letter.",
+    "letterNeeded": "The power and earthing cables are not there: send the hospital the electricity and earthing letter.",
     "printLetter": "Print the letter",
-    "fillLetter": "Fill in the letter's details"
+    "fillLetter": "Fill in the letter's details",
+    "cables": "Power and earthing cables",
+    "cableNotes": "Notes: power cable and breaker",
+    "cableNotesExample": "e.g. cable 3x70+1x35, breaker 250 A",
+    "storage": "Storage place",
+    "storageOn": "Storage place date",
+    "structural": "Structural changes"
   },
   "preparation": {
     "epoxy": "Epoxy",
     "leadGlass": "Lead glass",
-    "ac": "Air conditioning",
-    "deviceEntry": "Device brought in"
+    "ac": "A/C supplied and installed",
+    "deviceEntry": "Device brought in",
+    "estimateAmount": "Preliminary estimate amount",
+    "estimateNumber": "Preliminary estimate number",
+    "estimateSubmittedOn": "Estimate submitted on",
+    "worksStarted": "Works started",
+    "desk": "Desk",
+    "thirdParty": "3rd party",
+    "thirdPartyPick": "What does the site need from a 3rd party?",
+    "thirdPartyHint": "Pick only what it needs, then tick each one once it is supplied.",
+    "supplied": "{{name}} supplied",
+    "finished": "Site finished"
+  },
+  "foundCheck": {
+    "NotChecked": "Not checked",
+    "Found": "There is",
+    "NotFound": "There is none"
+  },
+  "drawings": {
+    "preliminary": "Preliminary drawing",
+    "radiology": "Approved by the General Administration of Radiology",
+    "hospital": "Approved by the hospital",
+    "executive": "Executive drawing",
+    "received": "Site received",
+    "ready": "Done"
   }
 }
