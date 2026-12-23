@@ -9,6 +9,32 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    id: '2026-12-23',
+    items: [
+      {
+        title: { ar: 'المعاينة وتجهيز الموقع', en: 'Inspection and site preparation' },
+        body: {
+          ar: 'خطوتان جديدتان بعد العقد: المعاينة (كابل الكهرباء، كابل الأرضي، التكييفات)، ثم التجهيز (الإيبوكسي، الزجاج الرصاص، التكييفات، دخول الجهاز، المفاتيح). كل خطوة تفتح بعد انتهاء ما قبلها.',
+          en: 'Two new steps after the contract: the inspection (power cable, earthing cable, A/C), then the preparation (epoxy, lead glass, A/C, device entry, keys). Each step opens once the one before it is finished.',
+        },
+      },
+      {
+        title: { ar: 'مواعيد جديدة للشيكات', en: 'New cheque dates' },
+        body: {
+          ar: 'دفعة 60% بعد الانتهاء من تجهيز الموقع. ودفعة 90% للمقاول والـ10% الباقية للتكييفات بعد شهرين من تاريخ التسليم.',
+          en: "The 60% falls due once the preparation is finished. The contractor's 90% and the A/C supplier's remaining 10% fall due two months after the hand-over.",
+        },
+      },
+      {
+        title: { ar: 'المستخلص النهائي بعد التركيب', en: 'Final invoice after the installation' },
+        body: {
+          ar: 'بمجرد تسجيل تاريخ التركيب والتشغيل يطلب منك «اليوم» المستخلص النهائي.',
+          en: 'As soon as the installation date is recorded, Today asks for the final invoice.',
+        },
+      },
+    ],
+  },
+  {
     id: '2026-12-20',
     items: [
       {

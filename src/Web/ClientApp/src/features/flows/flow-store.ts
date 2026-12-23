@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { PaymentAction, PaymentStatus, PaymentTrack, type SiteDto, StageBlocker } from '@/web-api-client'
-import { type FactKey } from '@/features/sites/journey'
+import { type FactKey, type WorkStep } from '@/features/sites/journey'
 
 /**
  * A short guided job. Any page can start one; the flow host (in the layout) shows it, so a flow can
@@ -14,6 +14,8 @@ export type Flow =
   /** Several contracts waiting on their dues, answered on one screen: one site of each, to record it on. */
   | { kind: 'duesCatchUp'; contracts: { siteId: string; contractNumber?: string; siteName?: string; count: number }[] }
   | { kind: 'facts'; siteId: string; facts: FactKey[] }
+  /** One of the site's steps, asking for whatever it still lacks. */
+  | { kind: 'step'; siteId: string; step: WorkStep }
 
 type FlowState = {
   flow?: Flow
@@ -30,9 +32,16 @@ export const useFlow = create<FlowState>()((set) => ({
   close: () => set({ flow: undefined }),
 }))
 
+/** The words on a button that starts a flow. */
+export const startText = (flow: Flow): [key: string, values: { stage: number | '' }] => [
+  `flow.start.${flow.kind === 'step' ? flow.step : flow.kind}`,
+  { stage: 'stage' in flow ? flow.stage : '' },
+]
+
 /**
  * What to do next on a site, as a flow, when there is something the user can do now: request a
- * cheque that is due, confirm the hand-over, record the contract dues or the A/C installation.
+ * cheque that is due, record the step it waits for (inspection, preparation, installation), confirm
+ * the hand-over, record the contract dues or the A/C installation.
  * Nothing when the site waits on others (a cheque requested, the two months) or is settled.
  */
 export function suggestFor(site: SiteDto): Flow | undefined {
@@ -47,11 +56,13 @@ export function suggestFor(site: SiteDto): Flow | undefined {
       case StageBlocker.None:
         return { kind: 'cheque', siteId: site.id, track, stage: current.stage, action: PaymentAction.Request }
       case StageBlocker.NotDelivered:
-        return { kind: 'handover', siteId: site.id }
+        return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
+      case StageBlocker.NotPrepared:
+        return { kind: 'step', siteId: site.id, step: site.inspectionPassed ? 'preparation' : 'inspection' }
       case StageBlocker.FundsNotReceived:
         return { kind: 'dues', siteId: site.id }
       case StageBlocker.NotInstalled:
-        return { kind: 'facts', siteId: site.id, facts: ['acInstalledOn'] }
+        return site.inspectionPassed ? { kind: 'facts', siteId: site.id, facts: ['acInstalledOn'] } : { kind: 'step', siteId: site.id, step: 'inspection' }
     }
   }
   return undefined

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PaymentAction, PaymentTrack, TaskKind, TaskUrgency, type TodayTask } from '@/web-api-client'
+import ar from '@/locales/ar.json'
+import en from '@/locales/en.json'
 import { taskCopy } from './task-copy'
 
 const task = (over: Partial<TodayTask>) =>
@@ -45,5 +47,26 @@ describe('taskCopy', () => {
 
   it('leaves what is only coming up without a button', () => {
     expect(taskCopy(task({ kind: TaskKind.Stage90Soon, urgency: TaskUrgency.Soon }), 30).action).toBeUndefined()
+  })
+
+  it('opens the step a site has reached', () => {
+    const step = (kind: TaskKind) => taskCopy(task({ kind }), 30).action
+    expect(step(TaskKind.RecordInspection)).toMatchObject({ flow: { kind: 'step', step: 'inspection' } })
+    expect(step(TaskKind.FinishPreparation)).toMatchObject({ flow: { kind: 'step', step: 'preparation' } })
+    expect(step(TaskKind.RecordInstallation)).toMatchObject({ flow: { kind: 'step', step: 'installation' } })
+  })
+
+  // A missing text shows its key on screen.
+  it('has its words in both languages, for every kind', () => {
+    const at = (obj: unknown, path: string) => path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], obj)
+    const said = (locale: unknown, key: string) => at(locale, key) ?? at(locale, `${key}_other`)
+    for (const kind of Object.values(TaskKind))
+      for (const track of Object.values(PaymentTrack))
+        for (const urgency of Object.values(TaskUrgency)) {
+          const stage = track === PaymentTrack.AirConditioning ? 100 : 90
+          const copy = taskCopy(task({ kind, track, urgency, stage }), 30)
+          for (const key of [copy.title.key, copy.why.key, copy.action?.label.key ?? copy.title.key])
+            for (const locale of [ar, en]) expect(said(locale, key), key).toBeTypeOf('string')
+        }
   })
 })

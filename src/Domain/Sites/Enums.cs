@@ -38,12 +38,33 @@ public enum StageBlocker
     EarlierStageUnpaid,
     /// <summary>80%: the site has not been handed over.</summary>
     NotDelivered,
-    /// <summary>90%: two months have not passed since the 80% cheque was paid.</summary>
+    /// <summary>Contractor 90% and air conditioning 100%: two months have not passed since the hand-over.</summary>
     WaitingPeriod,
     /// <summary>100%: our own money has not arrived from Japan.</summary>
     FundsNotReceived,
     /// <summary>Air conditioning 90%: the units have not been supplied and installed.</summary>
     NotInstalled,
+    /// <summary>60%: the site preparation is not finished.</summary>
+    NotPrepared,
+}
+
+/// <summary>What the inspection found of a cable (power or earthing).</summary>
+public enum CableCheck
+{
+    NotChecked = 0,
+    /// <summary>It is there and technically acceptable.</summary>
+    Accepted = 1,
+    /// <summary>There is none: the hospital is sent the electricity and earthing letter.</summary>
+    Missing = 2,
+}
+
+/// <summary>What the inspection found of the air conditioning.</summary>
+public enum AcCheck
+{
+    NotChecked = 0,
+    Accepted = 1,
+    /// <summary>Not technically acceptable. The inspection notes say why.</summary>
+    Rejected = 2,
 }
 
 /// <summary>Who a site's cheques are paid to: the contractor (four stages) or the air conditioning supplier (two).</summary>

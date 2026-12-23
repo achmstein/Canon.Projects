@@ -82,6 +82,8 @@ public sealed class InitialImporter(ApplicationDbContext db, TimeProvider clock)
                         paid++;
                     }
                 }
+                // The sheet keeps no inspection or preparation: a site with a cheque or handed over is past them.
+                site.PreparationWaived = site.IsDelivered || Site.Stages.Any(s => site.Payment(s).Status != PaymentStatus.NotRequested);
                 db.Sites.Add(site);
 
                 var dates = row.Stages.Select(c => c.Date).ToArray();

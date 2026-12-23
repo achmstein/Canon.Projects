@@ -1,6 +1,9 @@
 import {
   AlarmClock,
   Banknote,
+  ClipboardCheck,
+  HardHat,
+  MonitorCog,
   CalendarClock,
   FileText,
   FlaskConical,
@@ -12,7 +15,7 @@ import {
   Snowflake,
   TrendingDown,
 } from 'lucide-react'
-import { PaymentAction, PaymentTrack, TaskKind, type TodayTask } from '@/web-api-client'
+import { PaymentAction, PaymentTrack, TaskKind, TaskUrgency, type TodayTask } from '@/web-api-client'
 import { type Tone } from '@/lib/tone'
 import { type Flow } from '@/features/flows/flow-store'
 
@@ -85,6 +88,30 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         why: { key: `task.ConfirmHandover.why.${at(task)}`, values: v },
         action: { label: { key: 'task.action.handover' }, flow: { kind: 'handover', siteId } },
       }
+    case TaskKind.RecordInspection:
+      return {
+        icon: ClipboardCheck,
+        tone: 'attention',
+        title: { key: 'task.RecordInspection.title', values: v },
+        why: { key: 'task.RecordInspection.why', values: v },
+        action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'inspection' } },
+      }
+    case TaskKind.FinishPreparation:
+      return {
+        icon: HardHat,
+        tone: 'attention',
+        title: { key: 'task.FinishPreparation.title', values: v },
+        why: { key: 'task.FinishPreparation.why', values: v },
+        action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'preparation' } },
+      }
+    case TaskKind.RecordInstallation:
+      return {
+        icon: MonitorCog,
+        tone: 'attention',
+        title: { key: 'task.RecordInstallation.title', values: v },
+        why: { key: 'task.RecordInstallation.why', values: v },
+        action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'installation' } },
+      }
     case TaskKind.RecordFunds:
       return {
         icon: Landmark,
@@ -144,15 +171,15 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
       return {
         icon: CalendarClock,
         tone: 'neutral',
-        title: { key: 'task.Stage90Soon.title', values: v },
+        title: { key: `task.Stage90Soon.${at(task)}`, values: v },
         why: { key: 'task.Stage90Soon.why', values: v },
       }
     case TaskKind.MissingInvoice:
       return {
         icon: FileText,
-        tone: 'neutral',
+        tone: task.urgency === TaskUrgency.Now ? 'attention' : 'neutral',
         title: { key: 'task.MissingInvoice.title', values: v },
-        why: { key: 'task.MissingInvoice.why', values: v },
+        why: { key: task.urgency === TaskUrgency.Now ? 'task.MissingInvoice.whyInstalled' : 'task.MissingInvoice.why', values: v },
         action: { label: { key: 'task.action.add' }, flow: { kind: 'facts', siteId, facts: ['finalInvoice', 'invoiceNumber'] } },
       }
   }

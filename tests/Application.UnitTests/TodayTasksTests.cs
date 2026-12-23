@@ -16,7 +16,22 @@ public class TodayTasksTests
     private static readonly Contractor Contractor = new() { Name = "المقاول" };
 
     private static Site NewSite(string name = "Site", string contract = "53", decimal? invoice = 100_000m) =>
-        new() { Name = name, ContractNumber = contract, FinalInvoice = invoice, Contractor = Contractor };
+        new() { Name = name, ContractNumber = contract, FinalInvoice = invoice, Contractor = Contractor, PreparationWaived = true };
+
+    /// <summary>A site added since the app asks for the inspection and the preparation.</summary>
+    private static Site FreshSite()
+    {
+        var site = NewSite();
+        site.PreparationWaived = false;
+        return site;
+    }
+
+    private static void Inspect(Site site)
+    {
+        site.InspectedOn = Today;
+        site.PowerCable = site.EarthCable = CableCheck.Accepted;
+        site.AcCondition = AcCheck.Rejected;
+    }
 
     private static List<TodayTask> Build(IEnumerable<Site> sites, IEnumerable<EpoxyReceipt>? receipts = null, decimal epoxyBalance = 100)
     {
@@ -26,7 +41,33 @@ public class TodayTasksTests
     }
 
     [Test]
-    public void NewSite_AsksFor60Cheque()
+    public void FreshSite_AsksForInspection_ThenPreparation_ThenThe60()
+    {
+        var site = FreshSite();
+        site.AcSupplier = "مورد";
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.RecordInspection);
+
+        Inspect(site);
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishPreparation);
+
+        site.EpoxyDoneOn = site.LeadGlassDoneOn = site.AcInstalledOn = site.DeviceEnteredOn = Today.AddDays(-9);
+        site.KeysReceivedOn = Today.AddDays(-4);
+        var cheque = Build([site]).Single(t => t.Track == PaymentTrack.Contractor);
+        cheque.Kind.ShouldBe(TaskKind.RequestCheque);
+        cheque.Days.ShouldBe(4);
+    }
+
+    [Test]
+    public void Paid60_NotInstalled_AsksForTheInstallationBeforeTheHandover()
+    {
+        var site = NewSite();
+        site.RecordPayment(Stage.S60, Today.AddDays(-5), "1");
+
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.RecordInstallation);
+    }
+
+    [Test]
+    public void PreparedSite_AsksFor60Cheque()
     {
         var tasks = Build([NewSite()]);
 
@@ -38,7 +79,7 @@ public class TodayTasksTests
     }
 
     [Test]
-    public void UnknownInvoice_StillAsksForCheque_AndAsksForInvoiceOnlyOnceHandedOver()
+    public void UnknownInvoice_StillAsksForCheque_AndAsksForInvoiceOnceInstalledOrHandedOver()
     {
         var site = NewSite(invoice: null);
         var tasks = Build([site]);
@@ -48,6 +89,8 @@ public class TodayTasksTests
 
         site.IsDelivered = true;
         Build([site]).Single(t => t.Kind == TaskKind.MissingInvoice).Urgency.ShouldBe(TaskUrgency.Soon);
+        site.InstalledOn = Today;
+        Build([site]).Single(t => t.Kind == TaskKind.MissingInvoice).Urgency.ShouldBe(TaskUrgency.Now);
     }
 
     [Test]
@@ -64,6 +107,7 @@ public class TodayTasksTests
     {
         var site = NewSite();
         site.RecordPayment(Stage.S60, Today.AddDays(-5), "1");
+        site.InstalledOn = Today.AddDays(-2);
         site.HandoverHold = "في انتظار التكييف";
 
         Build([site]).Single(t => t.Kind == TaskKind.ConfirmHandover).Note.ShouldBe("في انتظار التكييف");
@@ -74,6 +118,7 @@ public class TodayTasksTests
     {
         var site = NewSite();
         site.RecordPayment(Stage.S60, Today.AddDays(-5), "1");
+        site.InstalledOn = Today.AddDays(-2);
 
         var task = Build([site]).ShouldHaveSingleItem();
         task.Kind.ShouldBe(TaskKind.ConfirmHandover);
@@ -86,6 +131,7 @@ public class TodayTasksTests
         Site Paid60(string name, int daysAgo)
         {
             var site = NewSite(name);
+            site.InstalledOn = Today.AddDays(-2);
             site.RecordPayment(Stage.S60, Today.AddDays(-daysAgo), null);
             return site;
         }
@@ -145,7 +191,8 @@ public class TodayTasksTests
         var site = NewSite();
         site.IsDelivered = true;
         site.RecordPayment(Stage.S60, Today.AddMonths(-4), null);
-        site.RecordPayment(Stage.S80, Today.AddMonths(-2).AddDays(10), null);
+        site.DeliveredOn = Today.AddMonths(-2).AddDays(10);
+        site.RecordPayment(Stage.S80, Today.AddDays(-20), null);
 
         var task = Build([site]).ShouldHaveSingleItem();
         task.Kind.ShouldBe(TaskKind.Stage90Soon);

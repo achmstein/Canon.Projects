@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Check, ChevronDown, Plus } from 'lucide-react'
-import { EpoxySupply, type SiteDto } from '@/web-api-client'
+import { AcCheck, CableCheck, EpoxySupply, type SiteDto } from '@/web-api-client'
 import { date, money, quantity } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ListGroup, ListRow } from '@/components/ui/list-group'
 import { factLabel } from '@/features/flows/facts'
-import { type Flow, useFlow } from '@/features/flows/flow-store'
+import { type Flow, startText, useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { type FactKey, type JourneyStep, journeyOf } from './journey'
+import { type FactKey, isSkipped, type JourneyStep, journeyOf, lockedBy } from './journey'
+import { LetterPrompt } from './letter-prompt'
 
 /** Facts that read left to right in either language: codes and numbers. */
 const ltrFacts: FactKey[] = ['contractNumber', 'invoiceNumber', 'deviceModel', 'deviceSerial', 'electricalCable', 'acInvoiceNumber']
@@ -26,9 +27,18 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
     case 'installedOn':
     case 'acInstalledOn':
     case 'keysReceivedOn':
+    case 'inspectedOn':
+    case 'epoxyDoneOn':
+    case 'leadGlassDoneOn':
+    case 'deviceEnteredOn':
     case 'earthingCertificateOn':
     case 'leakageCertificateOn':
       return site[key] ? date(site[key]) : undefined
+    case 'powerCable':
+    case 'earthCable':
+      return site[key] === CableCheck.NotChecked ? undefined : t(`cableCheck.${site[key]}`)
+    case 'acCondition':
+      return site.acCondition === AcCheck.NotChecked ? undefined : t(`acCheck.${site.acCondition}`)
     case 'warrantyMonths':
       return site.warrantyMonths ? durationText(site.warrantyMonths) : undefined
     case 'breakerAmps':
@@ -45,13 +55,18 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
 /** One line under the step's name: where the step stands, in the site's own facts. */
 function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
   const k = `journey.${step.key}`
+  if (isSkipped(site, step.key)) return t('journey.skipped')
   switch (step.key) {
     case 'contract':
       return t(step.state === 'done' ? `${k}.done` : `${k}.current`)
+    case 'inspection':
+      return step.state === 'done' ? t(`${k}.done`, { date: date(site.inspectedOn) }) : t(`${k}.current`)
+    case 'preparation':
+      return step.state === 'done' ? t(`${k}.done`, { date: date(site.preparedOn) }) : t(`${k}.current`)
     case 'installation':
       return step.state === 'done' ? (site.installedOn ? t(`${k}.doneOn`, { date: date(site.installedOn) }) : t(`${k}.done`)) : t(`${k}.current`)
     case 'handover':
-      return t(step.state === 'done' ? `${k}.done` : `${k}.current`)
+      return site.deliveredOn ? t(`${k}.doneOn`, { date: date(site.deliveredOn) }) : t(step.state === 'done' ? `${k}.done` : `${k}.current`)
     case 'dues':
       return site.fundsReceivedOn ? t(`${k}.done`, { date: date(site.fundsReceivedOn) }) : t(`${k}.current`)
     case 'settled':
@@ -59,16 +74,18 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
   }
 }
 
-/** The flow a step's own button starts, beyond filling in facts: the hand-over and the contract dues. */
+/** The flow a step's own button starts, beyond filling in facts: the inspection, the preparation, the hand-over and the contract dues. */
 function stepFlow(step: JourneyStep, site: SiteDto): Flow | undefined {
   if (step.state === 'done') return undefined
-  if (step.key === 'handover') return { kind: 'handover', siteId: site.id }
+  // The inspection and the preparation open only in their turn, and the hand-over once the device is installed.
+  if ((step.key === 'inspection' || step.key === 'preparation') && step.state === 'current') return { kind: 'step', siteId: site.id, step: step.key }
+  if (step.key === 'handover' && site.installedOn) return { kind: 'handover', siteId: site.id }
   if (step.key === 'dues') return { kind: 'dues', siteId: site.id }
   return undefined
 }
 
 /**
- * The site's road: Contract → Installation → Hand-over → Contract dues → Settled. Each step shows
+ * The site's road: Contract → Inspection → Preparation → Installation → Hand-over → Contract dues → Settled. Each step shows
  * where it stands and what it still lacks, and fills that in with a short flow, so nothing has
  * to be known on the first day.
  */
@@ -85,6 +102,7 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
         const expanded = open === step.key
         const flow = stepFlow(step, site)
         const canExpand = step.facts.length > 0
+        const fillable = step.missing.filter((f) => !lockedBy(site, f))
         return (
           <li key={step.key} className='relative'>
             {!last && (
@@ -129,8 +147,14 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
 
                 {canEdit && flow && (
                   <Button size='sm' className='mt-2 rounded-full' onClick={() => start(flow)}>
-                    {t(`flow.start.${flow.kind}`)}
+                    {t(...startText(flow))}
                   </Button>
+                )}
+
+                {step.key === 'inspection' && (
+                  <div className='mt-2 empty:hidden'>
+                    <LetterPrompt site={site} canEdit={canEdit} />
+                  </div>
                 )}
 
                 {expanded && (
@@ -138,24 +162,25 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
                     <ListGroup>
                       {step.facts.map((f) => {
                         const value = factValue(site, f, t)
-                        const missing = step.missing.includes(f)
+                        const lock = lockedBy(site, f)
+                        const missing = step.missing.includes(f) && !lock
                         return (
                           <ListRow
                             key={f}
                             label={t(factLabel[f])}
                             value={value}
                             ltr={ltrFacts.includes(f)}
-                            placeholder={canEdit ? t('journey.add') : '—'}
+                            placeholder={lock ? t(`journey.after.${lock}`) : canEdit ? t('journey.add') : '—'}
                             missing={missing}
-                            onClick={canEdit ? () => start({ kind: 'facts', siteId: site.id, facts: [f] }) : undefined}
+                            onClick={canEdit && !lock ? () => start({ kind: 'facts', siteId: site.id, facts: [f] }) : undefined}
                           />
                         )
                       })}
                     </ListGroup>
-                    {canEdit && step.missing.length > 1 && (
-                      <Button size='sm' className='w-full rounded-xl' onClick={() => start({ kind: 'facts', siteId: site.id, facts: step.missing })}>
+                    {canEdit && !flow && fillable.length > 1 && (
+                      <Button size='sm' className='w-full rounded-xl' onClick={() => start({ kind: 'facts', siteId: site.id, facts: fillable })}>
                         <Plus />
-                        {t('journey.fillAll', { count: step.missing.length })}
+                        {t('journey.fillAll', { count: fillable.length })}
                       </Button>
                     )}
                   </div>

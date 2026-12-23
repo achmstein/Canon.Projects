@@ -108,14 +108,14 @@
     "invoiceNumber": "Invoice number",
     "documents": "Documents",
     "deviceModelHint": "Pick one from the list or type another model.",
-    "electricalCable": "Power cable",
+    "electricalCable": "Power cable size",
     "breakerAmps": "Breaker (A)",
     "electricalHint": "They depend on the distance to the main panel and go into the electrical requirements letter.",
     "ac": "Air conditioning",
     "acSupplier": "A/C supplier",
     "acInvoice": "A/C invoice",
     "acInstalledOn": "Supplied and installed on",
-    "acHint": "The supplier is paid 90% of its invoice once the units are supplied and installed, and the remaining 10% once the site is handed over.",
+    "acHint": "The supplier is paid 90% of its invoice once the units are supplied and installed, and the remaining 10% two months after the site is handed over.",
     "acPayments": "A/C cheques",
     "acNoSupplier": "Enter the A/C supplier in the site's details to request its cheques.",
     "acInvoiceNumber": "A/C invoice number",
@@ -127,8 +127,9 @@
     "afterInvoice": "after the invoice",
     "amountsAfterInvoice": "The other amounts show once the final invoice is entered.",
     "addInvoice": "Add the invoice",
-    "keysReceivedOn": "Site keys received",
-    "paidThisMonth": "Paid this month"
+    "keysReceivedOn": "Keys",
+    "paidThisMonth": "Paid this month",
+    "deliveredOn": "Handed over on"
   },
   "alert": {
     "Duplicate": "Duplicate",
@@ -309,7 +310,16 @@
     "EarthingCertificateOn": "Earthing certificate",
     "LeakageCertificateOn": "Leakage measurement certificate",
     "HandoverHold": "Why not handed over",
-    "SortOrder": "Order"
+    "SortOrder": "Order",
+    "InspectedOn": "Inspected on",
+    "PowerCable": "Power cable (inspection)",
+    "EarthCable": "Earthing cable",
+    "AcCondition": "Air conditioning check",
+    "InspectionNotes": "Inspection notes",
+    "EpoxyDoneOn": "Epoxy finished",
+    "LeadGlassDoneOn": "Lead glass finished",
+    "DeviceEnteredOn": "Device brought in",
+    "DeliveredOn": "Handed over on"
   },
   "errors": {
     "401": {
@@ -370,7 +380,8 @@
       "WaitingPeriod": "{{stage}}% due {{date}}",
       "FundsNotReceived": "Waiting for the contract dues",
       "EarlierStageUnpaid": "Waiting for the earlier cheque",
-      "NotInstalled": "Waiting for the A/C installation"
+      "NotInstalled": "Waiting for the A/C installation",
+      "NotPrepared": "Waiting for the site preparation"
     }
   },
   "cheque": {
@@ -395,7 +406,7 @@
     "requested": "Cheque request recorded",
     "paid": "Payment recorded",
     "undone": "Step undone",
-    "howTo": "Each stage has its own cheque, in order: 60% once the site is added, 80% when the site is handed over, 90% two months after 80% is paid, 100% once the contract dues are received.",
+    "howTo": "Each stage has its own cheque, in order: 60% once the site preparation is finished, 80% when the site is handed over, 90% two months after the hand-over, 100% once the contract dues are received.",
     "noAmount": "Amount shows once the final invoice is added",
     "noAmount60": "Amount shows once the estimate is added",
     "number_short": "Cheque {{number}}",
@@ -406,9 +417,9 @@
     "title": "How it works",
     "intro": "The app follows what each contractor is owed: every site is paid in four stages in order, one cheque per stage. The 60% comes from the preliminary estimate before tax; the 80% then tops up what was paid to 80% of the final invoice's net.",
     "s1t": "Add the site",
-    "s1": "From Today or Sites → New site: the site name, the contractor and the contract number. Everything else is asked for when its step comes.",
+    "s1": "From Today or Sites → New site: the site name, the contractor and the contract number. Then record the steps in order: inspection, site preparation, installation, hand-over. A step opens once the one before it is finished.",
     "s2t": "Request the cheque",
-    "s2": "Each stage falls due on its own condition: 60% as soon as the site is added, 80% when you mark it handed over, 90% two months after the 80% cheque is paid, and 100% once you record the contract dues. Today tells you when a stage is due; its button records the request and prints the cheque request form.",
+    "s2": "Each stage falls due on its own condition: 60% once the site preparation is finished, 80% when you mark it handed over, 90% two months after the hand-over, and 100% once you record the contract dues. Today tells you when a stage is due; its button records the request and prints the cheque request form.",
     "s3t": "Record the payment",
     "s3": "When the cheque is issued, press Record payment and enter its date and number. The stage is paid and the next one opens.",
     "s4t": "Start from Today",
@@ -428,13 +439,15 @@
   },
   "blocker": {
     "NotDelivered": "Falls due when the site is handed over",
-    "WaitingPeriod": "Falls due {{date}}, two months after 80% was paid",
+    "WaitingPeriod": "Falls due {{date}}, after the two-month wait",
     "FundsNotReceived": "Falls due when the contract dues are received",
     "ac": {
       "NotInstalled": "Falls due once the units are supplied and installed",
-      "NotDelivered": "The remaining 10% falls due when the site is handed over",
-      "EarlierStageUnpaid": "After 90% is paid"
-    }
+      "NotDelivered": "The remaining 10% falls due two months after the hand-over",
+      "EarlierStageUnpaid": "After 90% is paid",
+      "WaitingPeriod": "Falls due {{date}}, two months after the hand-over"
+    },
+    "NotPrepared": "Falls due once the site preparation is finished"
   },
   "print": {
     "print": "Print",
@@ -520,19 +533,19 @@
       "contractor": "Request the {{stage}}% cheque",
       "ac": "Request the A/C supplier's {{stage}}% cheque",
       "why": {
-        "contractor60": "Due as soon as the site is added",
+        "contractor60": "The site preparation is finished, so the 60% is due",
         "contractor80": "The site was handed over, so the 80% is due",
-        "contractor90": "Two months have passed since the 80% was paid",
+        "contractor90": "The two-month wait is over, so the 90% is due",
         "contractor100": "The contract dues were received, so the last 10% is due",
         "ac90": "The A/C units were supplied and installed",
-        "ac100": "The site was handed over, so the remaining 10% is due"
+        "ac100": "The site was handed over and the two-month wait is over, so the remaining 10% is due"
       }
     },
     "ConfirmHandover": {
       "title": "Was {{site}} handed over?",
       "why": {
         "contractor": "60% is paid. The 80% cheque falls due on hand-over",
-        "ac": "The A/C supplier's remaining 10% falls due on hand-over"
+        "ac": "The A/C supplier's remaining 10% falls due two months after the hand-over"
       }
     },
     "RecordFunds": {
@@ -569,12 +582,14 @@
       "why": "Requested {{days}} days ago"
     },
     "Stage90Soon": {
-      "title": "The 90% cheque falls due {{date}}",
-      "why": "In {{days}} days: two months after the 80% was paid"
+      "contractor": "The {{stage}}% cheque falls due {{date}}",
+      "ac": "The A/C supplier's {{stage}}% cheque falls due {{date}}",
+      "why": "In {{days}} days, when the two-month wait ends"
     },
     "MissingInvoice": {
       "title": "Add the final invoice for {{site}} when you have it",
-      "why": "Nothing waits for it, but cheque amounts show once it is in"
+      "why": "Nothing waits for it, but cheque amounts show once it is in",
+      "whyInstalled": "The device is installed and operating, so the final invoice is due"
     },
     "DuesCatchUp": {
       "title": "{{count}} contracts: have their dues arrived?",
@@ -590,7 +605,7 @@
       "EpoxyCheque": "Request {{count}} epoxy cheques",
       "NoProgress": "{{count}} sites with no progress",
       "ChequeWaiting": "{{count}} cheques being processed",
-      "Stage90Soon": "{{count}} 90% cheques fall due soon",
+      "Stage90Soon": "{{count}} cheques fall due soon",
       "MissingInvoice": "{{count}} sites without a final invoice",
       "hint": {
         "ConfirmHandover": "Their next cheque waits for the hand-over",
@@ -598,14 +613,20 @@
         "RecordAcInstall": "The A/C 90% waits for the installation date",
         "EpoxyQuantity": "Needed to track the stock",
         "NoProgress": "Nothing has moved on them for a while",
-        "MissingInvoice": "Add each when you have it. Nothing waits for it"
+        "MissingInvoice": "The cheques after the 60% are worked out from it",
+        "RecordInspection": "The preparation and the 60% wait for it",
+        "FinishPreparation": "Their 60% cheque waits for it",
+        "RecordInstallation": "The hand-over waits for the installation date"
       },
       "total": "{{amount}} in total",
       "more": "Show all {{count}}",
       "less": "Show less",
       "late_one": "1 late",
       "late_other": "{{count}} late",
-      "EpoxyStock": "Epoxy stock"
+      "EpoxyStock": "Epoxy stock",
+      "RecordInspection": "Record {{count}} inspections",
+      "FinishPreparation": "Finish preparing {{count}} sites",
+      "RecordInstallation": "Record {{count}} installations"
     },
     "row": {
       "stage": "{{stage}}%",
@@ -617,6 +638,18 @@
       "requestedFor": "requested {{days}} days ago",
       "late": "Late",
       "because": "Reason: {{reason}}"
+    },
+    "RecordInspection": {
+      "title": "Was {{site}} inspected?",
+      "why": "The preparation and the 60% cheque wait for the inspection"
+    },
+    "FinishPreparation": {
+      "title": "Is {{site}} fully prepared?",
+      "why": "The 60% cheque falls due once the preparation is finished"
+    },
+    "RecordInstallation": {
+      "title": "Was the device installed at {{site}}?",
+      "why": "The hand-over and the next cheque wait for the installation date"
     }
   },
   "flow": {
@@ -632,7 +665,10 @@
       "handover": "Confirm the hand-over",
       "dues": "Record the contract dues",
       "facts": "Fill in the details",
-      "duesCatchUp": "Catch up on contract dues"
+      "duesCatchUp": "Catch up on contract dues",
+      "inspection": "Record the inspection",
+      "preparation": "Record the preparation",
+      "installation": "Record the installation"
     },
     "newSite": {
       "title": "Which site is it?",
@@ -642,7 +678,7 @@
       "contractNumberHint": "Pick one you've used or type a new one. You can leave it for later.",
       "create": "Add the site",
       "created": "{{name}} added",
-      "createdHint": "The 60% cheque is due now."
+      "createdHint": "Next step: the inspection."
     },
     "cheque": {
       "payee": "Paid to",
@@ -681,7 +717,8 @@
         "civil": "Civil works left",
         "client": "Waiting for the client",
         "papers": "Waiting for certificates"
-      }
+      },
+      "onHint": "The two-month wait for the 90% and the A/C's remainder counts from it."
     },
     "dues": {
       "title": "Contract dues for {{contract}}",
@@ -700,7 +737,7 @@
       "group": {
         "contractNumber": "The contract",
         "preliminaryEstimate": "Preliminary estimate",
-        "finalInvoice": "The contractor's invoice",
+        "finalInvoice": "The final invoice",
         "invoiceNumber": "The contractor's invoice",
         "epoxy": "Epoxy",
         "deviceModel": "The device",
@@ -712,10 +749,18 @@
         "acSupplier": "Air conditioning",
         "acUnits": "Air conditioning",
         "acInvoiceNumber": "Air conditioning",
-        "acInstalledOn": "Air conditioning installation",
-        "keysReceivedOn": "Site keys",
+        "acInstalledOn": "Site preparation",
+        "keysReceivedOn": "Site preparation",
         "earthingCertificateOn": "Certificates",
-        "leakageCertificateOn": "Certificates"
+        "leakageCertificateOn": "Certificates",
+        "inspectedOn": "The inspection",
+        "powerCable": "The cables",
+        "earthCable": "The cables",
+        "acCondition": "Air conditioning check",
+        "inspectionNotes": "Inspection notes",
+        "epoxyDoneOn": "Site preparation",
+        "leadGlassDoneOn": "Site preparation",
+        "deviceEnteredOn": "Site preparation"
       },
       "modelFilled": "Filled in: {{what}}.",
       "modelLearned_one": "Learned from 1 of your sites with this model. Change any that differ.",
@@ -734,6 +779,12 @@
       "done_other": "Dues recorded for {{count}} contracts",
       "doneHint_one": "The 100% cheque of 1 site is due now. It is on Today.",
       "doneHint_other": "The 100% cheques of {{count}} sites are due now. They are on Today."
+    },
+    "stepDone": {
+      "inspection": "Inspection done",
+      "preparation": "Site preparation finished",
+      "installation": "Installation recorded",
+      "partly": "The step still lacks something. It stays on Today."
     }
   },
   "journey": {
@@ -742,8 +793,8 @@
     "noInvoiceYet": "Final invoice not added yet",
     "contract": {
       "title": "Contract",
-      "current": "Waiting for the 60% cheque",
-      "done": "60% paid"
+      "current": "Add the contract number",
+      "done": "Contract recorded"
     },
     "installation": {
       "title": "Installation",
@@ -754,7 +805,8 @@
     "handover": {
       "title": "Hand-over",
       "current": "Not handed over yet",
-      "done": "Handed over to the client"
+      "done": "Handed over to the client",
+      "doneOn": "Handed over {{date}}"
     },
     "dues": {
       "title": "Contract dues",
@@ -768,7 +820,23 @@
       "done": "All cheques paid"
     },
     "add": "Add",
-    "fillAll": "Fill in the {{count}} missing"
+    "fillAll": "Fill in the {{count}} missing",
+    "skipped": "The site is already past this step",
+    "inspection": {
+      "title": "Inspection",
+      "current": "Not finished yet",
+      "done": "Inspected {{date}}"
+    },
+    "preparation": {
+      "title": "Site preparation",
+      "current": "Not finished yet",
+      "done": "Finished {{date}}"
+    },
+    "after": {
+      "contract": "After the contract",
+      "inspection": "After the inspection",
+      "preparation": "After the preparation"
+    }
   },
   "tour": {
     "today": {
@@ -781,7 +849,7 @@
     },
     "journey": {
       "title": "Each site shows what is missing",
-      "body": "Open a site to see its path: Contract, Installation, Hand-over, Contract dues, Settled. Anything missing is marked \"Add\". Tap it and fill it in."
+      "body": "Open a site to see its path: Contract, Inspection, Site preparation, Installation, Hand-over, Contract dues, Settled. Anything missing is marked \"Add\". Tap it and fill it in."
     },
     "rules": {
       "title": "The rules are yours",
@@ -819,5 +887,35 @@
   },
   "profile": {
     "guide": "How the app works"
+  },
+  "cableCheck": {
+    "NotChecked": "Not checked",
+    "Accepted": "There, and acceptable",
+    "Missing": "Not there"
+  },
+  "acCheck": {
+    "NotChecked": "Not checked",
+    "Accepted": "Acceptable",
+    "Rejected": "Not acceptable"
+  },
+  "inspection": {
+    "on": "Inspected on",
+    "powerCable": "Power cable",
+    "earthCable": "Earthing cable",
+    "ac": "Air conditioning",
+    "notes": "Inspection notes",
+    "reason": "Why not",
+    "notesExample": "e.g. the space needs structural changes",
+    "missingHint": "An electricity and earthing letter will be sent",
+    "rejectedHint": "Write why in the notes",
+    "letterNeeded": "The power or earthing cable is not there: send the hospital the electricity and earthing letter.",
+    "printLetter": "Print the letter",
+    "fillLetter": "Fill in the letter's details"
+  },
+  "preparation": {
+    "epoxy": "Epoxy",
+    "leadGlass": "Lead glass",
+    "ac": "Air conditioning",
+    "deviceEntry": "Device brought in"
   }
 }

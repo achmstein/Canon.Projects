@@ -9,10 +9,12 @@ namespace Canon.Projects.Domain.Sites;
 /// (60%, 80%, 90%, 100%), one cheque each, in order: a stage's cheque is requested, then paid.
 /// The 60% is paid before the final invoice exists, so it is worked out from the preliminary
 /// estimate; the 80% then brings what was paid up to 80% of the final invoice.
-/// Each stage falls due on its own condition: 60% once the site is entered, 80% once the site is
-/// handed over, 90% two months after the 80% cheque is paid, 100% once the contract dues are received.
+/// Each stage falls due on its own condition: 60% once the site preparation is finished, 80% once the
+/// site is handed over, 90% two months after the hand-over, 100% once the contract dues are received.
 /// The air conditioning supplier is paid its own invoice in two cheques: 90% once the units are
-/// supplied and installed, the remaining 10% (the 100% stage) once the site is handed over.
+/// supplied and installed, the remaining 10% (the 100% stage) two months after the hand-over.
+/// The work goes in order, each step waiting for the one before it: contract, inspection,
+/// preparation, installation, hand-over.
 /// </summary>
 public class Site : BaseEntity
 {
@@ -61,6 +63,28 @@ public class Site : BaseEntity
     /// <summary>The day the air conditioning was supplied and installed. Its 90% cheque falls due on it.</summary>
     public DateOnly? AcInstalledOn { get; set; }
 
+    /// <summary>The day the site was inspected (المعاينة), and what was found there.</summary>
+    public DateOnly? InspectedOn { get; set; }
+    public CableCheck PowerCable { get; set; }
+    public CableCheck EarthCable { get; set; }
+    public AcCheck AcCondition { get; set; }
+
+    /// <summary>The inspection's notes; why the air conditioning is not acceptable, when it is not.</summary>
+    public string? InspectionNotes { get; set; }
+
+    /// <summary>Site preparation (تجهيز الموقع): the day each part was finished. The air conditioning's is <see cref="AcInstalledOn"/>, the keys' <see cref="KeysReceivedOn"/>.</summary>
+    public DateOnly? EpoxyDoneOn { get; set; }
+    public DateOnly? LeadGlassDoneOn { get; set; }
+
+    /// <summary>The day the device was brought into the site (دخول الجهاز).</summary>
+    public DateOnly? DeviceEnteredOn { get; set; }
+
+    /// <summary>
+    /// The site was already past its preparation when the app began recording the inspection and the
+    /// preparation, so neither is asked of it.
+    /// </summary>
+    public bool PreparationWaived { get; set; }
+
     /// <summary>The day the site's keys were received.</summary>
     public DateOnly? KeysReceivedOn { get; set; }
 
@@ -73,6 +97,12 @@ public class Site : BaseEntity
     /// <summary>The site was handed over to the client. The 80% stage falls due on it.</summary>
     public bool IsDelivered { get; set; }
 
+    /// <summary>
+    /// The day it was handed over. The contractor's 90% and the air conditioning's last 10% fall due two
+    /// months after it. Unknown on sites handed over before the app asked for it.
+    /// </summary>
+    public DateOnly? DeliveredOn { get; set; }
+
     /// <summary>Why the site is not handed over yet, as last answered. Cleared once it is handed over.</summary>
     public string? HandoverHold { get; set; }
 
@@ -82,8 +112,8 @@ public class Site : BaseEntity
     /// </summary>
     public DateOnly? FundsReceivedOn { get; set; }
 
-    /// <summary>How long after the 80% cheque is paid the 90% stage falls due.</summary>
-    public const int Stage90WaitMonths = 2;
+    /// <summary>How long after the hand-over the contractor's 90% and the air conditioning's last 10% fall due.</summary>
+    public const int HandoverWaitMonths = 2;
 
     public StagePayment Payment60 { get; private set; } = new();
     public StagePayment Payment80 { get; private set; } = new();
@@ -111,6 +141,49 @@ public class Site : BaseEntity
     /// <summary>The air conditioning cheques' shares of its invoice: 90%, then the remaining 10%.</summary>
     public static decimal AcShare(Stage stage) => stage == Stage.S90 ? 0.9m : 0.1m;
 
+    /// <summary>
+    /// The air conditioning is part of the preparation, unless the inspection accepted what the site
+    /// already has and no supplier of ours is working on it.
+    /// </summary>
+    public bool NeedsAc => AcCondition != AcCheck.Accepted || AcUnits > 0 || !string.IsNullOrWhiteSpace(AcSupplier);
+
+    /// <summary>The day each part of the preparation was finished: epoxy, lead glass, air conditioning, device entry, keys.</summary>
+    public IReadOnlyList<DateOnly?> PreparationDays => [EpoxyDoneOn, LeadGlassDoneOn, AcInstalledOn, DeviceEnteredOn, KeysReceivedOn];
+
+    public bool InspectionDone =>
+        InspectedOn is not null && PowerCable != CableCheck.NotChecked && EarthCable != CableCheck.NotChecked && AcCondition != AcCheck.NotChecked;
+
+    public bool PreparationDone =>
+        EpoxyDoneOn is not null && LeadGlassDoneOn is not null && DeviceEnteredOn is not null && KeysReceivedOn is not null
+        && (AcInstalledOn is not null || !NeedsAc);
+
+    /// <summary>The day the last part of the preparation was finished, once all of it is.</summary>
+    public DateOnly? PreparedOn => PreparationDone ? PreparationDays.Max() : null;
+
+    /// <summary>The preparation is behind the site: finished, or the site moved on before the app asked for it.</summary>
+    public bool PreparationPassed => PreparationDone || PreparationWaived || InstalledOn is not null || IsDelivered;
+
+    public bool InspectionPassed => InspectionDone || PreparationPassed;
+
+    /// <summary>
+    /// Refuse an edit that records a step while the one before it is not finished. Only what the edit
+    /// records for the first time is checked, so a site already past a step can still be corrected.
+    /// </summary>
+    public void EnsureStepOrder(SiteSteps before)
+    {
+        var now = SiteSteps.Of(this);
+        var moved = PreparationWaived || before.Installed || before.Delivered;
+
+        if (now.Inspection && !before.Inspection && !moved && string.IsNullOrWhiteSpace(ContractNumber))
+            throw new DomainException("ContractFirst", "سجّل رقم العقد أولًا، ثم المعاينة.");
+        if (now.Preparation.Zip(before.Preparation, (n, b) => n && !b).Any(x => x) && !moved && !InspectionDone)
+            throw new DomainException("InspectionFirst", "أكمل المعاينة أولًا، ثم تجهيز الموقع.");
+        if (now.Installed && !before.Installed && !moved && !PreparationDone)
+            throw new DomainException("PreparationFirst", "أكمل تجهيز الموقع أولًا، ثم سجّل التركيب.");
+        if (now.Delivered && !before.Delivered && !now.Installed)
+            throw new DomainException("InstallationFirst", "سجّل تاريخ التركيب والتشغيل أولًا، ثم التسليم.");
+    }
+
     public StagePayment Payment(Stage stage) => Payment(PaymentTrack.Contractor, stage);
 
     public StagePayment Payment(PaymentTrack track, Stage stage) => (track, stage) switch
@@ -124,11 +197,20 @@ public class Site : BaseEntity
         _ => throw new DomainException("UnknownStage", "مرحلة غير معروفة."),
     };
 
-    /// <summary>The first day the stage can fall due, where that is a date: only the contractor's 90%, once 80% is paid.</summary>
+    /// <summary>
+    /// The first day the stage can fall due, where that is a date: the contractor's 90% and the air
+    /// conditioning's 100%, two months after the hand-over. On a site handed over before the app kept
+    /// the day, the contractor's 90% counts from its 80% cheque, as it used to.
+    /// </summary>
     public DateOnly? DueOn(Stage stage) => DueOn(PaymentTrack.Contractor, stage);
 
     public DateOnly? DueOn(PaymentTrack track, Stage stage) =>
-        track == PaymentTrack.Contractor && stage == Stage.S90 ? Payment80.PaidOn?.AddMonths(Stage90WaitMonths) : null;
+        (track, stage) switch
+        {
+            (PaymentTrack.Contractor, Stage.S90) => (DeliveredOn ?? Payment80.PaidOn)?.AddMonths(HandoverWaitMonths),
+            (PaymentTrack.AirConditioning, Stage.S100) => DeliveredOn?.AddMonths(HandoverWaitMonths),
+            _ => null,
+        };
 
     /// <summary>What stops this stage's cheque from being requested on a given day, if anything.</summary>
     public StageBlocker BlockerFor(Stage stage, DateOnly on) => BlockerFor(PaymentTrack.Contractor, stage, on);
@@ -141,10 +223,12 @@ public class Site : BaseEntity
             {
                 Stage.S90 when AcInstalledOn is null => StageBlocker.NotInstalled,
                 Stage.S100 when !IsDelivered => StageBlocker.NotDelivered,
+                Stage.S100 when DueOn(track, stage) is { } due && on < due => StageBlocker.WaitingPeriod,
                 _ => StageBlocker.None,
             };
         return stage switch
         {
+            Stage.S60 when !PreparationPassed => StageBlocker.NotPrepared,
             Stage.S80 when !IsDelivered => StageBlocker.NotDelivered,
             Stage.S90 when DueOn(track, stage) is { } due && on < due => StageBlocker.WaitingPeriod,
             Stage.S100 when FundsReceivedOn is null => StageBlocker.FundsNotReceived,
@@ -209,15 +293,17 @@ public class Site : BaseEntity
     {
         switch (BlockerFor(track, stage, on))
         {
+            case StageBlocker.NotPrepared:
+                throw new DomainException("NotPrepared", "تستحق دفعة 60% بعد الانتهاء من تجهيز الموقع. أكمل المعاينة والتجهيز أولًا.");
             case StageBlocker.NotDelivered when track == PaymentTrack.AirConditioning:
-                throw new DomainException("NotDelivered", "تُصرف الـ10% الباقية للتكييفات بعد تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
+                throw new DomainException("NotDelivered", "تُصرف الـ10% الباقية للتكييفات بعد شهرين من تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
             case StageBlocker.NotDelivered:
                 throw new DomainException("NotDelivered", "تستحق دفعة 80% بعد تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
             case StageBlocker.NotInstalled:
                 throw new DomainException("NotInstalled", "تستحق دفعة 90% للتكييفات بعد توريدها وتركيبها. سجّل تاريخ التركيب أولًا.");
             case StageBlocker.WaitingPeriod:
                 throw new DomainException("WaitingPeriod",
-                    $"تستحق دفعة 90% في {DueOn(track, stage):yyyy/MM/dd}، بعد مرور شهرين على صرف 80%.");
+                    $"تستحق دفعة {(int)stage}% في {DueOn(track, stage):yyyy/MM/dd}، بعد مرور مهلة الشهرين.");
             case StageBlocker.FundsNotReceived:
                 throw new DomainException("FundsNotReceived", "تستحق دفعة 100% عند استلام مستحقات العقد. سجّل تاريخ الاستلام أولًا.");
         }

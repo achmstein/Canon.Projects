@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Printer } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import {
+  AcCheck,
   CreateSiteCommand,
   EpoxySupply,
   PaymentAction,
@@ -27,13 +28,14 @@ import { DateField } from '@/components/ui/date-field'
 import { SuggestField } from '@/components/ui/suggest-field'
 import { OptionSelect } from '@/components/option-select'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
-import { type FactKey } from '@/features/sites/journey'
+import { type FactKey, factsOfStep, type WorkStep } from '@/features/sites/journey'
+import { LetterPrompt } from '@/features/sites/letter-prompt'
 import { type SiteFieldValues, siteFields, updateCommand } from '@/features/sites/site-fields'
 import { FactInput } from './fact-fields'
 import { factLabel, pagesFor } from './facts'
 import { fillFromProfile, modelSuggestions, profileOf, type ProfileFact } from '@/features/sites/device-profile'
 import { FlowDone, FlowFrame } from './flow-frame'
-import { type Flow, suggestFor, useFlow } from './flow-store'
+import { type Flow, startText, suggestFor, useFlow } from './flow-store'
 
 /** Shows the flow someone started, wherever they started it. Mounted once, in the layout. */
 export function FlowHost() {
@@ -61,6 +63,8 @@ function FlowBody({ flow }: { flow: Flow }) {
       return <DuesCatchUpFlow contracts={flow.contracts} />
     case 'facts':
       return <WithSite id={flow.siteId}>{(site) => <FactsFlow site={site} facts={flow.facts} />}</WithSite>
+    case 'step':
+      return <WithSite id={flow.siteId}>{(site) => <FactsFlow site={site} facts={factsOfStep(site, flow.step)} step={flow.step} />}</WithSite>
   }
 }
 
@@ -166,7 +170,7 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
       const next = suggestFor(site)
       toast.success(t('flow.newSite.created', { name: site.name }), {
         description: t('flow.newSite.createdHint'),
-        action: next ? { label: t(`flow.start.${next.kind}`, { stage: 'stage' in next ? next.stage : '' }), onClick: () => start(next) } : undefined,
+        action: next ? { label: t(...startText(next)), onClick: () => start(next) } : undefined,
       })
     },
   })
@@ -335,6 +339,7 @@ function HandoverFlow({ site }: { site: SiteDto }) {
   const { close } = useFlow()
   const save = useSaveFacts(site)
   const [why, setWhy] = useState(false)
+  const [on, setOn] = useState(today())
   const [reason, setReason] = useState(site.handoverHold ?? '')
   const said = (r: (typeof holdReasons)[number]) => t(`flow.handover.reasons.${r}`)
 
@@ -387,7 +392,7 @@ function HandoverFlow({ site }: { site: SiteDto }) {
     <FlowFrame
       title={t('flow.handover.title', { name: site.name })}
       hint={site.handoverHold ? t('flow.handover.lastReason', { reason: site.handoverHold }) : t('flow.handover.hint')}
-      primary={{ label: t('flow.handover.yes'), pending: save.isPending, onClick: () => save.mutate({ isDelivered: true }) }}
+      primary={{ label: t('flow.handover.yes'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ isDelivered: true, deliveredOn: on }) }}
       secondary={
         <Button type='button' variant='ghost' className='w-full' onClick={() => setWhy(true)}>
           {t('flow.handover.notYet')}
@@ -395,6 +400,11 @@ function HandoverFlow({ site }: { site: SiteDto }) {
       }
     >
       <SiteLine site={site} />
+      <Field>
+        <FieldLabel id='delivered-on-label'>{t('sites.deliveredOn')}</FieldLabel>
+        <DateField aria-labelledby='delivered-on-label' max={today()} value={on || null} onValueChange={(v) => setOn(v ?? '')} />
+        <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
+      </Field>
     </FlowFrame>
   )
 }
@@ -559,12 +569,18 @@ function DuesCatchUpFlow({ contracts }: { contracts: Contract[] }) {
 
 // ——— Facts: only what is asked, a small group per screen ———
 
-function FactsFlow({ site, facts }: { site: SiteDto; facts: FactKey[] }) {
+function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey[]; step?: WorkStep }) {
   const { t } = useTranslation()
   const save = useSaveFacts(site)
+  // An unaccepted air conditioning needs its reason, so the notes come with the answer.
+  const [facts] = useState<FactKey[]>(() => (asked.includes('acCondition') && !asked.includes('inspectionNotes') ? [...asked, 'inspectionNotes'] : asked))
   const pages = pagesFor(facts)
   const [at, setAt] = useState(0)
-  const [values, setValues] = useState<SiteFieldValues>(() => siteFields(site))
+  const [values, setValues] = useState<SiteFieldValues>(() => ({
+    ...siteFields(site),
+    // The inspection is usually recorded on its day.
+    ...(facts.includes('inspectedOn') && !site.inspectedOn ? { inspectedOn: today() } : {}),
+  }))
   const sites = useSites().data ?? []
   // The specs the chosen model filled in, so that choosing another model swaps them.
   const [filled, setFilled] = useState<Set<ProfileFact>>(new Set())
@@ -584,7 +600,21 @@ function FactsFlow({ site, facts }: { site: SiteDto; facts: FactKey[] }) {
       }`
     : undefined
 
-  if (save.isSuccess) return <FlowDone title={t('flow.facts.done')} detail={t('flow.facts.doneHint')} next={suggestFor(save.data)} />
+  if (save.isSuccess) {
+    const next = suggestFor(save.data)
+    // A step saved in part is not asked for again at once: it stays on Today.
+    const partly = next?.kind === 'step' && next.step === step
+    const done = step && !partly
+    return (
+      <FlowDone
+        title={t(done ? `flow.stepDone.${step}` : 'flow.facts.done')}
+        detail={t(partly ? 'flow.stepDone.partly' : 'flow.facts.doneHint')}
+        next={partly ? undefined : next}
+      >
+        {step === 'inspection' && <LetterPrompt site={save.data} canEdit />}
+      </FlowDone>
+    )
+  }
 
   const last = at === pages.length - 1
   const page = pages[at] ?? []
@@ -598,6 +628,10 @@ function FactsFlow({ site, facts }: { site: SiteDto; facts: FactKey[] }) {
       primary={{
         label: last ? t('common.save') : t('flow.next'),
         pending: save.isPending,
+        // The server refuses it without the reason; a ticked day must be a whole date.
+        disabled:
+          (page.includes('acCondition') && values.acCondition === AcCheck.Rejected && !values.inspectionNotes?.trim()) ||
+          page.some((f) => f in values && values[f as keyof SiteFieldValues] === ''),
         onClick: () => (last ? save.mutate({ ...values, acUnits: values.acUnits ?? 0, leadGlass: values.leadGlass ?? 0 }) : setAt(at + 1)),
       }}
     >

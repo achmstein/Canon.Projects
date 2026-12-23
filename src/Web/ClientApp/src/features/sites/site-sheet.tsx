@@ -79,7 +79,7 @@ export function SiteSheet() {
           site && (
             <>
               <StatusBadge tone={phaseTone(site.phase)}>{t(`phase.${site.phase}`)}</StatusBadge>
-              {site.isDelivered && <StatusBadge tone='neutral'>{t('sites.delivered')}</StatusBadge>}
+              {site.isDelivered && <StatusBadge tone='neutral'>{site.deliveredOn ? t('journey.handover.doneOn', { date: date(site.deliveredOn) }) : t('sites.delivered')}</StatusBadge>}
               {site.fundsReceivedOn && (
                 <StatusBadge tone='neutral'>{t('sites.fundsReceived', { date: date(site.fundsReceivedOn) })}</StatusBadge>
               )}
@@ -548,6 +548,8 @@ function History({ id }: { id: string }) {
   const value = (name: string, v: string | undefined) => {
     if (v == null || v === '') return '—'
     if (name.endsWith('.Status')) return t(`payment.${v}`)
+    if (name === 'PowerCable' || name === 'EarthCable') return t(`cableCheck.${v}`)
+    if (name === 'AcCondition') return t(`acCheck.${v}`)
     if (name === 'EpoxySupply') return t(`epoxySupply.${v}`)
     if (v === 'true') return t('common.yes')
     if (v === 'false') return t('common.no')

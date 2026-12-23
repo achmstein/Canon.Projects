@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
-import { EpoxySupply } from '@/web-api-client'
+import { AcCheck, CableCheck, EpoxySupply } from '@/web-api-client'
 import { today } from '@/lib/format'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { CheckDate } from '@/components/ui/check-date'
+import { ChoiceCards } from '@/components/ui/choice-cards'
 import { DateField } from '@/components/ui/date-field'
 import { NumberField } from '@/components/ui/number-field'
 import { SuggestField } from '@/components/ui/suggest-field'
+import { Textarea } from '@/components/ui/textarea'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { deviceModelNamed, deviceModels } from '@/features/print/site-documents'
 import { type FactKey } from '@/features/sites/journey'
@@ -124,7 +127,59 @@ export function FactInput({
       return <Field>{label}{number('breakerAmps', { min: 1, max: 5000, step: 1, placeholder: typical?.breakerAmps.toString() })}</Field>
     case 'installedOn':
       return <Field>{label}{day('installedOn')}</Field>
+    case 'inspectedOn':
+      return <Field>{label}{day('inspectedOn')}</Field>
+    case 'powerCable':
+    case 'earthCable':
+      return (
+        <Field>
+          <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
+          <ChoiceCards
+            aria-labelledby={`${id}-label`}
+            value={values[fact] && values[fact] !== CableCheck.NotChecked ? values[fact] : null}
+            onValueChange={(v) => set({ [fact]: v })}
+            choices={[
+              { value: CableCheck.Accepted, label: t('cableCheck.Accepted') },
+              { value: CableCheck.Missing, label: t('cableCheck.Missing'), hint: t('inspection.missingHint') },
+            ]}
+          />
+        </Field>
+      )
+    case 'acCondition':
+      return (
+        <Field>
+          <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
+          <ChoiceCards
+            aria-labelledby={`${id}-label`}
+            value={values.acCondition && values.acCondition !== AcCheck.NotChecked ? values.acCondition : null}
+            onValueChange={(v) => set({ acCondition: v })}
+            choices={[
+              { value: AcCheck.Accepted, label: t('acCheck.Accepted') },
+              { value: AcCheck.Rejected, label: t('acCheck.Rejected'), hint: t('inspection.rejectedHint') },
+            ]}
+          />
+        </Field>
+      )
+    case 'inspectionNotes':
+      return (
+        <Field>
+          <FieldLabel htmlFor={id}>{t(values.acCondition === AcCheck.Rejected ? 'inspection.reason' : 'inspection.notes')}</FieldLabel>
+          <Textarea
+            id={id}
+            rows={3}
+            maxLength={1000}
+            placeholder={t('inspection.notesExample')}
+            value={values.inspectionNotes ?? ''}
+            onChange={(e) => set({ inspectionNotes: e.target.value || undefined })}
+          />
+        </Field>
+      )
+    case 'epoxyDoneOn':
+    case 'leadGlassDoneOn':
+    case 'acInstalledOn':
+    case 'deviceEnteredOn':
     case 'keysReceivedOn':
+      return <CheckDate label={t(fact === 'acInstalledOn' ? 'preparation.ac' : factLabel[fact])} value={values[fact] ?? null} onValueChange={(v) => set({ [fact]: v ?? undefined })} />
     case 'earthingCertificateOn':
     case 'leakageCertificateOn':
       return (
@@ -148,7 +203,5 @@ export function FactInput({
       return <Field>{label}{number('acUnits', { min: 0, step: 0.01 })}</Field>
     case 'acInvoiceNumber':
       return <Field>{label}{text('acInvoiceNumber', ltr)}</Field>
-    case 'acInstalledOn':
-      return <Field>{label}{day('acInstalledOn')}</Field>
   }
 }

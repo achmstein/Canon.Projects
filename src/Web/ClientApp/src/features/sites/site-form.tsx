@@ -44,6 +44,7 @@ type Form = {
   acUnits: string
   leadGlass: string
   isDelivered: boolean
+  deliveredOn: string
   fundsReceivedOn: string
   epoxySupply: EpoxySupply
   epoxyQuantity: string
@@ -70,6 +71,7 @@ const fromSite = (s?: SiteDto, contractorId?: string): Form => ({
   acUnits: s?.acUnits ? String(s.acUnits) : '',
   leadGlass: s?.leadGlass ? String(s.leadGlass) : '',
   isDelivered: s?.isDelivered ?? false,
+  deliveredOn: s?.deliveredOn ?? '',
   fundsReceivedOn: s?.fundsReceivedOn ?? '',
   epoxySupply: s?.epoxySupply ?? EpoxySupply.None,
   epoxyQuantity: s?.epoxyQuantity?.toString() ?? '',
@@ -105,7 +107,7 @@ export function SiteForm({
   const save = useMutation({
     mutationFn: () => {
       const fields = {
-        // What this form does not show (keys, certificates, why not handed over) stays as it is.
+        // What this form does not show (inspection, preparation, certificates, why not handed over) stays as it is.
         ...(site ? siteFields(site) : {}),
         contractorId: form.contractorId,
         engineerId: form.engineerId,
@@ -129,6 +131,7 @@ export function SiteForm({
         epoxyQuantity: form.epoxySupply === EpoxySupply.None ? undefined : num(form.epoxyQuantity),
         notes: form.notes || undefined,
         isDelivered: form.isDelivered,
+        deliveredOn: (form.isDelivered && form.deliveredOn) || undefined,
         fundsReceivedOn: form.fundsReceivedOn || undefined,
       }
       return site
@@ -292,8 +295,16 @@ export function SiteForm({
                 <span className='block'>{t('sites.delivered')}</span>
                 <span className='block text-xs font-normal text-muted-foreground'>{t('sites.deliveredHint')}</span>
               </span>
-              <ToggleSwitch checked={form.isDelivered} onCheckedChange={(v) => set('isDelivered', v)} />
+              <ToggleSwitch checked={form.isDelivered} onCheckedChange={(v) => setForm((f) => ({ ...f, isDelivered: v, deliveredOn: v ? f.deliveredOn || (site?.isDelivered ? '' : today()) : '' }))} />
             </Label>
+            {form.isDelivered && (
+              <Field>
+                <FieldLabel id='deliveredOn-label'>{t('sites.deliveredOn')}</FieldLabel>
+                <DateField aria-labelledby='deliveredOn-label' className='w-48' max={today()} value={form.deliveredOn || null} onValueChange={(v) => set('deliveredOn', v ?? '')} />
+                <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
+                {error('deliveredOn')}
+              </Field>
+            )}
 
             <Field>
               <FieldLabel id='fundsReceivedOn-label'>{t('sites.fundsReceivedOn')}</FieldLabel>

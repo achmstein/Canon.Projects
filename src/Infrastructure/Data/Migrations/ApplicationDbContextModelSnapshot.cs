@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220104642_PreliminaryEstimate";
+    public override string LastMigrationId => "20261223150129_InspectionAndPreparation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,6 +241,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("AcCondition")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
                 b.Property<DateOnly?>("AcInstalledOn")
                     .HasColumnType("TEXT");
 
@@ -269,12 +274,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("Created")
                     .HasColumnType("TEXT");
 
+                b.Property<DateOnly?>("DeliveredOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("DeviceEnteredOn")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("DeviceModel")
                     .HasMaxLength(100)
                     .HasColumnType("TEXT");
 
                 b.Property<string>("DeviceSerial")
                     .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EarthCable")
+                    .IsRequired()
+                    .HasMaxLength(20)
                     .HasColumnType("TEXT");
 
                 b.Property<DateOnly?>("EarthingCertificateOn")
@@ -285,6 +301,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<Guid?>("EngineerId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("EpoxyDoneOn")
                     .HasColumnType("TEXT");
 
                 b.Property<decimal?>("EpoxyQuantity")
@@ -302,6 +321,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("HandoverHold")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("InspectedOn")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("InspectionNotes")
+                    .HasMaxLength(1000)
                     .HasColumnType("TEXT");
 
                 b.Property<DateOnly?>("InstalledOn")
@@ -323,6 +349,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("LeadGlass")
                     .HasColumnType("TEXT");
 
+                b.Property<DateOnly?>("LeadGlassDoneOn")
+                    .HasColumnType("TEXT");
+
                 b.Property<DateOnly?>("LeakageCertificateOn")
                     .HasColumnType("TEXT");
 
@@ -335,8 +364,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("TEXT");
 
+                b.Property<string>("PowerCable")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
                 b.Property<decimal?>("PreliminaryEstimate")
                     .HasColumnType("TEXT");
+
+                b.Property<bool>("PreparationWaived")
+                    .HasColumnType("INTEGER");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("INTEGER");

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
-import { type Flow, useFlow } from './flow-store'
+import { type Flow, startText, useFlow } from './flow-store'
 
 type Primary = {
   label: string
@@ -171,9 +171,7 @@ export function FlowDone({
               className='h-12 w-full rounded-xl text-base'
               onClick={() => start(next)}
             >
-              {t(`flow.start.${next.kind}`, {
-                stage: 'stage' in next ? next.stage : '',
-              })}
+              {t(...startText(next))}
             </Button>
             <Button variant='ghost' className='w-full' onClick={close}>
               {t('flow.later')}

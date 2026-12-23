@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Canon.Projects.Application.Common;
 using Canon.Projects.Application.Common.Exceptions;
 using Canon.Projects.Application.Common.Interfaces;
@@ -26,17 +27,27 @@ public abstract record SiteFields
     public decimal AcUnits { get; init; }
     public decimal? PreliminaryEstimate { get; init; }
     public decimal? FinalInvoice { get; init; }
+    public DateOnly? InspectedOn { get; init; }
+    public CableCheck PowerCable { get; init; }
+    public CableCheck EarthCable { get; init; }
+    public AcCheck AcCondition { get; init; }
+    public string? InspectionNotes { get; init; }
+    public DateOnly? EpoxyDoneOn { get; init; }
+    public DateOnly? LeadGlassDoneOn { get; init; }
+    public DateOnly? DeviceEnteredOn { get; init; }
     public DateOnly? KeysReceivedOn { get; init; }
     public DateOnly? EarthingCertificateOn { get; init; }
     public DateOnly? LeakageCertificateOn { get; init; }
     public bool IsDelivered { get; init; }
+    /// <summary>The day of the hand-over; today when a hand-over is recorded without one.</summary>
+    public DateOnly? DeliveredOn { get; init; }
     public string? HandoverHold { get; init; }
     public DateOnly? FundsReceivedOn { get; init; }
     public EpoxySupply EpoxySupply { get; init; }
     public decimal? EpoxyQuantity { get; init; }
     public string? Notes { get; init; }
 
-    internal void ApplyTo(Site site)
+    internal void ApplyTo(Site site, SiteSteps before, DateOnly today)
     {
         site.ContractorId = ContractorId;
         site.EngineerId = EngineerId;
@@ -56,14 +67,25 @@ public abstract record SiteFields
         site.AcUnits = AcUnits;
         site.PreliminaryEstimate = PreliminaryEstimate;
         site.FinalInvoice = FinalInvoice;
+        site.InspectedOn = InspectedOn;
+        site.PowerCable = PowerCable;
+        site.EarthCable = EarthCable;
+        site.AcCondition = AcCondition;
+        site.InspectionNotes = string.IsNullOrWhiteSpace(InspectionNotes) ? null : InspectionNotes.Trim();
+        site.EpoxyDoneOn = EpoxyDoneOn;
+        site.LeadGlassDoneOn = LeadGlassDoneOn;
+        site.DeviceEnteredOn = DeviceEnteredOn;
         site.KeysReceivedOn = KeysReceivedOn;
         site.EarthingCertificateOn = EarthingCertificateOn;
         site.LeakageCertificateOn = LeakageCertificateOn;
         site.IsDelivered = IsDelivered;
+        // A site handed over before the app kept the day stays without one until someone enters it.
+        site.DeliveredOn = !IsDelivered ? null : DeliveredOn ?? (before.Delivered ? null : today);
         site.HandoverHold = IsDelivered ? null : Text.Clean(HandoverHold);
         site.FundsReceivedOn = FundsReceivedOn;
         site.SetEpoxy(EpoxySupply, EpoxyQuantity);
         site.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
+        site.EnsureStepOrder(before);
     }
 }
 
@@ -97,6 +119,17 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
             .MustAsync((id, ct) => db.Contractors.AnyAsync(c => c.Id == id, ct))
             .WithMessage("اختر المقاول");
         RuleFor(x => x.HandoverHold).MaximumLength(300);
+        RuleFor(x => x.PowerCable).IsInEnum();
+        RuleFor(x => x.EarthCable).IsInEnum();
+        RuleFor(x => x.AcCondition).IsInEnum();
+        RuleFor(x => x.InspectionNotes).MaximumLength(1000);
+        RuleFor(x => x.InspectionNotes).NotEmpty().When(x => x.AcCondition == AcCheck.Rejected)
+            .WithMessage("اكتب سبب عدم قبول التكييفات في الملاحظات");
+        foreach (var day in new Expression<Func<T, DateOnly?>>[]
+                 { x => x.InspectedOn, x => x.EpoxyDoneOn, x => x.LeadGlassDoneOn, x => x.DeviceEnteredOn, x => x.KeysReceivedOn, x => x.DeliveredOn })
+            RuleFor(day)
+                .Must(d => d is null || d <= DateOnly.FromDateTime(clock.GetLocalNow().DateTime))
+                .WithMessage("التاريخ في المستقبل");
         RuleFor(x => x.EngineerId)
             .MustAsync((id, ct) => db.Engineers.AnyAsync(e => e.Id == id, ct))
             .When(x => x.EngineerId is not null)
@@ -115,13 +148,13 @@ public record CreateSiteCommand : SiteFields, IRequest<Guid>;
 
 public class CreateSiteCommandValidator(IApplicationDbContext db, TimeProvider clock) : SiteFieldsValidator<CreateSiteCommand>(db, clock);
 
-public class CreateSiteCommandHandler(IApplicationDbContext db, SiteScope scope) : IRequestHandler<CreateSiteCommand, Guid>
+public class CreateSiteCommandHandler(IApplicationDbContext db, SiteViews views, SiteScope scope) : IRequestHandler<CreateSiteCommand, Guid>
 {
     public async Task<Guid> Handle(CreateSiteCommand request, CancellationToken cancellationToken)
     {
         var orders = await db.Sites.Where(s => s.ContractorId == request.ContractorId).Select(s => s.SortOrder).ToListAsync(cancellationToken);
         var site = new Site { SortOrder = orders.Count == 0 ? 1 : orders.Max() + 1 };
-        request.ApplyTo(site);
+        request.ApplyTo(site, SiteSteps.None, views.Today);
         // An engineer's account adds sites to that engineer.
         if (await scope.EngineerAsync() is { } own) site.EngineerId = own;
         // Our money arrives once for the whole contract: a new site on it takes the day already recorded.
@@ -145,13 +178,13 @@ public record UpdateSiteCommand : SiteFields, IRequest
 
 public class UpdateSiteCommandValidator(IApplicationDbContext db, TimeProvider clock) : SiteFieldsValidator<UpdateSiteCommand>(db, clock);
 
-public class UpdateSiteCommandHandler(IApplicationDbContext db, SiteScope scope) : IRequestHandler<UpdateSiteCommand>
+public class UpdateSiteCommandHandler(IApplicationDbContext db, SiteViews views, SiteScope scope) : IRequestHandler<UpdateSiteCommand>
 {
     public async Task Handle(UpdateSiteCommand request, CancellationToken cancellationToken)
     {
         var site = await SiteLoader.ForUpdate(db, scope, request.Id, request.Version, cancellationToken);
         var fundsBefore = site.FundsReceivedOn;
-        request.ApplyTo(site);
+        request.ApplyTo(site, SiteSteps.Of(site), views.Today);
         if (await scope.EngineerAsync() is { } own) site.EngineerId = own;
         // Our money arrives once for the whole contract: the day is the same on every site of it.
         if (site.FundsReceivedOn != fundsBefore && !string.IsNullOrEmpty(site.ContractNumber))

@@ -15,6 +15,12 @@ public enum TaskKind
     RequestCheque,
     /// <summary>The next cheque waits for the hand-over: was the site handed over?</summary>
     ConfirmHandover,
+    /// <summary>The site was not inspected yet, and its 60% cheque waits for the steps after that.</summary>
+    RecordInspection,
+    /// <summary>The 60% cheque waits for the site preparation to be finished.</summary>
+    FinishPreparation,
+    /// <summary>The next cheque waits for the hand-over, which waits for the device to be installed.</summary>
+    RecordInstallation,
     /// <summary>The 100% cheques of a contract wait for our money from Japan. One task per contract.</summary>
     RecordFunds,
     /// <summary>The air conditioning 90% cheque waits for the units to be supplied and installed.</summary>
@@ -29,9 +35,9 @@ public enum TaskKind
     NoProgress,
     /// <summary>A requested cheque, still within the allowed days.</summary>
     ChequeWaiting,
-    /// <summary>The 90% stage falls due within the coming days.</summary>
+    /// <summary>The contractor's 90%, or the air conditioning's last 10%, falls due within the coming days.</summary>
     Stage90Soon,
-    /// <summary>The final invoice is not known yet. Nothing waits for it, but amounts show once it is in.</summary>
+    /// <summary>The final invoice is not known yet: due now that the device is installed, else only good to have.</summary>
     MissingInvoice,
 }
 
@@ -109,10 +115,13 @@ public static class TodayTasks
                 var current = tranches.FirstOrDefault(t => t.Status != PaymentStatus.Paid);
                 if (current is not { Status: PaymentStatus.NotRequested }) return;
                 var stage = (int)current.Stage;
-                // How long the stage has waited on the user: since its waiting period ended, else since
-                // the stage before it was paid, else (the first stage) since the site was added.
-                var since = current.DueOn is { } d && d <= today ? d
-                    : tranches.Where(t => t.Stage < current.Stage).Max(t => t.PaidOn)
+                // How long the stage has waited on the user: since its waiting period ended or the stage
+                // before it was paid, whichever came last, else (the first stage) since the site was
+                // prepared, or added.
+                var paidBefore = tranches.Where(t => t.Stage < current.Stage).Max(t => t.PaidOn);
+                var since = current.DueOn is { } d && d <= today && (paidBefore is null || d > paidBefore) ? d
+                    : paidBefore
+                      ?? (track == PaymentTrack.Contractor ? site.PreparedOn : null)
                       ?? DateOnly.FromDateTime(site.Created.LocalDateTime);
                 var waited = Math.Max(0, today.DayNumber - since.DayNumber);
                 switch (current.Blocker)
@@ -122,6 +131,14 @@ public static class TodayTasks
                         {
                             Stage = stage, Track = track, Amount = current.AmountKnown ? current.Amount : null, Payee = payee, Days = waited,
                         });
+                        break;
+                    case StageBlocker.NotPrepared:
+                        siteTasks.Add(For(site.InspectionPassed ? TaskKind.FinishPreparation : TaskKind.RecordInspection, TaskUrgency.Now) with { Days = waited });
+                        break;
+                    // The hand-over waits for the installation: ask for that first.
+                    case StageBlocker.NotDelivered when !handover && site.InstalledOn is null:
+                        handover = true;
+                        siteTasks.Add(For(TaskKind.RecordInstallation, TaskUrgency.Now) with { Days = waited, Note = site.HandoverHold });
                         break;
                     case StageBlocker.NotDelivered when !handover:
                         handover = true;
@@ -136,7 +153,8 @@ public static class TodayTasks
                     case StageBlocker.FundsNotReceived:
                         funds.Add((view, waited));
                         break;
-                    case StageBlocker.NotInstalled:
+                    // Part of the preparation: asked with it while that is open.
+                    case StageBlocker.NotInstalled when !siteTasks.Any(t => t.Kind is TaskKind.RecordInspection or TaskKind.FinishPreparation):
                         siteTasks.Add(For(TaskKind.RecordAcInstall, TaskUrgency.Now) with { Stage = stage, Track = track, Payee = payee, Days = waited });
                         break;
                 }
@@ -153,7 +171,7 @@ public static class TodayTasks
             if (m.Alerts.Contains(SiteAlert.NoProgress) && !siteTasks.Any(t => t.Urgency == TaskUrgency.Now) && !funds.Any(f => f.View == view))
                 siteTasks.Add(For(TaskKind.NoProgress, TaskUrgency.Now) with { Days = m.DaysSinceLastPayment });
             if (m.Alerts.Contains(SiteAlert.MissingInvoice) && m.Phase != SitePhase.Completed)
-                siteTasks.Add(For(TaskKind.MissingInvoice, TaskUrgency.Soon));
+                siteTasks.Add(For(TaskKind.MissingInvoice, site.InstalledOn is null ? TaskUrgency.Soon : TaskUrgency.Now));
 
             tasks.AddRange(siteTasks);
         }

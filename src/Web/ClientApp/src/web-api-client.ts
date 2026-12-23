@@ -1485,6 +1485,12 @@ export class UsersClient {
     }
 }
 
+export enum AcCheck {
+    NotChecked = "NotChecked",
+    Accepted = "Accepted",
+    Rejected = "Rejected",
+}
+
 export class AddEpoxyReceiptCommand implements IAddEpoxyReceiptCommand {
     date!: string;
     quantity!: number;
@@ -1603,6 +1609,12 @@ export interface IAlertCount {
     sites: number;
 
     [key: string]: any;
+}
+
+export enum CableCheck {
+    NotChecked = "NotChecked",
+    Accepted = "Accepted",
+    Missing = "Missing",
 }
 
 export class ChangePasswordRequest implements IChangePasswordRequest {
@@ -2004,10 +2016,19 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     acUnits?: number;
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
+    inspectedOn?: string | undefined;
+    powerCable?: CableCheck;
+    earthCable?: CableCheck;
+    acCondition?: AcCheck;
+    inspectionNotes?: string | undefined;
+    epoxyDoneOn?: string | undefined;
+    leadGlassDoneOn?: string | undefined;
+    deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
     isDelivered?: boolean;
+    deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
     fundsReceivedOn?: string | undefined;
     epoxySupply?: EpoxySupply;
@@ -2049,10 +2070,19 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.acUnits = _data["acUnits"];
             this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
+            this.inspectedOn = _data["inspectedOn"];
+            this.powerCable = _data["powerCable"];
+            this.earthCable = _data["earthCable"];
+            this.acCondition = _data["acCondition"];
+            this.inspectionNotes = _data["inspectionNotes"];
+            this.epoxyDoneOn = _data["epoxyDoneOn"];
+            this.leadGlassDoneOn = _data["leadGlassDoneOn"];
+            this.deviceEnteredOn = _data["deviceEnteredOn"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
             this.isDelivered = _data["isDelivered"];
+            this.deliveredOn = _data["deliveredOn"];
             this.handoverHold = _data["handoverHold"];
             this.fundsReceivedOn = _data["fundsReceivedOn"];
             this.epoxySupply = _data["epoxySupply"];
@@ -2092,10 +2122,19 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["acUnits"] = this.acUnits;
         data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
+        data["inspectedOn"] = this.inspectedOn;
+        data["powerCable"] = this.powerCable;
+        data["earthCable"] = this.earthCable;
+        data["acCondition"] = this.acCondition;
+        data["inspectionNotes"] = this.inspectionNotes;
+        data["epoxyDoneOn"] = this.epoxyDoneOn;
+        data["leadGlassDoneOn"] = this.leadGlassDoneOn;
+        data["deviceEnteredOn"] = this.deviceEnteredOn;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
         data["isDelivered"] = this.isDelivered;
+        data["deliveredOn"] = this.deliveredOn;
         data["handoverHold"] = this.handoverHold;
         data["fundsReceivedOn"] = this.fundsReceivedOn;
         data["epoxySupply"] = this.epoxySupply;
@@ -2124,10 +2163,19 @@ export interface ICreateSiteCommand {
     acUnits?: number;
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
+    inspectedOn?: string | undefined;
+    powerCable?: CableCheck;
+    earthCable?: CableCheck;
+    acCondition?: AcCheck;
+    inspectionNotes?: string | undefined;
+    epoxyDoneOn?: string | undefined;
+    leadGlassDoneOn?: string | undefined;
+    deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
     isDelivered?: boolean;
+    deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
     fundsReceivedOn?: string | undefined;
     epoxySupply?: EpoxySupply;
@@ -3384,10 +3432,25 @@ export class SiteDto implements ISiteDto {
     finalInvoice!: number | undefined;
     leadGlass!: number;
     acUnits!: number;
+    inspectedOn!: string | undefined;
+    powerCable!: CableCheck;
+    earthCable!: CableCheck;
+    acCondition!: AcCheck;
+    inspectionNotes!: string | undefined;
+    epoxyDoneOn!: string | undefined;
+    leadGlassDoneOn!: string | undefined;
+    deviceEnteredOn!: string | undefined;
     keysReceivedOn!: string | undefined;
+    needsAc!: boolean;
+    inspectionDone!: boolean;
+    preparationDone!: boolean;
+    preparedOn!: string | undefined;
+    inspectionPassed!: boolean;
+    preparationPassed!: boolean;
     earthingCertificateOn!: string | undefined;
     leakageCertificateOn!: string | undefined;
     isDelivered!: boolean;
+    deliveredOn!: string | undefined;
     handoverHold!: string | undefined;
     fundsReceivedOn!: string | undefined;
     epoxySupply!: EpoxySupply;
@@ -3455,10 +3518,25 @@ export class SiteDto implements ISiteDto {
             this.finalInvoice = _data["finalInvoice"];
             this.leadGlass = _data["leadGlass"];
             this.acUnits = _data["acUnits"];
+            this.inspectedOn = _data["inspectedOn"];
+            this.powerCable = _data["powerCable"];
+            this.earthCable = _data["earthCable"];
+            this.acCondition = _data["acCondition"];
+            this.inspectionNotes = _data["inspectionNotes"];
+            this.epoxyDoneOn = _data["epoxyDoneOn"];
+            this.leadGlassDoneOn = _data["leadGlassDoneOn"];
+            this.deviceEnteredOn = _data["deviceEnteredOn"];
             this.keysReceivedOn = _data["keysReceivedOn"];
+            this.needsAc = _data["needsAc"];
+            this.inspectionDone = _data["inspectionDone"];
+            this.preparationDone = _data["preparationDone"];
+            this.preparedOn = _data["preparedOn"];
+            this.inspectionPassed = _data["inspectionPassed"];
+            this.preparationPassed = _data["preparationPassed"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
             this.isDelivered = _data["isDelivered"];
+            this.deliveredOn = _data["deliveredOn"];
             this.handoverHold = _data["handoverHold"];
             this.fundsReceivedOn = _data["fundsReceivedOn"];
             this.epoxySupply = _data["epoxySupply"];
@@ -3527,10 +3605,25 @@ export class SiteDto implements ISiteDto {
         data["finalInvoice"] = this.finalInvoice;
         data["leadGlass"] = this.leadGlass;
         data["acUnits"] = this.acUnits;
+        data["inspectedOn"] = this.inspectedOn;
+        data["powerCable"] = this.powerCable;
+        data["earthCable"] = this.earthCable;
+        data["acCondition"] = this.acCondition;
+        data["inspectionNotes"] = this.inspectionNotes;
+        data["epoxyDoneOn"] = this.epoxyDoneOn;
+        data["leadGlassDoneOn"] = this.leadGlassDoneOn;
+        data["deviceEnteredOn"] = this.deviceEnteredOn;
         data["keysReceivedOn"] = this.keysReceivedOn;
+        data["needsAc"] = this.needsAc;
+        data["inspectionDone"] = this.inspectionDone;
+        data["preparationDone"] = this.preparationDone;
+        data["preparedOn"] = this.preparedOn;
+        data["inspectionPassed"] = this.inspectionPassed;
+        data["preparationPassed"] = this.preparationPassed;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
         data["isDelivered"] = this.isDelivered;
+        data["deliveredOn"] = this.deliveredOn;
         data["handoverHold"] = this.handoverHold;
         data["fundsReceivedOn"] = this.fundsReceivedOn;
         data["epoxySupply"] = this.epoxySupply;
@@ -3584,10 +3677,25 @@ export interface ISiteDto {
     finalInvoice: number | undefined;
     leadGlass: number;
     acUnits: number;
+    inspectedOn: string | undefined;
+    powerCable: CableCheck;
+    earthCable: CableCheck;
+    acCondition: AcCheck;
+    inspectionNotes: string | undefined;
+    epoxyDoneOn: string | undefined;
+    leadGlassDoneOn: string | undefined;
+    deviceEnteredOn: string | undefined;
     keysReceivedOn: string | undefined;
+    needsAc: boolean;
+    inspectionDone: boolean;
+    preparationDone: boolean;
+    preparedOn: string | undefined;
+    inspectionPassed: boolean;
+    preparationPassed: boolean;
     earthingCertificateOn: string | undefined;
     leakageCertificateOn: string | undefined;
     isDelivered: boolean;
+    deliveredOn: string | undefined;
     handoverHold: string | undefined;
     fundsReceivedOn: string | undefined;
     epoxySupply: EpoxySupply;
@@ -3699,6 +3807,7 @@ export enum StageBlocker {
     WaitingPeriod = "WaitingPeriod",
     FundsNotReceived = "FundsNotReceived",
     NotInstalled = "NotInstalled",
+    NotPrepared = "NotPrepared",
 }
 
 export class StagePaymentDto implements IStagePaymentDto {
@@ -3857,6 +3966,9 @@ export enum TaskKind {
     ChequeOverdue = "ChequeOverdue",
     RequestCheque = "RequestCheque",
     ConfirmHandover = "ConfirmHandover",
+    RecordInspection = "RecordInspection",
+    FinishPreparation = "FinishPreparation",
+    RecordInstallation = "RecordInstallation",
     RecordFunds = "RecordFunds",
     RecordAcInstall = "RecordAcInstall",
     EpoxyQuantity = "EpoxyQuantity",
@@ -4354,10 +4466,19 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     acUnits?: number;
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
+    inspectedOn?: string | undefined;
+    powerCable?: CableCheck;
+    earthCable?: CableCheck;
+    acCondition?: AcCheck;
+    inspectionNotes?: string | undefined;
+    epoxyDoneOn?: string | undefined;
+    leadGlassDoneOn?: string | undefined;
+    deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
     isDelivered?: boolean;
+    deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
     fundsReceivedOn?: string | undefined;
     epoxySupply?: EpoxySupply;
@@ -4401,10 +4522,19 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.acUnits = _data["acUnits"];
             this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
+            this.inspectedOn = _data["inspectedOn"];
+            this.powerCable = _data["powerCable"];
+            this.earthCable = _data["earthCable"];
+            this.acCondition = _data["acCondition"];
+            this.inspectionNotes = _data["inspectionNotes"];
+            this.epoxyDoneOn = _data["epoxyDoneOn"];
+            this.leadGlassDoneOn = _data["leadGlassDoneOn"];
+            this.deviceEnteredOn = _data["deviceEnteredOn"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
             this.isDelivered = _data["isDelivered"];
+            this.deliveredOn = _data["deliveredOn"];
             this.handoverHold = _data["handoverHold"];
             this.fundsReceivedOn = _data["fundsReceivedOn"];
             this.epoxySupply = _data["epoxySupply"];
@@ -4446,10 +4576,19 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["acUnits"] = this.acUnits;
         data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
+        data["inspectedOn"] = this.inspectedOn;
+        data["powerCable"] = this.powerCable;
+        data["earthCable"] = this.earthCable;
+        data["acCondition"] = this.acCondition;
+        data["inspectionNotes"] = this.inspectionNotes;
+        data["epoxyDoneOn"] = this.epoxyDoneOn;
+        data["leadGlassDoneOn"] = this.leadGlassDoneOn;
+        data["deviceEnteredOn"] = this.deviceEnteredOn;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
         data["isDelivered"] = this.isDelivered;
+        data["deliveredOn"] = this.deliveredOn;
         data["handoverHold"] = this.handoverHold;
         data["fundsReceivedOn"] = this.fundsReceivedOn;
         data["epoxySupply"] = this.epoxySupply;
@@ -4480,10 +4619,19 @@ export interface IUpdateSiteCommand {
     acUnits?: number;
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
+    inspectedOn?: string | undefined;
+    powerCable?: CableCheck;
+    earthCable?: CableCheck;
+    acCondition?: AcCheck;
+    inspectionNotes?: string | undefined;
+    epoxyDoneOn?: string | undefined;
+    leadGlassDoneOn?: string | undefined;
+    deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
     isDelivered?: boolean;
+    deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
     fundsReceivedOn?: string | undefined;
     epoxySupply?: EpoxySupply;

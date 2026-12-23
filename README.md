@@ -21,16 +21,29 @@ A stage's cheque can be requested only once the stage is due:
 
 | Stage | Falls due |
 |-------|-----------|
-| 60%   | as soon as the site is added |
+| 60%   | when the site preparation is finished |
 | 80%   | when the site is marked handed over |
-| 90%   | two months after the 80% cheque is paid |
+| 90%   | two months after the hand-over |
 | 100%  | when the day the contract dues were received is recorded |
+
+The air conditioning supplier has two cheques of its own: 90% once the units are supplied and installed, and the remaining 10% two months after the hand-over. A site handed over before the app kept the day counts its 90% from the 80% cheque, as before.
 
 A site whose next stage is due and not yet requested carries the **Cheque due** alert. The withholding tax rate is in Settings. The in-app guide (the **?** in the header) explains this to users.
 
 ## Today: the app's home
 
-The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, contractor and contract number; every other fact is asked for when its step comes, from the site's journey (Contract → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
+The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, inspections, preparations and installations to record, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, contractor and contract number; every other fact is asked for when its step comes, from the site's journey (Contract → Inspection → Site preparation → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
+
+### The order of the steps
+
+Each step can be recorded only once the one before it is finished (`Site.EnsureStepOrder`):
+
+- **Inspection** (المعاينة): needs the contract number. It records the day, the power and earthing cables (there and acceptable, or not there: the electricity and earthing letter is offered), and the air conditioning (acceptable, or not, with the reason).
+- **Site preparation** (تجهيز الموقع): epoxy, lead glass, air conditioning, device entry and keys, each with its day. The air conditioning is left out when the inspection accepted what is there and the site has no supplier.
+- **Installation**: model, serial number, installation date and warranty. Once the date is in, Today asks for the final invoice.
+- **Hand-over**: its day starts the two-month wait.
+
+Sites that already had a cheque, or were installed or handed over, when these steps were added (or when they are imported from the workbook) are exempt from the inspection and the preparation (`Site.PreparationWaived`).
 
 ## Learning the app, and installing it
 

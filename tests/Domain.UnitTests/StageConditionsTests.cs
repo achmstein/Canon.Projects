@@ -5,15 +5,15 @@ using Canon.Projects.Domain.Sites;
 namespace Canon.Projects.Domain.UnitTests;
 
 /// <summary>
-/// Each stage falls due on its own condition: 60% once the site exists, 80% on hand-over,
-/// 90% two months after 80% is paid, 100% once our money arrives from Japan.
+/// Each stage falls due on its own condition: 60% once the site is prepared, 80% on hand-over,
+/// 90% two months after the hand-over, 100% once our money arrives from Japan.
 /// </summary>
 public class StageConditionsTests
 {
     private static readonly DateOnly Day = new(2026, 3, 10);
     private static readonly SystemSettings Settings = new();
 
-    private static Site NewSite() => new() { Name = "Site", FinalInvoice = 100_000m };
+    private static Site NewSite() => new() { Name = "Site", FinalInvoice = 100_000m, PreparationWaived = true };
 
     private static Site PaidUpTo(Stage last, DateOnly on)
     {
@@ -59,10 +59,21 @@ public class StageConditionsTests
     }
 
     [Test]
-    public void Stage60_IsDueAsSoonAsTheSiteExists()
+    public void Stage60_WaitsForThePreparation()
     {
-        var site = NewSite();
+        var site = new Site
+        {
+            Name = "Site", FinalInvoice = 100_000m,
+            EpoxyDoneOn = Day, LeadGlassDoneOn = Day, AcInstalledOn = Day, DeviceEnteredOn = Day,
+        };
 
+        site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NotPrepared);
+        Metrics(site, Day).Alerts.ShouldNotContain(SiteAlert.ChequeDue);
+        Should.Throw<DomainException>(() => site.RequestCheque(Stage.S60, Day)).Code.ShouldBe("NotPrepared");
+
+        site.KeysReceivedOn = Day.AddDays(3);
+
+        site.PreparedOn.ShouldBe(Day.AddDays(3));
         site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.None);
         Metrics(site, Day).Alerts.ShouldContain(SiteAlert.ChequeDue);
         Should.NotThrow(() => site.RequestCheque(Stage.S60, Day));
@@ -86,9 +97,10 @@ public class StageConditionsTests
     }
 
     [Test]
-    public void Stage90_WaitsTwoMonthsAfter80IsPaid()
+    public void Stage90_WaitsTwoMonthsAfterTheHandOver_WheneverThe80WasPaid()
     {
-        var site = PaidUpTo(Stage.S80, Day);
+        var site = PaidUpTo(Stage.S80, Day.AddDays(20));
+        site.DeliveredOn = Day;
         var due = new DateOnly(2026, 5, 10);
 
         site.DueOn(Stage.S90).ShouldBe(due);
@@ -99,6 +111,25 @@ public class StageConditionsTests
 
         Metrics(site, due).Alerts.ShouldContain(SiteAlert.ChequeDue);
         Should.NotThrow(() => site.RequestCheque(Stage.S90, due));
+    }
+
+    [Test]
+    public void Stage90_WithNoHandOverDay_CountsFromThe80()
+    {
+        var site = PaidUpTo(Stage.S80, Day);
+
+        site.DueOn(Stage.S90).ShouldBe(new DateOnly(2026, 5, 10));
+    }
+
+    [Test]
+    public void FinalInvoice_IsMissingOnceTheDeviceIsInstalled()
+    {
+        var site = new Site { Name = "Site", PreparationWaived = true };
+        Metrics(site, Day).Alerts.ShouldNotContain(SiteAlert.MissingInvoice);
+
+        site.InstalledOn = Day;
+
+        Metrics(site, Day).Alerts.ShouldContain(SiteAlert.MissingInvoice);
     }
 
     [Test]

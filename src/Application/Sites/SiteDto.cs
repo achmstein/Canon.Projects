@@ -16,7 +16,7 @@ public sealed record StagePaymentDto(
     int? DaysWaiting,
     /// <summary>Why the cheque cannot be requested today. None when it can, or once it is requested or paid.</summary>
     StageBlocker Blocker,
-    /// <summary>The day a waiting stage falls due (90%: two months after 80% is paid).</summary>
+    /// <summary>The day a waiting stage falls due (contractor 90% and A/C 100%: two months after the hand-over).</summary>
     DateOnly? DueOn);
 
 public sealed record SiteDto
@@ -46,10 +46,29 @@ public sealed record SiteDto
     public required decimal? FinalInvoice { get; init; }
     public required decimal LeadGlass { get; init; }
     public required decimal AcUnits { get; init; }
+    public required DateOnly? InspectedOn { get; init; }
+    public required CableCheck PowerCable { get; init; }
+    public required CableCheck EarthCable { get; init; }
+    public required AcCheck AcCondition { get; init; }
+    public required string? InspectionNotes { get; init; }
+    public required DateOnly? EpoxyDoneOn { get; init; }
+    public required DateOnly? LeadGlassDoneOn { get; init; }
+    public required DateOnly? DeviceEnteredOn { get; init; }
     public required DateOnly? KeysReceivedOn { get; init; }
+    /// <summary>The air conditioning is part of this site's preparation.</summary>
+    public required bool NeedsAc { get; init; }
+    public required bool InspectionDone { get; init; }
+    public required bool PreparationDone { get; init; }
+    /// <summary>The day the last part of the preparation was finished, once all of it is.</summary>
+    public required DateOnly? PreparedOn { get; init; }
+    /// <summary>The step is behind the site: finished, or the site moved on before the app asked for it.</summary>
+    public required bool InspectionPassed { get; init; }
+    public required bool PreparationPassed { get; init; }
     public required DateOnly? EarthingCertificateOn { get; init; }
     public required DateOnly? LeakageCertificateOn { get; init; }
     public required bool IsDelivered { get; init; }
+    /// <summary>The day it was handed over. Unknown on sites handed over before the app asked for it.</summary>
+    public required DateOnly? DeliveredOn { get; init; }
     /// <summary>Why the site is not handed over yet, when the user said.</summary>
     public required string? HandoverHold { get; init; }
     /// <summary>The day our money for this site arrived from Japan.</summary>
@@ -106,10 +125,25 @@ public sealed record SiteDto
             FinalInvoice = s.FinalInvoice,
             LeadGlass = s.LeadGlass,
             AcUnits = s.AcUnits,
+            InspectedOn = s.InspectedOn,
+            PowerCable = s.PowerCable,
+            EarthCable = s.EarthCable,
+            AcCondition = s.AcCondition,
+            InspectionNotes = s.InspectionNotes,
+            EpoxyDoneOn = s.EpoxyDoneOn,
+            LeadGlassDoneOn = s.LeadGlassDoneOn,
+            DeviceEnteredOn = s.DeviceEnteredOn,
             KeysReceivedOn = s.KeysReceivedOn,
+            NeedsAc = s.NeedsAc,
+            InspectionDone = s.InspectionDone,
+            PreparationDone = s.PreparationDone,
+            PreparedOn = s.PreparedOn,
+            InspectionPassed = s.InspectionPassed,
+            PreparationPassed = s.PreparationPassed,
             EarthingCertificateOn = s.EarthingCertificateOn,
             LeakageCertificateOn = s.LeakageCertificateOn,
             IsDelivered = s.IsDelivered,
+            DeliveredOn = s.DeliveredOn,
             HandoverHold = s.HandoverHold,
             FundsReceivedOn = s.FundsReceivedOn,
             EpoxySupply = s.EpoxySupply,
