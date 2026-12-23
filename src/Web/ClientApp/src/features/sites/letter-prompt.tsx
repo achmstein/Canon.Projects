@@ -19,7 +19,7 @@ export function LetterPrompt({ site, canEdit }: { site: SiteDto; canEdit: boolea
         {t('inspection.letterNeeded')}
       </p>
       {missing.length === 0 ? (
-        <Button asChild size='sm' className='mt-2 rounded-full'>
+        <Button asChild size='sm' variant='outline' className='mt-2 rounded-full'>
           <a href={siteDocumentUrl(site.id, 'electrical')} target='_blank' rel='noreferrer'>
             <Printer />
             {t('inspection.printLetter')}
@@ -27,7 +27,7 @@ export function LetterPrompt({ site, canEdit }: { site: SiteDto; canEdit: boolea
         </Button>
       ) : (
         canEdit && (
-          <Button size='sm' className='mt-2 rounded-full' onClick={() => start({ kind: 'facts', siteId: site.id, facts: missing })}>
+          <Button size='sm' variant='outline' className='mt-2 rounded-full' onClick={() => start({ kind: 'facts', siteId: site.id, facts: missing })}>
             {t('inspection.fillLetter')}
           </Button>
         )

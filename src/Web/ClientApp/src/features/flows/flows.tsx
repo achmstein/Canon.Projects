@@ -17,6 +17,7 @@ import { date, money, today } from '@/lib/format'
 import { useContractors, useEngineers, useRefresh, useSite, useSites } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { useSiteSheet } from '@/hooks/use-sheet-param'
+import { useSaveFacts } from '@/features/sites/use-save-facts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -90,19 +91,6 @@ function WithSite({ id, children }: { id: string; children: (site: SiteDto) => R
       </div>
     )
   return <>{children(current)}</>
-}
-
-/** Save some facts of a site; the updated site goes into the cache and every list refreshes. */
-function useSaveFacts(site: SiteDto) {
-  const queryClient = useQueryClient()
-  const refresh = useRefresh()
-  return useMutation({
-    mutationFn: (patch: Partial<SiteFieldValues>) => sitesApi.updateSite(site.id, updateCommand(site, patch)),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(['site', site.id], updated)
-      refresh()
-    },
-  })
 }
 
 function usePayment(site: SiteDto, track: PaymentTrack) {
@@ -571,6 +559,7 @@ function DuesCatchUpFlow({ contracts }: { contracts: Contract[] }) {
 function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey[]; step?: WorkStep }) {
   const { t } = useTranslation()
   const save = useSaveFacts(site)
+  const close = useFlow((s) => s.close)
   // An unaccepted air conditioning needs its reason, so the notes come with the answer.
   const [facts] = useState<FactKey[]>(() => (asked.includes('acCondition') && !asked.includes('inspectionNotes') ? [...asked, 'inspectionNotes'] : asked))
   const [at, setAt] = useState(0)
@@ -599,6 +588,9 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
         learnedFrom ? t('flow.facts.modelLearned', { count: learnedFrom }) : t('flow.facts.modelCatalogue')
       }`
     : undefined
+
+  // One item put right needs no screen of its own to say so, unless it opened the next step.
+  const opened = (updated: SiteDto) => JSON.stringify(suggestFor(updated)) !== JSON.stringify(suggestFor(site))
 
   if (save.isSuccess) {
     const next = suggestFor(save.data)
@@ -630,7 +622,16 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
         label: last ? t('common.save') : t('flow.next'),
         pending: save.isPending,
         disabled: page.some((f) => incomplete(f, values)),
-        onClick: () => (last ? save.mutate({ ...values, acUnits: values.acUnits ?? 0, leadGlass: values.leadGlass ?? 0 }) : setAt(at + 1)),
+        onClick: () => (last ? save.mutate(
+                { ...values, acUnits: values.acUnits ?? 0, leadGlass: values.leadGlass ?? 0 },
+                {
+                  onSuccess: (updated) => {
+                    if (step || opened(updated)) return
+                    toast.success(t('flow.facts.done'))
+                    close()
+                  },
+                }
+              ) : setAt(at + 1)),
       }}
     >
       {page.map((fact) => (

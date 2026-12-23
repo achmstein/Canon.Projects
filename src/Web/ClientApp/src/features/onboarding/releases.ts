@@ -12,6 +12,20 @@ export const releases: Release[] = [
     id: '2026-12-23',
     items: [
       {
+        title: { ar: 'صفحة موقع أسهل', en: 'An easier site page' },
+        body: {
+          ar: 'بطاقة «الآن» تقول لك المطلوب وزر واحد يبدأه. وبنود التجهيز تُسجَّل بضغطة واحدة بتاريخ اليوم. وبجانب كل خطوة الشيك الذي تفتحه.',
+          en: 'The Now card says what is needed, with one button to start it. Preparation items are ticked off with one tap, dated today. Each step shows the cheque it opens.',
+        },
+      },
+      {
+        title: { ar: 'الإيبوكسي من العميل', en: 'Epoxy from the client' },
+        body: {
+          ar: 'توريد الإيبوكسي إما من الشركة أو من العميل، بدلًا من المقاول.',
+          en: 'The epoxy is supplied by us or by the client, no longer by the contractor.',
+        },
+      },
+      {
         title: { ar: 'خطوات الموقع بالترتيب', en: 'The site, step by step' },
         body: {
           ar: 'المعاينة، ثم الرسم الهندسي واعتماد العميل، ثم تجهيز الموقع بكل بنوده، ثم التركيب، ثم التسليم. كل خطوة تفتح بعد انتهاء ما قبلها.',

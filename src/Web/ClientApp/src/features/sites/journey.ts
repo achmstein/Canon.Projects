@@ -1,4 +1,5 @@
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase } from '@/web-api-client'
+import type { SiteFieldValues } from './site-fields'
 
 /** A fact a site can be missing. The flows ask for these one small group at a time. */
 export type FactKey =
@@ -277,3 +278,18 @@ export function factSections(step: Pick<JourneyStep, 'key' | 'facts'>): { key?: 
   if (step.key !== 'preparation') return [{ facts: step.facts }]
   return preparationSections.map(([key, facts]) => ({ key, facts: facts.filter((f) => step.facts.includes(f)) })).filter((s) => s.facts.length > 0)
 }
+
+/** The steps the site's page lists. Settling is no work of its own: the cheques beside the steps show it. */
+export const shownSteps: StepKey[] = journeySteps.filter((s) => s !== 'settled')
+
+/** The contractor's cheques each step opens. */
+export const chequesOf: Partial<Record<StepKey, number[]>> = { preparation: [60], handover: [80, 90], dues: [100] }
+
+/** What is ticked off on the site's page, with today as its day; everything else is asked in a small form. */
+const tickable: FactKey[] = [
+  ...drawingsFacts, 'worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'epoxyDoneOn', 'keysReceivedOn', 'acInstalledOn', 'earthingCertificateOn', 'deviceEnteredOn', 'siteFinishedOn',
+]
+export const isTickable = (fact: FactKey) => tickable.includes(fact)
+
+/** What ticking a fact records: a drawing is there or not, everything else has its day. */
+export const tickPatch = (fact: FactKey, day: string): Partial<SiteFieldValues> => ({ [fact]: fact === 'preliminaryDrawing' || fact === 'executiveDrawing' ? true : day })

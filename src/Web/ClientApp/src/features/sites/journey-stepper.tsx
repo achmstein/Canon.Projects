@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Check, ChevronDown, Plus } from 'lucide-react'
-import { AcCheck, EpoxySupply, FoundCheck, type SiteDto } from '@/web-api-client'
+import { Banknote, Check, ChevronDown } from 'lucide-react'
+import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, StageBlocker } from '@/web-api-client'
 import { date, money, quantity } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { type Flow, startText, useFlow } from '@/features/flows/flow-store'
+import { factLabel } from '@/features/flows/facts'
+import { useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { type FactKey, isSkipped, type JourneyStep, journeyOf, lockedBy, thirdParty } from './journey'
+import { chequesOf, type FactKey, isSkipped, type JourneyStep, journeyOf, shownSteps, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
 import { StepFacts, StepProgress } from './step-facts'
 
@@ -93,111 +93,133 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
   }
 }
 
-/** The flow a step's own button starts, beyond filling in facts: the inspection, the drawings, the preparation, the installation, the hand-over and the contract dues. */
-function stepFlow(step: JourneyStep, site: SiteDto): Flow | undefined {
-  if (step.state === 'done') return undefined
-  // The work steps open only in their turn, and the hand-over once the device is installed.
-  if ((step.key === 'inspection' || step.key === 'drawings' || step.key === 'preparation' || step.key === 'installation') && step.state === 'current') return { kind: 'step', siteId: site.id, step: step.key }
-  if (step.key === 'handover' && site.installedOn) return { kind: 'handover', siteId: site.id }
-  if (step.key === 'dues') return { kind: 'dues', siteId: site.id }
-  return undefined
+/** The cheques a step opens, each with where it stands; a tap shows it with the site's money. */
+function StepCheques({ step, site }: { step: JourneyStep; site: SiteDto }) {
+  const { t } = useTranslation()
+  const setTab = useFlow((s) => s.setSiteTab)
+  const cheques = site.payments.filter((p) => chequesOf[step.key]?.includes(p.stage))
+  if (cheques.length === 0) return null
+  return (
+    <div className='mt-1.5 flex flex-wrap gap-1.5'>
+      {cheques.map((p) => {
+        const state = p.status === PaymentStatus.Paid ? 'paid' : p.status === PaymentStatus.Requested ? 'requested' : p.blocker === StageBlocker.None ? 'due' : 'later'
+        return (
+          <button
+            key={p.stage}
+            type='button'
+            onClick={() => setTab('money')}
+            className={cn(
+              'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors hover:bg-muted',
+              state === 'paid' && 'border-success/40 bg-success/10 text-success',
+              (state === 'due' || state === 'requested') && 'border-warning/50 bg-warning/15 text-warning-foreground',
+              state === 'later' && 'border-dashed text-muted-foreground'
+            )}
+          >
+            {state === 'paid' ? <Check aria-hidden className='size-3.5' /> : <Banknote aria-hidden className='size-3.5' />}
+            {t(`journey.cheque.${state}`, { stage: p.stage })}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** What a step asked in one go still needs, by name: the button above the list asks for it. */
+function StillNeeded({ facts }: { facts: FactKey[] }) {
+  const { t } = useTranslation()
+  return (
+    <div className='rounded-2xl border border-dashed px-4 py-3'>
+      <p className='text-xs text-muted-foreground'>{t('journey.needs')}</p>
+      <ul className='mt-2 flex flex-wrap gap-1.5'>
+        {facts.map((f) => (
+          <li key={f} className='rounded-full bg-muted px-2.5 py-1 text-xs'>
+            {t(factLabel[f])}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 /**
- * The site's road: Inspection → Drawings → Preparation → Installation → Hand-over → Contract dues → Settled. Each step shows
- * where it stands and what it still lacks, and fills that in with a short flow, so nothing has
- * to be known on the first day.
+ * The site's road: Inspection → Drawings → Preparation → Installation → Hand-over → Contract dues,
+ * and the cheques each one opens. The current step is open; one that is done is a line that opens
+ * to be looked at or put right; one to come is only its name.
  */
 export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
   const { t } = useTranslation()
-  const { start } = useFlow()
-  const steps = journeyOf(site)
+  const steps = journeyOf(site).filter((s) => shownSteps.includes(s.key))
   const current = steps.find((s) => s.state === 'current')?.key
-  const [open, setOpen] = useState<string | undefined>(current)
-  // Once a step is finished, the list moves on to the next one with it.
-  const [shown, setShown] = useState(current)
-  if (shown !== current) {
-    setShown(current)
-    setOpen(current)
-  }
+  // A finished step the user opened, besides the current one.
+  const [open, setOpen] = useState<string>()
 
   return (
-    <ol className='rounded-2xl border bg-card p-2'>
+    <ol>
       {steps.map((step, i) => {
         const last = i === steps.length - 1
-        const expanded = open === step.key
-        const flow = stepFlow(step, site)
-        const canExpand = step.facts.length > 0
-        const recorded = step.facts.filter((f) => factValue(site, f, t) && !step.missing.includes(f)).length
-        const fillable = step.missing.filter((f) => !lockedBy(site, f))
-        return (
-          <li key={step.key} className='relative'>
-            {!last && (
-              <span
-                aria-hidden
-                className={cn('absolute start-[1.4rem] top-10 bottom-0 w-0.5 rounded-full', step.state === 'done' ? 'bg-success/50' : 'bg-border')}
-              />
-            )}
-            <div className='flex gap-3 rounded-xl p-2'>
-              <span
-                aria-hidden
-                className={cn(
-                  'relative z-10 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                  step.state === 'done' && 'bg-success text-white',
-                  step.state === 'current' && 'bg-background ring-2 ring-primary',
-                  step.state === 'later' && 'border-2 border-dashed border-border bg-background text-muted-foreground'
-                )}
-              >
-                {step.state === 'done' ? <Check className='size-4' /> : i + 1}
+        const done = step.state === 'done'
+        const canExpand = done && step.facts.length > 0
+        const expanded = step.key === current || (canExpand && open === step.key)
+        // The inspection and the installation are asked in one go; the rest is ticked off here.
+        const asked = step.key === current && (step.key === 'inspection' || step.key === 'installation')
+        const has = step.facts.filter((f) => factValue(site, f, t))
+        const recorded = has.filter((f) => !step.missing.includes(f)).length
+        const facts = asked ? has : step.key === current && step.key === 'handover' ? [] : step.facts
+        const heading = (
+          <>
+            <span className='min-w-0'>
+              <span className={cn('block font-semibold', step.key === current ? 'text-base' : 'text-sm', step.state === 'later' && 'font-medium text-muted-foreground')}>
+                {t(`journey.${step.key}.title`)}
               </span>
-              <div className='min-w-0 flex-1 pb-1'>
-                <button
-                  type='button'
-                  disabled={!canExpand}
-                  onClick={() => setOpen(expanded ? undefined : step.key)}
-                  aria-expanded={canExpand ? expanded : undefined}
-                  className='flex w-full items-start justify-between gap-2 text-start disabled:cursor-default'
-                >
-                  <span className='min-w-0'>
-                    <span className={cn('block text-sm font-semibold', step.state === 'later' && 'text-muted-foreground')}>{t(`journey.${step.key}.title`)}</span>
-                    <span className='block text-xs text-muted-foreground'>{stepStatus(step, site, t)}</span>
+              {step.state !== 'later' && <span className='block text-xs text-muted-foreground'>{stepStatus(step, site, t)}</span>}
+            </span>
+            {canExpand && (
+              <span className='flex shrink-0 items-center gap-1.5'>
+                {step.missing.length > 0 && (
+                  <span className='rounded-full bg-warning/20 px-2 py-0.5 text-xs font-medium text-warning-foreground tabular-nums'>
+                    {t('journey.missingCount', { count: step.missing.length })}
                   </span>
-                  <span className='flex shrink-0 items-center gap-1.5'>
-                    {step.state !== 'later' && step.missing.length > 0 && (
-                      <span className='rounded-full bg-warning/20 px-2 py-0.5 text-xs font-medium text-warning-foreground tabular-nums'>
-                        {t('journey.missingCount', { count: step.missing.length })}
-                      </span>
-                    )}
-                    {canExpand && <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', expanded && 'rotate-180')} />}
-                  </span>
+                )}
+                <ChevronDown aria-hidden className={cn('size-4 text-muted-foreground transition-transform', expanded && 'rotate-180')} />
+              </span>
+            )}
+          </>
+        )
+        return (
+          <li key={step.key} className='relative flex gap-3 pb-5 last:pb-0' aria-current={step.key === current ? 'step' : undefined}>
+            {!last && <span aria-hidden className={cn('absolute start-[0.8125rem] top-8 bottom-0 w-0.5 rounded-full', done ? 'bg-success/50' : 'bg-border')} />}
+            <span
+              aria-hidden
+              className={cn(
+                'relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                done && 'bg-success text-white',
+                step.state === 'current' && 'bg-foreground text-background',
+                step.state === 'later' && 'border-2 border-dashed border-border bg-background text-muted-foreground'
+              )}
+            >
+              {done ? <Check className='size-4' /> : i + 1}
+            </span>
+            <div className='min-w-0 flex-1 pt-0.5'>
+              {canExpand ? (
+                <button type='button' onClick={() => setOpen(expanded ? undefined : step.key)} aria-expanded={expanded} className='flex w-full items-start justify-between gap-2 text-start'>
+                  {heading}
                 </button>
-
-                {step.state === 'current' && step.missing.length > 0 && <StepProgress done={recorded} total={recorded + step.missing.length} />}
-
-                {canEdit && flow && (
-                  <Button size='sm' variant={step.state === 'current' ? 'default' : 'outline'} className='mt-2 rounded-full' onClick={() => start(flow)}>
-                    {t(...startText(flow))}
-                  </Button>
-                )}
-
-                {step.key === 'inspection' && (
-                  <div className='mt-2 empty:hidden'>
-                    <LetterPrompt site={site} canEdit={canEdit} />
-                  </div>
-                )}
-
-                {expanded && (
-                  <div className='mt-3 space-y-3 animate-in fade-in-0 slide-in-from-top-1'>
-                    <StepFacts site={site} step={step} canEdit={canEdit} valueOf={(f) => factValue(site, f, t)} ltr={ltrFacts} />
-                    {canEdit && !flow && fillable.length > 1 && (
-                      <Button size='sm' variant='outline' className='w-full rounded-xl' onClick={() => start({ kind: 'facts', siteId: site.id, facts: fillable })}>
-                        <Plus />
-                        {t('journey.fillAll', { count: fillable.length })}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
+              ) : (
+                <div>{heading}</div>
+              )}
+              <StepCheques step={step} site={site} />
+              {step.key === current && step.missing.length > 0 && facts.length + step.missing.length > 1 && <StepProgress done={recorded} total={recorded + step.missing.length} />}
+              {step.key === 'inspection' && (
+                <div className='mt-2 empty:hidden'>
+                  <LetterPrompt site={site} canEdit={canEdit} />
+                </div>
+              )}
+              {expanded && (
+                <div className='mt-3 space-y-3'>
+                  {asked && step.missing.length > 0 && <StillNeeded facts={step.missing} />}
+                  {facts.length > 0 && <StepFacts site={site} step={{ ...step, facts }} canEdit={canEdit} valueOf={(f) => factValue(site, f, t)} ltr={ltrFacts} />}
+                </div>
+              )}
             </div>
           </li>
         )

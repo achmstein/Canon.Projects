@@ -76,6 +76,7 @@ public enum EpoxySupply
 {
     None = 0,
     OnUs = 1,
+    /// <summary>The client brings it (shown as "من العميل"). The name is kept because it is what the database stores.</summary>
     OnContractor = 2,
 }
 

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Check, FileWarning, Info, MoreHorizontal, Pencil, Printer, Trash2, Undo2, FileCheck2 } from 'lucide-react'
+import { ArrowRight, Check, FileWarning, Info, Landmark, History as HistoryIcon, MoreHorizontal, Pencil, Printer, Trash2, Undo2, FileCheck2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import {
   PaymentAction,
@@ -15,9 +15,9 @@ import {
   type StagePaymentDto,
 } from '@/web-api-client'
 import { sitesApi } from '@/lib/api'
-import { date, dateTime, money, percent } from '@/lib/format'
+import { date, dateTime, money } from '@/lib/format'
 import { useContractors, useEngineers, useRefresh } from '@/lib/queries'
-import { alertTone, phaseTone } from '@/lib/tone'
+import { alertTone } from '@/lib/tone'
 import { cn } from '@/lib/utils'
 import { useCanEdit, useIsAdmin } from '@/stores/auth-store'
 import { useSiteSheet } from '@/hooks/use-sheet-param'
@@ -29,21 +29,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { MoneyBar, MoneyLegend } from '@/components/money-bar'
-import { NextStep } from '@/components/next-step'
 import { DetailSheet, PropertyList } from '@/components/page'
-import { StageProgress } from '@/components/stage-progress'
 import { StatusBadge } from '@/components/status-badge'
 import { missingFor, siteDocumentUrl, siteDocuments, type SiteDocument } from '@/features/print/site-documents'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
-import { useFlow } from '@/features/flows/flow-store'
+import { type SiteTab, useFlow } from '@/features/flows/flow-store'
 import { type FactKey } from './journey'
 import { JourneyStepper } from './journey-stepper'
 import { SiteForm } from './site-form'
+import { SiteNow } from './site-now'
 
 /** One site over whatever page it was opened from (?site=<id>): its money, its four cheques, its history. */
 export function SiteSheet() {
@@ -54,6 +54,12 @@ export function SiteSheet() {
   const refresh = useRefresh()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [history, setHistory] = useState(false)
+  const { siteTab, setSiteTab } = useFlow()
+  // Every site opens on its steps.
+  useEffect(() => {
+    if (id) setSiteTab('steps')
+  }, [id, setSiteTab])
 
   const query = useQuery({ queryKey: ['site', id], queryFn: () => sitesApi.getSite(id!), enabled: !!id })
   const site = query.data
@@ -75,17 +81,6 @@ export function SiteSheet() {
         onOpenChange={(open) => !open && close()}
         loading={query.isLoading || !site}
         title={site?.name}
-        badges={
-          site && (
-            <>
-              <StatusBadge tone={phaseTone(site.phase)}>{t(`phase.${site.phase}`)}</StatusBadge>
-              {site.isDelivered && <StatusBadge tone='neutral'>{site.deliveredOn ? t('journey.handover.doneOn', { date: date(site.deliveredOn) }) : t('sites.delivered')}</StatusBadge>}
-              {site.fundsReceivedOn && (
-                <StatusBadge tone='neutral'>{t('sites.fundsReceived', { date: date(site.fundsReceivedOn) })}</StatusBadge>
-              )}
-            </>
-          )
-        }
         description={
           site && (
             <>
@@ -100,8 +95,7 @@ export function SiteSheet() {
           )
         }
         actions={
-          site &&
-          canEdit && (
+          site && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant='ghost' size='icon' aria-label={t('common.more')}>
@@ -109,11 +103,17 @@ export function SiteSheet() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
-                <DropdownMenuItem onClick={() => setEditing(true)}>
-                  <Pencil />
-                  {t('journey.editAll')}
+                <DropdownMenuItem onClick={() => setHistory(true)}>
+                  <HistoryIcon />
+                  {t('sites.history')}
                 </DropdownMenuItem>
-                {isAdmin && (
+                {canEdit && (
+                  <DropdownMenuItem onClick={() => setEditing(true)}>
+                    <Pencil />
+                    {t('journey.editAll')}
+                  </DropdownMenuItem>
+                )}
+                {canEdit && isAdmin && (
                   <DropdownMenuItem variant='destructive' onClick={() => setDeleting(true)}>
                     <Trash2 />
                     {t('common.delete')}
@@ -123,39 +123,40 @@ export function SiteSheet() {
             </DropdownMenu>
           )
         }
-        notice={
-          site &&
-          site.alerts.length > 0 && (
-            <div className='flex flex-wrap gap-2'>
-              {site.alerts.map((a) => (
-                <StatusBadge key={a} tone={alertTone(a)}>
-                  {t(`alert.${a}`)}
-                </StatusBadge>
-              ))}
-            </div>
-          )
-        }
-        properties={site && <SiteFacts site={site} canEdit={canEdit} />}
       >
         {site && (
-          <Tabs defaultValue='payments'>
-            <TabsList>
-              <TabsTrigger value='payments'>{t('sites.payments')}</TabsTrigger>
-              <TabsTrigger value='documents'>{t('sites.documents')}</TabsTrigger>
-              <TabsTrigger value='history'>{t('sites.history')}</TabsTrigger>
-            </TabsList>
-            <TabsContent value='payments' className='pt-4'>
-              <Payments site={site} canEdit={canEdit} />
-            </TabsContent>
-            <TabsContent value='documents' className='pt-4'>
-              <Documents site={site} canEdit={canEdit} />
-            </TabsContent>
-            <TabsContent value='history' className='pt-3'>
-              <History id={site.id} />
-            </TabsContent>
-          </Tabs>
+          <div className='space-y-5'>
+            <SiteNow site={site} canEdit={canEdit} />
+            <Tabs value={siteTab} onValueChange={(v) => setSiteTab(v as SiteTab)}>
+              <TabsList className='w-full'>
+                <TabsTrigger value='steps' className='flex-1'>{t('sites.steps')}</TabsTrigger>
+                <TabsTrigger value='money' className='flex-1'>{t('sites.money')}</TabsTrigger>
+                <TabsTrigger value='documents' className='flex-1'>{t('sites.documents')}</TabsTrigger>
+              </TabsList>
+              <TabsContent value='steps' className='space-y-5 pt-4'>
+                <JourneyStepper key={site.id} site={site} canEdit={canEdit} />
+                {site.notes && <PropertyList className='rounded-xl bg-muted/50 p-4' items={[{ label: t('sites.notes'), value: site.notes, wide: true }]} />}
+              </TabsContent>
+              <TabsContent value='money' className='space-y-5 pt-4'>
+                <SiteMoney site={site} />
+                <Payments site={site} canEdit={canEdit} />
+                <ContractDues site={site} canEdit={canEdit} />
+              </TabsContent>
+              <TabsContent value='documents' className='pt-4'>
+                <Documents site={site} canEdit={canEdit} />
+              </TabsContent>
+            </Tabs>
+          </div>
         )}
       </DetailSheet>
+
+      <Dialog open={history && !!id} onOpenChange={setHistory}>
+        <DialogContent className='max-h-[85svh] overflow-y-auto sm:max-w-xl'>
+          <DialogTitle>{t('sites.history')}</DialogTitle>
+          <DialogDescription>{site?.name}</DialogDescription>
+          {id && <History id={id} />}
+        </DialogContent>
+      </Dialog>
 
       {editing && site && <SiteForm key={site.version} open onOpenChange={setEditing} site={site} />}
 
@@ -173,26 +174,17 @@ export function SiteSheet() {
   )
 }
 
-function SiteFacts({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
+/** What the contractor is still owed, what was paid, and anything about it that needs a look. */
+function SiteMoney({ site }: { site: SiteDto }) {
   const { t } = useTranslation()
   return (
-    <div className='space-y-5'>
-      <div className='flex flex-wrap items-end justify-between gap-x-6 gap-y-3'>
-        <div>
-          <div className='text-xs text-muted-foreground'>{t('money.remaining')}</div>
-          <div className='text-3xl font-semibold tracking-tight'>{site.finalInvoice != null ? money(site.remaining) : '—'}</div>
-          <div className='text-xs text-muted-foreground'>
-            {site.finalInvoice != null ? t('money.ofTotal', { total: money(site.total) }) : t('journey.noInvoiceYet')}
-          </div>
-        </div>
-        <div className='flex flex-col items-end gap-1.5'>
-          <NextStep site={site} />
-          <div className='flex items-center gap-2'>
-            <StageProgress stage={site.paidStage} />
-            {site.lastPaidOn && (
-              <span className='text-xs text-muted-foreground'>{t('sites.lastPaid', { date: date(site.lastPaidOn) })}</span>
-            )}
-          </div>
+    <div className='space-y-4'>
+      <div>
+        <div className='text-xs text-muted-foreground'>{t('money.remaining')}</div>
+        <div className='text-3xl font-semibold tracking-tight'>{site.finalInvoice != null ? money(site.remaining) : '—'}</div>
+        <div className='text-xs text-muted-foreground'>
+          {site.finalInvoice != null ? t('money.ofTotal', { total: money(site.total) }) : t('journey.noInvoiceYet')}
+          {site.lastPaidOn && ` · ${t('sites.lastPaid', { date: date(site.lastPaidOn) })}`}
         </div>
       </div>
       {site.finalInvoice != null && (
@@ -201,9 +193,34 @@ function SiteFacts({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
           <MoneyLegend values={site} />
         </>
       )}
-      <JourneyStepper site={site} canEdit={canEdit} />
-      {site.notes && <PropertyList className='rounded-xl bg-muted/50 p-4' items={[{ label: t('sites.notes'), value: site.notes, wide: true }]} />}
+      {site.alerts.length > 0 && (
+        <div className='flex flex-wrap gap-2'>
+          {site.alerts.map((a) => (
+            <StatusBadge key={a} tone={alertTone(a)}>
+              {t(`alert.${a}`)}
+            </StatusBadge>
+          ))}
+        </div>
+      )}
     </div>
+  )
+}
+
+/** The contract's dues, which can come in at any time: their day, or the way to record them. */
+function ContractDues({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
+  const { t } = useTranslation()
+  const { start } = useFlow()
+  return (
+    <ListGroup>
+      <ListRow
+        icon={Landmark}
+        iconClassName={site.fundsReceivedOn ? 'bg-success/15 text-success' : undefined}
+        label={t('journey.dues.title')}
+        hint={site.fundsReceivedOn ? t('journey.dues.done', { date: date(site.fundsReceivedOn) }) : t('journey.dues.current')}
+        placeholder={canEdit && !site.fundsReceivedOn ? t('journey.add') : undefined}
+        onClick={canEdit && !site.fundsReceivedOn ? () => start({ kind: 'dues', siteId: site.id }) : undefined}
+      />
+    </ListGroup>
   )
 }
 
@@ -294,10 +311,10 @@ const trackOf = (site: SiteDto, track: Track) =>
 
 /**
  * What a cheque's amount comes from. With an estimate entered, the 60% is a share of it and each later
- * cheque tops up what was paid to its stage's part of the final invoice; otherwise it is a plain share.
+ * cheque tops up what was paid to its stage's part of the final invoice; a plain share needs no words.
  */
-function amountBasis(site: SiteDto, track: Track, p: StagePaymentDto, t: TFunction): string {
-  if (track === PaymentTrack.AirConditioning || site.preliminaryEstimate == null) return percent(p.share)
+function amountBasis(site: SiteDto, track: Track, p: StagePaymentDto, t: TFunction): string | undefined {
+  if (track === PaymentTrack.AirConditioning || site.preliminaryEstimate == null) return undefined
   return p.stage === 60 ? t('sites.basisEstimate') : t('sites.basisFinal', { stage: p.stage })
 }
 
@@ -313,13 +330,13 @@ function Payments({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
     <div className='space-y-6'>
       {/* Amounts come from the estimate, then the final invoice: until each is known, say so and how to add it. */}
       {site.finalInvoice == null && (
-        <div className='flex items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3'>
+        <div className='flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3'>
           <Info className='size-5 shrink-0 text-warning-foreground' />
-          <p className='min-w-0 flex-1 text-sm'>{t(needsEstimate ? 'sites.amountsAfterEstimate' : 'sites.amountsAfterInvoice')}</p>
+          <p className='min-w-[60%] flex-1 text-sm'>{t(needsEstimate ? 'sites.amountsAfterEstimate' : 'sites.amountsAfterInvoice')}</p>
           {canEdit && (
             <Button
               size='sm'
-              className='shrink-0 rounded-full'
+              className='h-9 w-full shrink-0 rounded-xl sm:w-auto'
               onClick={() => start({ kind: 'facts', siteId: site.id, facts: needsEstimate ? ['preliminaryEstimate'] : ['finalInvoice', 'invoiceNumber'] })}
             >
               {t(needsEstimate ? 'sites.addEstimate' : 'sites.addInvoice')}
@@ -399,21 +416,21 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
 
               <div
                 className={cn(
-                  'flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card px-4 py-3',
+                  'min-w-0 flex-1 rounded-2xl border bg-card px-4 py-3',
                   isCurrent && 'border-foreground/20 shadow-sm',
-                  !paid && !requested && !isCurrent && 'bg-transparent'
+                  !paid && !requested && !isCurrent && 'border-dashed bg-transparent'
                 )}
               >
-                <div className='min-w-0 flex-1'>
-                  <div className='flex flex-wrap items-baseline gap-x-2'>
-                    <span className={cn('text-base font-semibold tabular-nums', !paid && !requested && !isCurrent && 'text-muted-foreground')}>
-                      {p.amountKnown ? money(p.amount) : <span className='text-sm font-normal text-muted-foreground'>{t(fromEstimate ? 'sites.afterEstimate' : 'sites.afterInvoice')}</span>}
-                    </span>
-                    <span className='text-xs text-muted-foreground'>
-                      {t('dashboard.tranche', { stage: p.stage })} · {amountBasis(site, track, p, t)}
-                    </span>
-                  </div>
-                  <div className='mt-0.5 text-xs text-muted-foreground'>
+                <div className='flex items-start justify-between gap-3'>
+                  <span className={cn('text-sm font-semibold', !paid && !isCurrent && 'font-medium text-muted-foreground')}>{t('dashboard.tranche', { stage: p.stage })}</span>
+                  {p.amountKnown ? (
+                    <span className={cn('text-base leading-5 font-semibold tabular-nums', !paid && !isCurrent && 'text-muted-foreground')}>{money(p.amount)}</span>
+                  ) : (
+                    isCurrent && <span className='text-xs leading-5 text-muted-foreground'>{t(fromEstimate ? 'sites.afterEstimate' : 'sites.afterInvoice')}</span>
+                  )}
+                </div>
+                <div className='flex items-center justify-between gap-2'>
+                  <div className='min-w-0 text-xs leading-5 text-muted-foreground'>
                     {paid && (
                       <>
                         {t('cheque.paidOn', { date: date(p.paidOn) })}
@@ -436,51 +453,44 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
                     {!paid && !requested && isCurrent && !blocked && t(p.amountKnown ? 'cheque.dueNow' : fromEstimate ? 'cheque.noAmount60' : 'cheque.noAmount')}
                     {!paid && !requested && !isCurrent && t('cheque.after', { stage: payments[i - 1]?.stage })}
                   </div>
-                </div>
-
-                {(canEdit || requested || paid) && (
-                  <div className='flex items-center gap-1'>
-                    {canEdit && isCurrent && !requested && !blocked && (
-                      <>
-                        <Button
-                          variant='link'
-                          size='sm'
-                          className='text-muted-foreground'
-                          onClick={() => setStep({ stage: p.stage, action: PaymentAction.Pay })}
-                        >
-                          {t('cheque.payDirect')}
-                        </Button>
-                        <Button size='sm' onClick={() => setStep({ stage: p.stage, action: PaymentAction.Request })}>
-                          {t('cheque.request')}
-                        </Button>
-                      </>
-                    )}
-                    {canEdit && isCurrent && requested && (
-                      <Button size='sm' onClick={() => setStep({ stage: p.stage, action: PaymentAction.Pay })}>
-                        {t('cheque.pay')}
-                      </Button>
-                    )}
+                  {(requested || paid) && (
+                    <div className='-me-2 flex shrink-0 items-center'>
                     {(requested || paid) && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button asChild variant='ghost' size='icon' className='size-8'>
-                            <a href={print(p.stage)} target='_blank' rel='noreferrer' aria-label={t('cheque.print')}>
-                              <Printer />
-                            </a>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t('cheque.print')}</TooltipContent>
-                      </Tooltip>
-                    )}
-                    {canEdit && latest?.stage === p.stage && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant='ghost' size='icon' className='size-8' aria-label={t('cheque.undo')} onClick={() => setUndoing(p)}>
-                            <Undo2 />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t('cheque.undo')}</TooltipContent>
-                      </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button asChild variant='ghost' size='icon' className='size-8'>
+                              <a href={print(p.stage)} target='_blank' rel='noreferrer' aria-label={t('cheque.print')}>
+                                <Printer />
+                              </a>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t('cheque.print')}</TooltipContent>
+                        </Tooltip>
+                      )}
+                      {canEdit && latest?.stage === p.stage && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant='ghost' size='icon' className='size-8' aria-label={t('cheque.undo')} onClick={() => setUndoing(p)}>
+                              <Undo2 />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t('cheque.undo')}</TooltipContent>
+                        </Tooltip>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {isCurrent && p.amountKnown && <p className='text-xs leading-5 text-muted-foreground empty:hidden'>{amountBasis(site, track, p, t)}</p>}
+
+                {canEdit && isCurrent && (requested || !blocked) && (
+                  <div className='mt-3 flex flex-col gap-1 sm:flex-row'>
+                    <Button className='h-10 rounded-xl' onClick={() => setStep({ stage: p.stage, action: requested ? PaymentAction.Pay : PaymentAction.Request })}>
+                      {t(requested ? 'cheque.pay' : 'cheque.request')}
+                    </Button>
+                    {!requested && (
+                      <Button variant='ghost' className='h-10 rounded-xl text-muted-foreground' onClick={() => setStep({ stage: p.stage, action: PaymentAction.Pay })}>
+                        {t('cheque.payDirect')}
+                      </Button>
                     )}
                   </div>
                 )}

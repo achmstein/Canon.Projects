@@ -1,14 +1,18 @@
+import { Fragment } from 'react'
 import {
   AirVent, Building2, CalendarCheck, CalendarDays, DoorOpen, DraftingCompass, FileCheck2, FileText, Flag, Hammer, Hash, HardHat, Hospital, KeyRound,
   Lock, type LucideIcon, Monitor, NotebookPen, Package, PackageCheck, PaintRoller, Plug, Receipt, ScanLine, Shield, ShieldCheck, Table2, Wallet, Zap,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { SiteDto } from '@/web-api-client'
+import { date, today } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { TickRow } from '@/components/ui/tick-row'
 import { ListGroup, ListRow } from '@/components/ui/list-group'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
-import { type FactKey, factSections, type JourneyStep, lockedBy } from './journey'
+import { type FactKey, factSections, isTickable, type JourneyStep, lockedBy, thirdParty, tickPatch } from './journey'
+import { useSaveFacts } from './use-save-facts'
 
 const factIcon: Record<FactKey, LucideIcon> = {
   inspectedOn: CalendarDays,
@@ -68,8 +72,8 @@ export function StepProgress({ done, total }: { done: number; total: number }) {
 }
 
 /**
- * A step's facts in a few named groups. One that can be recorded is a row to tap, green once it is
- * in; those that wait for an earlier step stand together on one line that says for which.
+ * A step's facts in a few named groups. Work to be done is ticked off, taking today as its day, which
+ * can then be changed; anything else is a row to tap, green once it is in; those that wait for an earlier step stand together on one line that says for which.
  */
 export function StepFacts({
   site,
@@ -86,6 +90,8 @@ export function StepFacts({
 }) {
   const { t } = useTranslation()
   const { start } = useFlow()
+  const save = useSaveFacts(site)
+  const edit = (f: FactKey) => start({ kind: 'facts', siteId: site.id, facts: [f] })
   return (
     <div className='space-y-4'>
       {factSections(step).map(({ key, facts }) => {
@@ -95,6 +101,35 @@ export function StepFacts({
           <ListGroup key={key ?? step.key} title={key && t(`journey.sections.${key}`)}>
             {open.map((f) => {
               const value = valueOf(f)
+              if (isTickable(f))
+                return (
+                  <TickRow
+                    key={f}
+                    label={t(factLabel[f])}
+                    value={value}
+                    disabled={!canEdit || save.isPending}
+                    onTick={() => save.mutate(tickPatch(f, today()))}
+                    onEdit={() => edit(f)}
+                  />
+                )
+              if (f === 'thirdParty' && thirdParty.some((p) => site[p.needs]))
+                return (
+                  <Fragment key={f}>
+                    <ListRow icon={factIcon[f]} label={t(factLabel[f])} placeholder={canEdit ? t('common.edit') : undefined} onClick={canEdit ? () => edit(f) : undefined} />
+                    {thirdParty
+                      .filter((p) => site[p.needs])
+                      .map((p) => (
+                        <TickRow
+                          key={p.name}
+                          label={t('preparation.supplied', { name: p.name })}
+                          value={site[p.done] ? date(site[p.done]) : undefined}
+                          disabled={!canEdit || save.isPending}
+                          onTick={() => save.mutate({ [p.done]: today() })}
+                          onEdit={() => edit(f)}
+                        />
+                      ))}
+                  </Fragment>
+                )
               return (
                 <ListRow
                   key={f}
@@ -106,7 +141,7 @@ export function StepFacts({
                   ltr={ltr.includes(f)}
                   placeholder={canEdit ? t('journey.add') : '—'}
                   missing={step.missing.includes(f)}
-                  onClick={canEdit ? () => start({ kind: 'facts', siteId: site.id, facts: [f] }) : undefined}
+                  onClick={canEdit ? () => edit(f) : undefined}
                 />
               )
             })}

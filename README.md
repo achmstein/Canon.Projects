@@ -34,6 +34,8 @@ A site whose next stage is due and not yet requested carries the **Cheque due** 
 
 The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, inspections, drawings, preparations and installations to record, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, engineer and device model (it has no contractor until its preparation); every other fact is asked for when its step comes, from the site's journey (Inspection → Drawings and site receipt → Site preparation → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
 
+The site's page opens with a *Now* card (`site-now.tsx`): the one thing to do, why, and the button that does it. Under it are three tabs: Steps (`journey-stepper.tsx`: the current step open, preparation items ticked off with today's date, each step beside the cheques it opens), Money and Documents. History and editing everything at once are in the ⋯ menu.
+
 ### The order of the steps
 
 Each step can be recorded only once the one before it is finished (`Site.EnsureStepOrder`):

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase, type StagePaymentDto } from '@/web-api-client'
-import { factSections, factsOfStep, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
+import { factSections, factsOfStep, tickPatch, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
 
 const payments = (paid: number[]) =>
   [60, 80, 90, 100].map((stage) => ({ stage, status: paid.includes(stage) ? PaymentStatus.Paid : PaymentStatus.NotRequested }) as StagePaymentDto)
@@ -140,6 +140,11 @@ describe('the order of the steps', () => {
     expect(factsOfStep(site(drawn), 'preparation')[0]).toBe('contractor')
     expect(factsOfStep(site(inspected), 'drawings')).toContain('siteReceivedOn')
     expect(step(site(drawn), 'drawings')).toMatchObject({ state: 'done', missing: [] })
+  })
+
+  it('ticks a drawing as there, and anything else with its day', () => {
+    expect(tickPatch('executiveDrawing', '2026-05-01')).toEqual({ executiveDrawing: true })
+    expect(tickPatch('keysReceivedOn', '2026-05-01')).toEqual({ keysReceivedOn: '2026-05-01' })
   })
 
   it('shows every fact of a step once, in its groups', () => {

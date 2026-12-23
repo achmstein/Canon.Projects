@@ -130,7 +130,9 @@
     "keysReceivedOn": "Keys",
     "paidThisMonth": "Paid this month",
     "deliveredOn": "Handed over on",
-    "contractNumberHint": "Sites on the same contract share their contract dues."
+    "contractNumberHint": "Sites on the same contract share their contract dues.",
+    "steps": "Steps",
+    "money": "Money"
   },
   "alert": {
     "Duplicate": "Duplicate",
@@ -143,7 +145,7 @@
   "epoxySupply": {
     "None": "None",
     "OnUs": "By us",
-    "OnContractor": "By contractor"
+    "OnContractor": "By the client"
   },
   "epoxyState": {
     "Available": "Available",
@@ -686,7 +688,7 @@
       "facts": "Fill in the details",
       "duesCatchUp": "Catch up on contract dues",
       "inspection": "Record the inspection",
-      "preparation": "Record the preparation",
+      "preparation": "Open the preparation list",
       "installation": "Record the installation",
       "drawings": "Record the drawings"
     },
@@ -849,7 +851,6 @@
       "done": "All cheques paid"
     },
     "add": "Add",
-    "fillAll": "Fill in the {{count}} missing",
     "skipped": "The site is already past this step",
     "inspection": {
       "title": "Inspection",
@@ -878,6 +879,13 @@
       "works": "Site works",
       "supplies": "Supplies and A/C",
       "finish": "Keys and finish"
+    },
+    "needs": "What this step needs",
+    "cheque": {
+      "paid": "{{stage}}% paid",
+      "requested": "{{stage}}% cheque requested",
+      "due": "{{stage}}% cheque due",
+      "later": "{{stage}}% cheque"
     }
   },
   "tour": {
@@ -891,7 +899,7 @@
     },
     "journey": {
       "title": "Each site shows what is missing",
-      "body": "Open a site to see its path: Inspection, Drawings, Site preparation, Installation, Hand-over, Contract dues, Settled. Anything missing is marked \"Add\". Tap it and fill it in."
+      "body": "Open a site to see its Now card: what is needed, why, and one button that starts it. Under it, the steps in order, each beside the cheque it opens."
     },
     "rules": {
       "title": "The rules are yours",
@@ -960,7 +968,7 @@
     "deviceEntry": "Device brought in",
     "estimateAmount": "Estimate amount",
     "estimateNumber": "Estimate number",
-    "estimateSubmittedOn": "Estimate submitted on",
+    "estimateSubmittedOn": "Submitted on",
     "worksStarted": "Works started",
     "desk": "Desk",
     "thirdParty": "3rd party",
@@ -982,5 +990,36 @@
     "executive": "Executive drawing",
     "received": "Site received",
     "ready": "Done"
+  },
+  "now": {
+    "title": "Now",
+    "stepOf": "Step {{at}} of {{of}}",
+    "nothing": "Nothing for you to do now",
+    "settled": "The site is settled: every cheque is paid",
+    "items": "Next: {{what}}",
+    "recordItems": "Record the next",
+    "recordPaid": "Record the {{stage}}% cheque as paid",
+    "what": {
+      "inspection": "Record the inspection",
+      "drawings": "Finish the drawings and approvals",
+      "preparation": "Finish the site preparation",
+      "installation": "Record the installation",
+      "handover": "Has the site been handed over?",
+      "cheque": "Request the {{stage}}% cheque",
+      "awaited": "Waiting for the {{stage}}% cheque",
+      "dues": "Have the contract dues come in?",
+      "facts": "Record the A/C installation"
+    },
+    "why": {
+      "inspection": "The drawings, the preparation and the 60% cheque wait for it.",
+      "drawings": "The preparation and the 60% cheque wait for the client's approval.",
+      "preparation": "The 60% cheque waits for it.",
+      "installation": "The hand-over and the 80% cheque wait for it.",
+      "handover": "The 80% cheque falls due at the hand-over.",
+      "cheque": "The site has met what this cheque waits for.",
+      "awaited": "Record it as paid once it is received.",
+      "dues": "The 100% cheque waits for them.",
+      "facts": "The A/C supplier's cheque waits for it."
+    }
   }
 }

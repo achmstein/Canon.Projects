@@ -17,6 +17,8 @@ export type Flow =
   /** One of the site's steps, asking for whatever it still lacks. */
   | { kind: 'step'; siteId: string; step: WorkStep }
 
+export type SiteTab = 'steps' | 'money' | 'documents'
+
 type FlowState = {
   flow?: Flow
   /** Changes with every flow started, so starting the same flow again starts it afresh. */
@@ -24,6 +26,9 @@ type FlowState = {
   /** The site whose page opens once the guide is left: a new one, which has not been seen yet. */
   landOn?: string
   setLandOn: (siteId?: string) => void
+  /** The part of the site's page that is shown. */
+  siteTab: SiteTab
+  setSiteTab: (tab: SiteTab) => void
   start: (flow: Flow) => void
   close: () => void
 }
@@ -33,7 +38,13 @@ export const useFlow = create<FlowState>()((set) => ({
   key: 0,
   landOn: undefined,
   setLandOn: (landOn) => set({ landOn }),
-  start: (flow) => set((s) => ({ flow, key: s.key + 1 })),
+  siteTab: 'steps',
+  setSiteTab: (siteTab) => set({ siteTab }),
+  // The preparation takes weeks, so it is a list on the site's page to tick off, not questions in a row.
+  start: (flow) =>
+    set((s) =>
+      flow.kind === 'step' && flow.step === 'preparation' ? { flow: undefined, landOn: flow.siteId, siteTab: 'steps' } : { flow, key: s.key + 1 }
+    ),
   close: () => set({ flow: undefined }),
 }))
 
@@ -73,7 +84,11 @@ export function suggestFor(site: SiteDto): Flow | undefined {
           : { kind: 'step', siteId: site.id, step: site.inspectionPassed ? 'drawings' : 'inspection' }
     }
   }
-  if (site.preparationPassed && !site.isDelivered)
-    return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
-  return undefined
+  return workFlow(site)
+}
+
+/** The work that can go on whatever its cheques wait for: the installation, then the hand-over. */
+export function workFlow(site: SiteDto): Flow | undefined {
+  if (!site.preparationPassed || site.isDelivered) return undefined
+  return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
 }
