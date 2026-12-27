@@ -75,11 +75,12 @@ export function FactInput({
   const day = (key: keyof Values) => (
     <DateField aria-labelledby={`${id}-label`} max={today()} value={(values[key] as string | undefined) ?? null} onValueChange={(v) => set({ [key]: v ?? undefined })} />
   )
-  const found = (key: 'cables' | 'storage' | 'structuralChanges', onFound: Partial<Values> = {}, missingHint?: string) => (
+  const found = (key: 'powerCable' | 'earthingCable' | 'storage' | 'structuralChanges', missingHint?: string) => (
     <ChoiceCards
       aria-labelledby={`${id}-label`}
       value={values[key] && values[key] !== FoundCheck.NotChecked ? values[key] : null}
-      onValueChange={(v) => set({ [key]: v, ...(v === FoundCheck.Found ? onFound : {}) })}
+      className='grid-cols-2'
+      onValueChange={(v) => set({ [key]: v })}
       choices={[
         { value: FoundCheck.Found, label: t('foundCheck.Found') },
         { value: FoundCheck.NotFound, label: t('foundCheck.NotFound'), hint: missingHint },
@@ -125,7 +126,14 @@ export function FactInput({
         </Field>
       )
     case 'invoiceNumber':
-      return <Field>{label}{text('invoiceNumber', ltr)}</Field>
+      return (
+        <Field>
+          <FieldLabel htmlFor={id}>
+            {t(factLabel[fact])} <span className='font-normal text-muted-foreground'>({t('cheque.optional')})</span>
+          </FieldLabel>
+          {text('invoiceNumber', ltr)}
+        </Field>
+      )
     case 'epoxy':
       return (
         <>
@@ -183,14 +191,21 @@ export function FactInput({
       return <Field>{label}{day('installedOn')}</Field>
     case 'inspectedOn':
       return <Field>{label}{day('inspectedOn')}</Field>
-    case 'cables':
+    case 'earthingCable':
+      return (
+        <Field>
+          <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
+          {found('earthingCable', t('inspection.missingHint'))}
+        </Field>
+      )
+    case 'powerCable':
       return (
         <>
           <Field>
             <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
-            {found('cables', {}, t('inspection.missingHint'))}
+            {found('powerCable', t('inspection.missingHint'))}
           </Field>
-          {values.cables === FoundCheck.Found && (
+          {values.powerCable === FoundCheck.Found && (
             <Field>
               <FieldLabel htmlFor={id}>{t('inspection.cableNotes')}</FieldLabel>
               <Input
@@ -210,12 +225,28 @@ export function FactInput({
         <>
           <Field>
             <FieldLabel id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
-            {found('storage', { storageOn: values.storageOn ?? values.inspectedOn ?? today() })}
+            {found('storage')}
           </Field>
           {values.storage === FoundCheck.Found && (
             <Field>
               <FieldLabel id='storage-on-label'>{t('inspection.storageOn')}</FieldLabel>
-              <DateField aria-labelledby='storage-on-label' value={values.storageOn ?? null} onValueChange={(v) => set({ storageOn: v ?? undefined })} />
+              <SegmentedControl
+                aria-labelledby='storage-on-label'
+                value={values.storageOn === undefined ? 'later' : 'day'}
+                onValueChange={(v) => set({ storageOn: v === 'day' ? (values.storageOn ?? values.inspectedOn ?? today()) : undefined })}
+                className='h-11 w-full'
+              >
+                <SegmentedControlItem value='later' className='flex-1'>
+                  {t('inspection.storageLater')}
+                </SegmentedControlItem>
+                <SegmentedControlItem value='day' className='flex-1'>
+                  {t('inspection.storageDay')}
+                </SegmentedControlItem>
+              </SegmentedControl>
+              {/* Clearing the day while typing keeps it asked for: only "later" takes it off. */}
+              {values.storageOn !== undefined && (
+                <DateField aria-labelledby='storage-on-label' value={values.storageOn || null} onValueChange={(v) => set({ storageOn: v ?? '' })} />
+              )}
             </Field>
           )}
         </>

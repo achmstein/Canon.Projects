@@ -4,7 +4,7 @@ using Canon.Projects.Domain.Sites;
 namespace Canon.Projects.Domain.UnitTests;
 
 /// <summary>
-/// The work goes in order: inspection, drawings, preparation, installation, hand-over. A step cannot
+/// The work goes in order: inspection, drawings, contractor and estimate, preparation, installation, hand-over. A step cannot
 /// be recorded until the one before it is finished; sites already past a step are left alone.
 /// </summary>
 public class StepOrderTests
@@ -32,7 +32,7 @@ public class StepOrderTests
     private static void Inspect(Site s)
     {
         s.InspectedOn = Day;
-        s.Cables = s.StructuralChanges = FoundCheck.NotFound;
+        s.PowerCable = s.EarthingCable = s.StructuralChanges = FoundCheck.NotFound;
         s.Storage = FoundCheck.Found;
         s.AcCondition = AcCheck.Rejected;
     }
@@ -40,15 +40,22 @@ public class StepOrderTests
     private static void Draw(Site s)
     {
         s.PreliminaryDrawing = s.ExecutiveDrawing = true;
-        s.RadiologyApprovedOn = s.HospitalApprovedOn = Day;
+        s.RadiologyApprovedOn = s.HospitalApprovedOn = s.SiteReceivedOn = Day;
     }
 
-    /// <summary>Every part of the preparation but the last: the site finished.</summary>
-    private static void Work(Site s)
+    private static void Contract(Site s)
     {
         s.ContractorId = Guid.NewGuid();
         s.EstimateNumber = "12";
-        s.EstimateSubmittedOn = s.WorksStartedOn = s.LeadGlassDoneOn = s.DeskDoneOn = s.EpoxyDoneOn
+        s.EstimateSubmittedOn = Day;
+        s.PreliminaryEstimate = 100_000m;
+    }
+
+    /// <summary>The contractor, and every part of the preparation but the last: the site finished.</summary>
+    private static void Work(Site s)
+    {
+        Contract(s);
+        s.WorksStartedOn = s.LeadGlassDoneOn = s.EpoxyDoneOn
             = s.KeysReceivedOn = s.AcInstalledOn = s.EarthingCertificateOn = Day;
     }
 
@@ -68,9 +75,24 @@ public class StepOrderTests
         Edit(NewSite(), s => { Inspect(s); s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
         // Both sides of the client approve the drawings.
         Edit(NewSite(), s => { Inspect(s); Draw(s); s.HospitalApprovedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
-        Edit(NewSite(), s => { Inspect(s); Draw(s); s.SiteFinishedOn = Day; }).ShouldBe("PartsFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); s.SiteReceivedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.PreliminaryEstimate = null; s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.SiteFinishedOn = Day; }).ShouldBe("PartsFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); s.InstalledOn = Day; }).ShouldBe("PreparationFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Deliver(s); }).ShouldBe("InstallationFirst");
+    }
+
+    [Test]
+    public void Inspection_ChecksEachCableOnItsOwn_AndTakesAStoragePlaceWithNoDay()
+    {
+        var site = NewSite();
+        Inspect(site);
+        site.StorageOn.ShouldBeNull();
+        site.InspectionDone.ShouldBeTrue();
+
+        site.EarthingCable = FoundCheck.NotChecked;
+        site.InspectionDone.ShouldBeFalse();
     }
 
     [Test]
@@ -79,6 +101,7 @@ public class StepOrderTests
         var site = NewSite();
         Edit(site, Inspect).ShouldBeNull();
         Edit(site, Draw).ShouldBeNull();
+        Edit(site, Contract).ShouldBeNull();
         Edit(site, s => s.EpoxyDoneOn = Day).ShouldBeNull();
         Edit(site, Work).ShouldBeNull();
         Edit(site, s => s.SiteFinishedOn = Day).ShouldBeNull();
@@ -129,11 +152,12 @@ public class StepOrderTests
     }
 
     [Test]
-    public void Preparation_NeedsAContractor_ButNotTheDeviceEntry()
+    public void Preparation_NeedsAContractor_ButNotTheDeviceEntryOrTheDesk()
     {
         var site = NewSite();
         Prepare(site);
         site.DeviceEnteredOn.ShouldBeNull();
+        site.DeskDoneOn.ShouldBeNull();
         site.PreparationDone.ShouldBeTrue();
 
         site.ContractorId = null;

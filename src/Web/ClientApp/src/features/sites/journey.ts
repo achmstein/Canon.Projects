@@ -20,7 +20,8 @@ export type FactKey =
   | 'acInstalledOn'
   | 'keysReceivedOn'
   | 'inspectedOn'
-  | 'cables'
+  | 'powerCable'
+  | 'earthingCable'
   | 'storage'
   | 'acCondition'
   | 'structuralChanges'
@@ -44,7 +45,7 @@ export type FactKey =
   | 'leakageCertificateOn'
 
 /** The road a site travels, in order. Each step is reached by an event in the real world. */
-export type StepKey = 'inspection' | 'drawings' | 'preparation' | 'installation' | 'handover' | 'dues' | 'settled'
+export type StepKey = 'inspection' | 'drawings' | 'contract' | 'preparation' | 'installation' | 'handover' | 'dues' | 'settled'
 export type StepState = 'done' | 'current' | 'later'
 
 export type JourneyStep = {
@@ -58,8 +59,23 @@ export type JourneyStep = {
 
 const hasAc = (site: SiteDto) => site.acUnits > 0 || !!site.acSupplier
 
-/** The hospital is sent the electricity and earthing letter: the cables were not there, and the site is not prepared yet. */
-export const needsLetter = (site: SiteDto) => site.cables === FoundCheck.NotFound && !site.preparationPassed
+/** Either cable was not there at the inspection. */
+const cableMissing = (site: SiteDto) => site.powerCable === FoundCheck.NotFound || site.earthingCable === FoundCheck.NotFound
+
+/** The hospital is sent the electricity and earthing letter: a cable was not there, and the site is not prepared yet. */
+export const needsLetter = (site: SiteDto) => cableMissing(site) && !site.preparationPassed
+
+/** Which cable the letter is about, as a key under `inspection.letterNeeded`. */
+export const missingCables = (site: SiteDto): 'power' | 'earthing' | 'both' =>
+  site.earthingCable !== FoundCheck.NotFound ? 'power' : site.powerCable !== FoundCheck.NotFound ? 'earthing' : 'both'
+
+/** What the drawings wait for, while they are not finished: a key under `journey.drawings.waiting`. */
+export function drawingsWaitFor(site: SiteDto): 'preliminary' | 'approvals' | 'facility' | 'radiology' | 'executive' | 'receipt' {
+  if (!site.preliminaryDrawing) return 'preliminary'
+  if (!site.hospitalApprovedOn) return site.radiologyApprovedOn ? 'facility' : 'approvals'
+  if (!site.radiologyApprovedOn) return 'radiology'
+  return site.executiveDrawing ? 'receipt' : 'executive'
+}
 
 /** What a third party may supply for a site: whether the site needs it, and the day it was supplied. */
 export const thirdParty = [
@@ -72,16 +88,16 @@ export const thirdParty = [
 type Dated = string | null | undefined
 type Parts = { contractorId?: Dated } & Partial<
   Record<
-    | 'estimateNumber' | 'estimateSubmittedOn' | 'worksStartedOn' | 'leadGlassDoneOn' | 'deskDoneOn' | 'epoxyDoneOn' | 'keysReceivedOn'
+    | 'estimateNumber' | 'estimateSubmittedOn' | 'worksStartedOn' | 'leadGlassDoneOn' | 'epoxyDoneOn' | 'keysReceivedOn'
     | 'acInstalledOn' | 'earthingCertificateOn' | (typeof thirdParty)[number]['done'],
     Dated
   >
 > &
   Partial<Record<(typeof thirdParty)[number]['needs'], boolean>>
 
-/** Every part of the preparation is recorded, so the site can be marked finished: the server's own rule. */
+/** Every part of the preparation is recorded, so the site can be marked finished: the server's own rule. The desk is optional. */
 export const partsDone = (v: Parts, needsAc: boolean) =>
-  !!(v.contractorId && v.estimateNumber?.trim() && v.estimateSubmittedOn && v.worksStartedOn && v.leadGlassDoneOn && v.deskDoneOn) &&
+  !!(v.contractorId && v.estimateNumber?.trim() && v.estimateSubmittedOn && v.worksStartedOn && v.leadGlassDoneOn) &&
   !!(v.epoxyDoneOn && v.keysReceivedOn && v.earthingCertificateOn) &&
   (!needsAc || !!v.acInstalledOn) &&
   thirdParty.every((p) => !v[p.needs] || !!v[p.done])
@@ -93,15 +109,14 @@ export const invoiceDue = (site: SiteDto) =>
 
 /**
  * Whether a fact is still to be entered. The estimate is asked for until the 60% it sets is paid, and
- * the air conditioning facts only count once the site has air conditioning.
+ * the air conditioning supplier's invoice only once the units are installed: a new site has none yet.
  */
 export function isMissing(site: SiteDto, key: FactKey): boolean {
   switch (key) {
     case 'preliminaryEstimate':
       return site.preliminaryEstimate == null && site.payments.find((p) => p.stage === 60)?.status !== PaymentStatus.Paid
-    case 'invoiceNumber':
-      return invoiceDue(site) && !site.invoiceNumber
-    case 'cables':
+    case 'powerCable':
+    case 'earthingCable':
     case 'storage':
     case 'structuralChanges':
       return site[key] === FoundCheck.NotChecked
@@ -111,7 +126,8 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
       return thirdParty.some((p) => site[p.needs] && !site[p.done])
     // Recorded when known: nothing waits for it.
     case 'deviceEnteredOn':
-    case 'siteReceivedOn':
+    case 'deskDoneOn':
+    case 'invoiceNumber':
       return false
     case 'acCondition':
       return site.acCondition === AcCheck.NotChecked
@@ -122,12 +138,12 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
     case 'radiologyApprovedOn':
     case 'hospitalApprovedOn':
     case 'executiveDrawing':
+    case 'siteReceivedOn':
     case 'estimateNumber':
     case 'estimateSubmittedOn':
     case 'worksStartedOn':
     case 'epoxyDoneOn':
     case 'leadGlassDoneOn':
-    case 'deskDoneOn':
     case 'siteFinishedOn':
     case 'keysReceivedOn':
     case 'earthingCertificateOn':
@@ -148,19 +164,21 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
     case 'epoxy':
       return site.epoxySupply === EpoxySupply.OnUs && site.epoxyQuantity == null
     case 'acSupplier':
-      return site.acUnits > 0 && !site.acSupplier
+      return !site.acSupplier && (site.acUnits > 0 || (site.needsAc && !site.acInstalledOn && !site.preparationPassed))
     case 'acUnits':
-      return !!site.acSupplier && !site.acUnits
+      return !!site.acSupplier && !!site.acInstalledOn && !site.acUnits
     case 'acInvoiceNumber':
-      return hasAc(site) && !site.acInvoiceNumber
+      return hasAc(site) && !!site.acInstalledOn && !site.acInvoiceNumber
     case 'acInstalledOn':
       return (hasAc(site) || (site.needsAc && !site.preparationPassed)) && !site.acInstalledOn
   }
 }
 
-const inspectionFacts: FactKey[] = ['inspectedOn', 'cables', 'storage', 'acCondition', 'structuralChanges', 'inspectionNotes']
+const inspectionFacts: FactKey[] = ['inspectedOn', 'powerCable', 'earthingCable', 'storage', 'acCondition', 'structuralChanges', 'inspectionNotes']
+/** Who does the work and the estimate it is paid from: asked for once the drawings are approved, for the 60% cheque. */
+const contractFacts: FactKey[] = ['contractor', 'contractNumber', 'estimateNumber', 'estimateSubmittedOn', 'preliminaryEstimate']
 const drawingsFacts: FactKey[] = ['preliminaryDrawing', 'radiologyApprovedOn', 'hospitalApprovedOn', 'executiveDrawing', 'siteReceivedOn']
-/** The work on the site itself, which starts once the drawings are approved. The papers around it can come earlier. */
+/** The work on the site itself, which starts once the contractor and the estimate are recorded. The papers around it can come earlier. */
 const worksFacts: FactKey[] = [
   'worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'thirdParty', 'epoxyDoneOn', 'keysReceivedOn', 'acInstalledOn', 'deviceEnteredOn', 'siteFinishedOn',
 ]
@@ -168,27 +186,25 @@ const worksFacts: FactKey[] = [
 const stepOnlyFacts: FactKey[] = [...inspectionFacts, ...drawingsFacts, ...worksFacts, 'estimateNumber', 'estimateSubmittedOn', 'earthingCertificateOn']
 
 const stepFacts: Record<StepKey, (site: SiteDto) => FactKey[]> = {
-  // The cable and breaker the device needs go in the letter to the hospital, sent when its cables are not there.
-  inspection: (site) => [...inspectionFacts, ...(site.cables === FoundCheck.NotFound ? (['electricalCable', 'breakerAmps'] as FactKey[]) : [])],
+  // The cable and breaker the device needs go in the letter to the hospital, sent when either cable is not there.
+  inspection: (site) => [...inspectionFacts, ...(cableMissing(site) ? (['electricalCable', 'breakerAmps'] as FactKey[]) : [])],
   drawings: () => drawingsFacts,
+  contract: () => contractFacts,
   preparation: (site) => [
-    'contractor',
-    'contractNumber',
-    'estimateNumber',
-    'estimateSubmittedOn',
-    'preliminaryEstimate',
     'worksStartedOn',
     'leadGlassDoneOn',
-    'deskDoneOn',
-    'thirdParty',
     'epoxy',
     'epoxyDoneOn',
-    'keysReceivedOn',
     ...(site.needsAc ? (['acInstalledOn'] as FactKey[]) : []),
+    'deskDoneOn',
+    'thirdParty',
+    ...(site.needsAc ? (['acSupplier'] as FactKey[]) : []),
+    // Its invoice comes after the units are installed, for its first cheque.
+    ...(site.acUnits > 0 || (site.acSupplier && site.acInstalledOn) ? (['acUnits', 'acInvoiceNumber'] as FactKey[]) : []),
+    'keysReceivedOn',
     'earthingCertificateOn',
     'deviceEnteredOn',
     'siteFinishedOn',
-    ...(hasAc(site) ? (['acSupplier', 'acUnits', 'acInvoiceNumber'] as FactKey[]) : []),
   ],
   installation: () => ['deviceModel', 'deviceSerial', 'installedOn', 'finalInvoice', 'invoiceNumber'],
   handover: () => ['warrantyMonths'],
@@ -199,6 +215,7 @@ const stepFacts: Record<StepKey, (site: SiteDto) => FactKey[]> = {
 const stepDone: Record<StepKey, (site: SiteDto) => boolean> = {
   inspection: (site) => site.inspectionPassed,
   drawings: (site) => site.drawingsPassed,
+  contract: (site) => site.contractPassed,
   preparation: (site) => site.preparationPassed,
   installation: (site) => !!site.installedOn || site.isDelivered,
   handover: (site) => site.isDelivered,
@@ -206,12 +223,13 @@ const stepDone: Record<StepKey, (site: SiteDto) => boolean> = {
   settled: (site) => site.phase === SitePhase.Completed,
 }
 
-export const journeySteps: StepKey[] = ['inspection', 'drawings', 'preparation', 'installation', 'handover', 'dues', 'settled']
+export const journeySteps: StepKey[] = ['inspection', 'drawings', 'contract', 'preparation', 'installation', 'handover', 'dues', 'settled']
 
 /** The site moved on before the app asked for this step, so what it lacks is not worth asking for. */
 export const isSkipped = (site: SiteDto, step: StepKey) =>
   (step === 'inspection' && site.inspectionPassed && !site.inspectionDone) ||
   (step === 'drawings' && site.drawingsPassed && !site.drawingsDone) ||
+  (step === 'contract' && site.contractPassed && !site.contractDone) ||
   (step === 'preparation' && site.preparationPassed && !site.preparationDone)
 
 const recorded = (site: SiteDto, fact: FactKey) => (fact === 'thirdParty' ? thirdParty.some((p) => site[p.done]) : !!site[fact as keyof SiteDto])
@@ -226,6 +244,7 @@ export function lockedBy(site: SiteDto, fact: FactKey): StepKey | 'parts' | unde
   if (worksFacts.includes(fact)) {
     if (recorded(site, fact) || site.preparationPassed) return undefined
     if (!site.drawingsPassed) return site.inspectionPassed ? 'drawings' : 'inspection'
+    if (!site.contractPassed) return 'contract'
     return fact === 'siteFinishedOn' && !partsDone(site, site.needsAc) ? 'parts' : undefined
   }
   if (fact === 'installedOn') return site.preparationPassed || site.installedOn ? undefined : 'preparation'
@@ -233,7 +252,7 @@ export function lockedBy(site: SiteDto, fact: FactKey): StepKey | 'parts' | unde
 }
 
 /** The steps recorded as facts, each by its own short flow. */
-export type WorkStep = 'inspection' | 'drawings' | 'preparation' | 'installation'
+export type WorkStep = 'inspection' | 'drawings' | 'contract' | 'preparation' | 'installation'
 
 /** What a step's flow asks: what the step still lacks, or all of it when nothing is missing. */
 export function factsOfStep(site: SiteDto, step: WorkStep): FactKey[] {
@@ -242,13 +261,14 @@ export function factsOfStep(site: SiteDto, step: WorkStep): FactKey[] {
       ? inspectionFacts
       : step === 'drawings'
         ? drawingsFacts
-        : step === 'preparation'
-          ? stepFacts.preparation(site).filter((f) => f !== 'epoxy' && f !== 'acSupplier' && f !== 'acUnits' && f !== 'acInvoiceNumber')
-          : ['deviceModel', 'deviceSerial', 'installedOn']
+        : step === 'contract'
+          ? contractFacts
+          : step === 'preparation'
+            ? stepFacts.preparation(site).filter((f) => f !== 'epoxy' && f !== 'acUnits' && f !== 'acInvoiceNumber')
+            : ['deviceModel', 'deviceSerial', 'installedOn']
   // The third-party items are chosen here, and the days nothing waits for offered, until the step is finished.
   const offered = (f: FactKey) =>
-    (f === 'siteReceivedOn' && !site.drawingsDone && !site.siteReceivedOn) ||
-    (!site.preparationDone && (f === 'thirdParty' || (f === 'deviceEnteredOn' && !site.deviceEnteredOn)))
+    !site.preparationDone && (f === 'thirdParty' || (f === 'deviceEnteredOn' && !site.deviceEnteredOn) || (f === 'deskDoneOn' && !site.deskDoneOn))
   const missing = own.filter((f) => isMissing(site, f) || offered(f))
   return missing.length ? missing : own
 }
@@ -267,9 +287,8 @@ export function journeyOf(site: SiteDto): JourneyStep[] {
 
 /** The preparation is long, so its facts are shown in groups. */
 const preparationSections: [key: string, facts: FactKey[]][] = [
-  ['contract', ['contractor', 'contractNumber', 'estimateNumber', 'estimateSubmittedOn', 'preliminaryEstimate']],
-  ['works', ['worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'epoxy', 'epoxyDoneOn']],
-  ['supplies', ['thirdParty', 'acSupplier', 'acUnits', 'acInvoiceNumber', 'acInstalledOn']],
+  ['works', ['worksStartedOn', 'leadGlassDoneOn', 'epoxy', 'epoxyDoneOn', 'acInstalledOn', 'deskDoneOn']],
+  ['supplies', ['thirdParty', 'acSupplier', 'acUnits', 'acInvoiceNumber']],
   ['finish', ['keysReceivedOn', 'earthingCertificateOn', 'deviceEnteredOn', 'siteFinishedOn']],
 ]
 
@@ -283,7 +302,7 @@ export function factSections(step: Pick<JourneyStep, 'key' | 'facts'>): { key?: 
 export const shownSteps: StepKey[] = journeySteps.filter((s) => s !== 'settled')
 
 /** The contractor's cheques each step opens. */
-export const chequesOf: Partial<Record<StepKey, number[]>> = { preparation: [60], handover: [80, 90], dues: [100] }
+export const chequesOf: Partial<Record<StepKey, number[]>> = { contract: [60], handover: [80, 90], dues: [100] }
 
 /** What is ticked off on the site's page, with today as its day; everything else is asked in a small form. */
 const tickable: FactKey[] = [

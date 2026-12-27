@@ -44,11 +44,13 @@ public enum StageBlocker
     FundsNotReceived,
     /// <summary>Air conditioning 90%: the units have not been supplied and installed.</summary>
     NotInstalled,
-    /// <summary>60%: the site preparation is not finished.</summary>
-    NotPrepared,
+    /// <summary>60%: the drawings are not finished and approved, or the site is not received.</summary>
+    NotDrawn,
+    /// <summary>60%: the contractor and the estimate, which it is paid to and worked out from, are not recorded yet.</summary>
+    NoEstimate,
 }
 
-/// <summary>Whether the inspection found something on the site: the cables, a storage place, structural changes.</summary>
+/// <summary>Whether the inspection found something on the site: a cable, a storage place, structural changes.</summary>
 public enum FoundCheck
 {
     NotChecked = 0,

@@ -16,9 +16,15 @@ describe('taskCopy', () => {
   })
 
   it('speaks of the A/C supplier on its own track', () => {
-    const copy = taskCopy(task({ kind: TaskKind.RequestCheque, stage: 90, track: PaymentTrack.AirConditioning }), 30)
+    const copy = taskCopy(task({ kind: TaskKind.RequestCheque, stage: 90, track: PaymentTrack.AirConditioning, amount: 45000 }), 30)
     expect(copy.title.key).toBe('task.RequestCheque.ac')
     expect(copy.why.key).toBe('task.RequestCheque.why.ac90')
+  })
+
+  it('asks for the A/C invoice first when its cheque has no amount', () => {
+    const copy = taskCopy(task({ kind: TaskKind.RequestCheque, stage: 90, track: PaymentTrack.AirConditioning }), 30)
+    expect(copy.title.key).toBe('task.AcInvoice.title')
+    expect(copy.action).toMatchObject({ flow: { kind: 'acInvoice', siteId: 'site-1' } })
   })
 
   it('shows an overdue cheque as a problem, with the limit it passed, and records it arrived', () => {
@@ -53,6 +59,7 @@ describe('taskCopy', () => {
     const step = (kind: TaskKind) => taskCopy(task({ kind }), 30).action
     expect(step(TaskKind.RecordInspection)).toMatchObject({ flow: { kind: 'step', step: 'inspection' } })
     expect(step(TaskKind.FinishDrawings)).toMatchObject({ flow: { kind: 'step', step: 'drawings' } })
+    expect(step(TaskKind.RecordContractor)).toMatchObject({ flow: { kind: 'step', step: 'contract' } })
     expect(step(TaskKind.FinishPreparation)).toMatchObject({ flow: { kind: 'step', step: 'preparation' } })
     expect(step(TaskKind.RecordInstallation)).toMatchObject({ flow: { kind: 'step', step: 'installation' } })
   })
@@ -63,9 +70,9 @@ describe('taskCopy', () => {
     const said = (locale: unknown, key: string) => at(locale, key) ?? at(locale, `${key}_other`)
     for (const kind of Object.values(TaskKind))
       for (const track of Object.values(PaymentTrack))
-        for (const urgency of Object.values(TaskUrgency)) {
+        for (const [urgency, amount] of Object.values(TaskUrgency).flatMap((u) => [[u, undefined], [u, 1]] as const)) {
           const stage = track === PaymentTrack.AirConditioning ? 100 : 90
-          const copy = taskCopy(task({ kind, track, urgency, stage }), 30)
+          const copy = taskCopy(task({ kind, track, urgency, stage, amount }), 30)
           for (const key of [copy.title.key, copy.why.key, copy.action?.label.key ?? copy.title.key])
             for (const locale of [ar, en]) expect(said(locale, key), key).toBeTypeOf('string')
         }

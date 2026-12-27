@@ -71,6 +71,8 @@ function FlowBody({ flow }: { flow: Flow }) {
       return <DuesCatchUpFlow contracts={flow.contracts} />
     case 'facts':
       return <WithSite id={flow.siteId}>{(site) => <FactsFlow site={site} facts={flow.facts} />}</WithSite>
+    case 'acInvoice':
+      return <WithSite id={flow.siteId}>{(site) => <FactsFlow site={site} facts={['acUnits', 'acInvoiceNumber']} />}</WithSite>
     case 'step':
       return <WithSite id={flow.siteId}>{(site) => <FactsFlow site={site} facts={factsOfStep(site, flow.step)} step={flow.step} />}</WithSite>
   }
@@ -139,7 +141,7 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
   const [name, setName] = useState('')
   const [engineerId, setEngineerId] = useState<string>()
   const [deviceModel, setDeviceModel] = useState('')
-  // Asked for only when the site is added from a contractor's own page; otherwise the preparation names one.
+  // Asked for only when the site is added from a contractor's own page; otherwise one is named after the drawings.
   const [contractorId, setContractorId] = useState(initialContractor)
 
   const create = useMutation({

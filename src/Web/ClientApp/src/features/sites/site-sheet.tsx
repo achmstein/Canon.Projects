@@ -546,7 +546,8 @@ function History({ id }: { id: string }) {
   const value = (name: string, v: string | undefined) => {
     if (v == null || v === '') return '—'
     if (name.endsWith('.Status')) return t(`payment.${v}`)
-    if (name === 'Cables' || name === 'Storage' || name === 'StructuralChanges') return t(`foundCheck.${v}`)
+    // Both cables were one answer, "Cables", for a while.
+    if (['Cables', 'PowerCable', 'EarthingCable', 'Storage', 'StructuralChanges'].includes(name)) return t(`foundCheck.${v}`, { defaultValue: v })
     if (name === 'AcCondition') return t(`acCheck.${v}`)
     if (name === 'EpoxySupply') return t(`epoxySupply.${v}`)
     if (v === 'true') return t('common.yes')

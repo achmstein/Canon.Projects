@@ -14,6 +14,8 @@ export type Flow =
   /** Several contracts waiting on their dues, answered on one screen: one site of each, to record it on. */
   | { kind: 'duesCatchUp'; contracts: { siteId: string; contractNumber?: string; siteName?: string; count: number }[] }
   | { kind: 'facts'; siteId: string; facts: FactKey[] }
+  /** The air conditioning supplier's invoice, once its first cheque is due. */
+  | { kind: 'acInvoice'; siteId: string }
   /** One of the site's steps, asking for whatever it still lacks. */
   | { kind: 'step'; siteId: string; step: WorkStep }
 
@@ -56,9 +58,9 @@ export const startText = (flow: Flow): [key: string, values: { stage: number | '
 
 /**
  * What to do next on a site, as a flow, when there is something the user can do now: request a
- * cheque that is due, record the step it waits for (inspection, drawings, preparation, installation), confirm
+ * cheque that is due, record what it waits for (inspection, drawings, contractor and estimate, installation), confirm
  * the hand-over, record the contract dues or the A/C installation.
- * While a cheque is with others, the work on the site goes on: the installation, then the hand-over.
+ * While a cheque is with others, the work on the site goes on: the preparation, the installation, then the hand-over.
  * Nothing when the site only waits on others (the two months) or is settled.
  */
 export function suggestFor(site: SiteDto): Flow | undefined {
@@ -71,24 +73,30 @@ export function suggestFor(site: SiteDto): Flow | undefined {
     if (!current || current.status !== PaymentStatus.NotRequested) continue
     switch (current.blocker) {
       case StageBlocker.None:
+        // The supplier's cheque is worked out from its invoice, which only comes after the installation.
+        if (track === PaymentTrack.AirConditioning && !current.amountKnown) return { kind: 'acInvoice', siteId: site.id }
         return { kind: 'cheque', siteId: site.id, track, stage: current.stage, action: PaymentAction.Request }
       case StageBlocker.NotDelivered:
-        return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
-      case StageBlocker.NotPrepared:
-        return { kind: 'step', siteId: site.id, step: !site.inspectionPassed ? 'inspection' : !site.drawingsPassed ? 'drawings' : 'preparation' }
+      case StageBlocker.NotDrawn:
+      case StageBlocker.NoEstimate:
+        return workFlow(site)
       case StageBlocker.FundsNotReceived:
         return { kind: 'dues', siteId: site.id }
       case StageBlocker.NotInstalled:
-        return site.drawingsPassed
-          ? { kind: 'facts', siteId: site.id, facts: ['acInstalledOn'] }
-          : { kind: 'step', siteId: site.id, step: site.inspectionPassed ? 'drawings' : 'inspection' }
+        // Part of the preparation: asked with it while that is open.
+        return site.preparationPassed ? { kind: 'facts', siteId: site.id, facts: ['acInstalledOn'] } : workFlow(site)
     }
   }
   return workFlow(site)
 }
 
-/** The work that can go on whatever its cheques wait for: the installation, then the hand-over. */
+/** The work on the site, whatever its cheques wait for: the first step not done yet, up to the hand-over. */
 export function workFlow(site: SiteDto): Flow | undefined {
-  if (!site.preparationPassed || site.isDelivered) return undefined
-  return site.installedOn ? { kind: 'handover', siteId: site.id } : { kind: 'step', siteId: site.id, step: 'installation' }
+  if (site.isDelivered) return undefined
+  const step = (step: WorkStep): Flow => ({ kind: 'step', siteId: site.id, step })
+  if (!site.inspectionPassed) return step('inspection')
+  if (!site.drawingsPassed) return step('drawings')
+  if (!site.contractPassed) return step('contract')
+  if (!site.preparationPassed) return step('preparation')
+  return site.installedOn ? { kind: 'handover', siteId: site.id } : step('installation')
 }

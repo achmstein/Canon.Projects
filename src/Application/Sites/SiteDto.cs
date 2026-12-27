@@ -22,7 +22,7 @@ public sealed record StagePaymentDto(
 public sealed record SiteDto
 {
     public required Guid Id { get; init; }
-    /// <summary>None, with an empty name, until the preparation names a contractor.</summary>
+    /// <summary>None, with an empty name, until a contractor is named.</summary>
     public required Guid? ContractorId { get; init; }
     public required string ContractorName { get; init; } = "";
     public required Guid? EngineerId { get; init; }
@@ -50,9 +50,11 @@ public sealed record SiteDto
     public required decimal LeadGlass { get; init; }
     public required decimal AcUnits { get; init; }
     public required DateOnly? InspectedOn { get; init; }
-    public required FoundCheck Cables { get; init; }
+    public required FoundCheck PowerCable { get; init; }
+    public required FoundCheck EarthingCable { get; init; }
     public required string? CableNotes { get; init; }
     public required FoundCheck Storage { get; init; }
+    /// <summary>The day the device was stored there. None while it is not stored yet.</summary>
     public required DateOnly? StorageOn { get; init; }
     public required AcCheck AcCondition { get; init; }
     public required FoundCheck StructuralChanges { get; init; }
@@ -83,12 +85,14 @@ public sealed record SiteDto
     public required bool NeedsAc { get; init; }
     public required bool InspectionDone { get; init; }
     public required bool DrawingsDone { get; init; }
+    public required bool ContractDone { get; init; }
     public required bool PreparationDone { get; init; }
     /// <summary>The day the whole site was finished, once every part of the preparation is.</summary>
     public required DateOnly? PreparedOn { get; init; }
     /// <summary>The step is behind the site: finished, or the site moved on before the app asked for it.</summary>
     public required bool InspectionPassed { get; init; }
     public required bool DrawingsPassed { get; init; }
+    public required bool ContractPassed { get; init; }
     public required bool PreparationPassed { get; init; }
     public required DateOnly? EarthingCertificateOn { get; init; }
     public required DateOnly? LeakageCertificateOn { get; init; }
@@ -153,7 +157,8 @@ public sealed record SiteDto
             LeadGlass = s.LeadGlass,
             AcUnits = s.AcUnits,
             InspectedOn = s.InspectedOn,
-            Cables = s.Cables,
+            PowerCable = s.PowerCable,
+            EarthingCable = s.EarthingCable,
             CableNotes = s.CableNotes,
             Storage = s.Storage,
             StorageOn = s.StorageOn,
@@ -185,10 +190,12 @@ public sealed record SiteDto
             NeedsAc = s.NeedsAc,
             InspectionDone = s.InspectionDone,
             DrawingsDone = s.DrawingsDone,
+            ContractDone = s.ContractDone,
             PreparationDone = s.PreparationDone,
             PreparedOn = s.PreparedOn,
             InspectionPassed = s.InspectionPassed,
             DrawingsPassed = s.DrawingsPassed,
+            ContractPassed = s.ContractPassed,
             PreparationPassed = s.PreparationPassed,
             EarthingCertificateOn = s.EarthingCertificateOn,
             LeakageCertificateOn = s.LeakageCertificateOn,

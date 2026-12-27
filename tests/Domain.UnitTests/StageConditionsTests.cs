@@ -5,7 +5,7 @@ using Canon.Projects.Domain.Sites;
 namespace Canon.Projects.Domain.UnitTests;
 
 /// <summary>
-/// Each stage falls due on its own condition: 60% once the site is prepared, 80% on hand-over,
+/// Each stage falls due on its own condition: 60% once the site is received, 80% on hand-over,
 /// 90% two months after the hand-over, 100% once our money arrives from Japan.
 /// </summary>
 public class StageConditionsTests
@@ -13,7 +13,7 @@ public class StageConditionsTests
     private static readonly DateOnly Day = new(2026, 3, 10);
     private static readonly SystemSettings Settings = new();
 
-    private static Site NewSite() => new() { Name = "Site", FinalInvoice = 100_000m, PreparationWaived = true };
+    private static Site NewSite() => new() { Name = "Site", FinalInvoice = 100_000m, ContractorId = Guid.NewGuid(), PreparationWaived = true };
 
     private static Site PaidUpTo(Stage last, DateOnly on)
     {
@@ -59,22 +59,34 @@ public class StageConditionsTests
     }
 
     [Test]
-    public void Stage60_WaitsForThePreparation()
+    public void Stage60_WaitsForTheDrawingsAndTheContract_ButNotForThePreparation()
     {
         var site = new Site
         {
-            Name = "Site", FinalInvoice = 100_000m,
-            ContractorId = Guid.NewGuid(), EstimateNumber = "12", EstimateSubmittedOn = Day, WorksStartedOn = Day,
-            EpoxyDoneOn = Day, LeadGlassDoneOn = Day, DeskDoneOn = Day, AcInstalledOn = Day, KeysReceivedOn = Day, EarthingCertificateOn = Day,
+            Name = "Site", PreliminaryEstimate = 100_000m,
+            PreliminaryDrawing = true, RadiologyApprovedOn = Day.AddDays(3), HospitalApprovedOn = Day, ExecutiveDrawing = true,
         };
 
-        site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NotPrepared);
+        site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NotDrawn);
+        site.DrawingsDoneOn.ShouldBeNull();
         Metrics(site, Day).Alerts.ShouldNotContain(SiteAlert.ChequeDue);
-        Should.Throw<DomainException>(() => site.RequestCheque(Stage.S60, Day)).Code.ShouldBe("NotPrepared");
+        Should.Throw<DomainException>(() => site.RequestCheque(Stage.S60, Day)).Code.ShouldBe("NotDrawn");
 
-        site.SiteFinishedOn = Day.AddDays(3);
+        site.SiteReceivedOn = Day.AddDays(5);
+        site.ExecutiveDrawing = false;
+        site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NotDrawn);
 
-        site.PreparedOn.ShouldBe(Day.AddDays(3));
+        site.ExecutiveDrawing = true;
+
+        site.DrawingsDoneOn.ShouldBe(Day.AddDays(5));
+        site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NoEstimate);
+        Should.Throw<DomainException>(() => site.RequestCheque(Stage.S60, Day)).Code.ShouldBe("NoEstimate");
+
+        site.ContractorId = Guid.NewGuid();
+        site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NoEstimate);
+        (site.EstimateNumber, site.EstimateSubmittedOn) = ("12", Day);
+
+        site.PreparationPassed.ShouldBeFalse();
         site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.None);
         Metrics(site, Day).Alerts.ShouldContain(SiteAlert.ChequeDue);
         Should.NotThrow(() => site.RequestCheque(Stage.S60, Day));

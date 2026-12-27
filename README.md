@@ -21,7 +21,7 @@ A stage's cheque can be requested only once the stage is due:
 
 | Stage | Falls due |
 |-------|-----------|
-| 60%   | when the site preparation is finished |
+| 60%   | when the executive drawing is done, the site is received and the contractor and the estimate are recorded; the preparation does not wait for it to be paid |
 | 80%   | when the site is marked handed over |
 | 90%   | two months after the hand-over |
 | 100%  | when the day the contract dues were received is recorded |
@@ -32,7 +32,7 @@ A site whose next stage is due and not yet requested carries the **Cheque due** 
 
 ## Today: the app's home
 
-The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, inspections, drawings, preparations and installations to record, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, engineer and device model (it has no contractor until its preparation); every other fact is asked for when its step comes, from the site's journey (Inspection → Drawings and site receipt → Site preparation → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
+The home page lists the day's tasks, worked out from the sites' own facts by `TodayTasks` (`src/Application/Today`): cheques due to request, cheques overdue or awaited, inspections, drawings, preparations and installations to record, hand-overs and contract dues to confirm, missing facts and epoxy stock. Each task says why it is there, and its button opens a short guided flow (`ClientApp/src/features/flows`). A new site needs only its name, engineer and device model (its contractor and estimate are asked for once the drawings are done and the site received, for the 60% cheque); every other fact is asked for when its step comes, from the site's journey (Inspection → Drawings and site receipt → Contractor and estimate → Site preparation → Installation → Hand-over → Contract dues → Settled). The figures are under Reports.
 
 The site's page opens with a *Now* card (`site-now.tsx`): the one thing to do, why, and the button that does it. Under it are three tabs: Steps (`journey-stepper.tsx`: the current step open, preparation items ticked off with today's date, each step beside the cheques it opens), Money and Documents. History and editing everything at once are in the ⋯ menu.
 
@@ -40,9 +40,10 @@ The site's page opens with a *Now* card (`site-now.tsx`): the one thing to do, w
 
 Each step can be recorded only once the one before it is finished (`Site.EnsureStepOrder`):
 
-- **Inspection** (المعاينة): its day; the power and earthing cables (there, with notes on the cable and breaker, or not: the electricity and earthing letter is offered); a storage place, with its date; the air conditioning (acceptable, or not, with the reason); and whether structural changes are needed.
-- **Drawings and site receipt** (الرسم الهندسي واستلام الموقع): the preliminary and executive drawings, ticked without a day, and the client's approval from both the General Administration of Radiology and the hospital, each with its day. The day the site was received is kept when known; nothing waits for it.
-- **Site preparation** (تجهيز الموقع): the contractor; the preliminary estimate's number and the day it was submitted; the start of the works; lead glass, desk, epoxy, keys, air conditioning and the earthing certificate, each with its day; and the third-party items the site needs (ECG, UPS, Injector, Vitrea). The air conditioning is left out when the inspection accepted what is there and the site has no supplier. Last comes the day the whole site was finished, once every other item is in. The contract number, the estimate's amount and the day the device entered are asked for here too, but nothing waits for them.
+- **Inspection** (المعاينة): its day; the power cable (with notes on the cable and breaker when it is there) and the earthing cable, each there or not (when either is not, the electricity and earthing letter is offered); a storage place, with the day the device was stored there, or none while it is not; the air conditioning (acceptable, or not, with the reason); and whether structural changes are needed.
+- **Drawings and site receipt** (الرسم الهندسي واستلام الموقع): the preliminary and executive drawings, ticked without a day, and the client's approval from both the General Administration of Radiology and the facility (الجهة), each with its day. Last comes the day the site was received, which the 60% cheque and the preparation wait for. The step says which of these it is waiting for.
+- **Contractor and estimate** (المقاول والمقايسة): the contractor, and the preliminary estimate's number, the day it was submitted and its amount. The 60% cheque and the preparation wait for these; the contract number is asked for here too, but nothing waits for it.
+- **Site preparation** (تجهيز الموقع): the start of the works; lead glass, epoxy, keys, air conditioning and the earthing certificate, each with its day; the desk, which is optional; and the third-party items the site needs (ECG, UPS, Injector, Vitrea). The air conditioning is left out when the inspection accepted what is there and the site has no supplier. Its supplier is named here; the supplier's invoice is asked for once the units are installed, when its first cheque falls due. Last comes the day the whole site was finished, once every other item is in. The day the device entered is asked for here too, but nothing waits for it.
 - **Installation**: model, serial number and installation date. Once the date is in, Today asks for the final invoice.
 - **Hand-over**: its day starts the two-month wait and the warranty, whose length is asked for here. A site handed over without a day counts its warranty from the installation.
 

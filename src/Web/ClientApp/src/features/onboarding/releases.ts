@@ -9,6 +9,32 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    id: '2026-12-27',
+    items: [
+      {
+        title: { ar: 'شيك 60% قبل تجهيز الموقع', en: 'The 60% before the preparation' },
+        body: {
+          ar: 'بعد الرسم التنفيذي واستلام الموقع سجّل المقاول والمقايسة في خطوتهما الجديدة، ثم اطلب شيك 60%. ويستمر التجهيز دون انتظار صرفه.',
+          en: 'Once the executive drawing is done and the site received, record the contractor and the estimate in their own new step, then request the 60% cheque. The preparation goes on without waiting for it.',
+        },
+      },
+      {
+        title: { ar: 'معاينة أدق', en: 'A closer inspection' },
+        body: {
+          ar: 'سؤال لكابل الكهرباء وسؤال للكابل الأرضي. وإن وُجد مكان للتشوين ولم يُشوَّن الجهاز بعد، فاترك التاريخ لاحقًا.',
+          en: 'The power cable and the earthing cable are asked about separately. If there is a storage place but the device is not stored yet, leave the date for later.',
+        },
+      },
+      {
+        title: { ar: 'فاتورة التكييفات لاحقًا', en: 'The A/C invoice comes later' },
+        body: {
+          ar: 'في التجهيز يكفي اسم مورد التكييفات وتاريخ التركيب، وتُطلب الفاتورة عند استحقاق شيكه الأول. والمكتب (Desk) ورقم الفاتورة اختياريان.',
+          en: "The preparation only needs the A/C supplier's name and the installation date; the invoice is asked for when its first cheque is due. The desk and the invoice number are optional.",
+        },
+      },
+    ],
+  },
+  {
     id: '2026-12-23',
     items: [
       {

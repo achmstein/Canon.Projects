@@ -19,7 +19,9 @@ describe('facts', () => {
 
   it('holds a screen back while something begun on it is not finished', () => {
     const v = (over: Partial<SiteFieldValues>) => over as SiteFieldValues
-    expect(incomplete('storage', v({ storage: FoundCheck.Found }))).toBe(true)
+    // There is a place, and the device is not stored there yet.
+    expect(incomplete('storage', v({ storage: FoundCheck.Found }))).toBe(false)
+    expect(incomplete('storage', v({ storage: FoundCheck.Found, storageOn: '' }))).toBe(true)
     expect(incomplete('storage', v({ storage: FoundCheck.Found, storageOn: '2026-05-01' }))).toBe(false)
     expect(incomplete('storage', v({ storage: FoundCheck.NotFound }))).toBe(false)
     expect(incomplete('acCondition', v({ acCondition: AcCheck.Rejected }))).toBe(true)

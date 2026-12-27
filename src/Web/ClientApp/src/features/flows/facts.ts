@@ -4,15 +4,16 @@ import { type SiteFieldValues } from '@/features/sites/site-fields'
 
 /** The facts asked together, one small group per screen, in the order they come up on a site. */
 export const factGroups: FactKey[][] = [
-  ['inspectedOn', 'cables'],
+  ['inspectedOn', 'powerCable', 'earthingCable'],
   ['storage'],
   ['acCondition', 'structuralChanges', 'inspectionNotes'],
   ['preliminaryDrawing', 'radiologyApprovedOn', 'hospitalApprovedOn', 'executiveDrawing', 'siteReceivedOn'],
   ['contractor', 'contractNumber'],
   ['estimateNumber', 'estimateSubmittedOn', 'preliminaryEstimate'],
-  ['worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'epoxyDoneOn'],
+  ['worksStartedOn', 'leadGlassDoneOn', 'epoxyDoneOn', 'deskDoneOn'],
   ['thirdParty'],
-  ['keysReceivedOn', 'acInstalledOn', 'earthingCertificateOn', 'deviceEnteredOn'],
+  ['acSupplier', 'acInstalledOn'],
+  ['keysReceivedOn', 'earthingCertificateOn', 'deviceEnteredOn'],
   ['siteFinishedOn'],
   ['epoxy'],
   ['deviceModel', 'deviceSerial'],
@@ -20,8 +21,7 @@ export const factGroups: FactKey[][] = [
   ['installedOn'],
   ['finalInvoice', 'invoiceNumber'],
   ['warrantyMonths'],
-  ['acSupplier', 'acUnits'],
-  ['acInvoiceNumber'],
+  ['acUnits', 'acInvoiceNumber'],
   ['leakageCertificateOn'],
 ]
 
@@ -47,7 +47,8 @@ export const factLabel: Record<FactKey, string> = {
   acInstalledOn: 'preparation.ac',
   keysReceivedOn: 'sites.keysReceivedOn',
   inspectedOn: 'inspection.on',
-  cables: 'inspection.cables',
+  powerCable: 'inspection.powerCable',
+  earthingCable: 'inspection.earthingCable',
   storage: 'inspection.storage',
   structuralChanges: 'inspection.structural',
   acCondition: 'inspection.ac',
@@ -75,7 +76,8 @@ export const factLabel: Record<FactKey, string> = {
 export function incomplete(fact: FactKey, values: SiteFieldValues): boolean {
   switch (fact) {
     case 'storage':
-      return values.storage === FoundCheck.Found && !values.storageOn
+      // No day at all means later; an empty one is still being typed.
+      return values.storage === FoundCheck.Found && values.storageOn === ''
     case 'thirdParty':
       return thirdParty.some((p) => values[p.done] === '')
     case 'acCondition':

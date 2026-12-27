@@ -9,7 +9,7 @@ namespace Canon.Projects.Application.Sites.Commands;
 
 public abstract record SiteFields
 {
-    /// <summary>None on a new site: the preparation names one. Once named it can be changed, not taken off.</summary>
+    /// <summary>None on a new site: one is named for the 60% cheque. Once named it can be changed, not taken off.</summary>
     public Guid? ContractorId { get; init; }
     public Guid? EngineerId { get; init; }
     public string Name { get; init; } = "";
@@ -29,7 +29,8 @@ public abstract record SiteFields
     public decimal? PreliminaryEstimate { get; init; }
     public decimal? FinalInvoice { get; init; }
     public DateOnly? InspectedOn { get; init; }
-    public FoundCheck Cables { get; init; }
+    public FoundCheck PowerCable { get; init; }
+    public FoundCheck EarthingCable { get; init; }
     public string? CableNotes { get; init; }
     public FoundCheck Storage { get; init; }
     public DateOnly? StorageOn { get; init; }
@@ -90,8 +91,9 @@ public abstract record SiteFields
         site.PreliminaryEstimate = PreliminaryEstimate;
         site.FinalInvoice = FinalInvoice;
         site.InspectedOn = InspectedOn;
-        site.Cables = Cables;
-        site.CableNotes = Cables == FoundCheck.Found ? Text.Clean(CableNotes) : null;
+        site.PowerCable = PowerCable;
+        site.EarthingCable = EarthingCable;
+        site.CableNotes = PowerCable == FoundCheck.Found ? Text.Clean(CableNotes) : null;
         site.Storage = Storage;
         site.StorageOn = Storage == FoundCheck.Found ? StorageOn : null;
         site.AcCondition = AcCondition;
@@ -163,10 +165,10 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
             .When(x => x.ContractorId is not null)
             .WithMessage("اختر المقاول");
         RuleFor(x => x.HandoverHold).MaximumLength(300);
-        RuleFor(x => x.Cables).IsInEnum();
+        RuleFor(x => x.PowerCable).IsInEnum();
+        RuleFor(x => x.EarthingCable).IsInEnum();
         RuleFor(x => x.CableNotes).MaximumLength(300);
         RuleFor(x => x.Storage).IsInEnum();
-        RuleFor(x => x.StorageOn).NotNull().When(x => x.Storage == FoundCheck.Found).WithMessage("حدّد تاريخ مكان التشوين");
         RuleFor(x => x.StructuralChanges).IsInEnum();
         RuleFor(x => x.EstimateNumber).MaximumLength(100);
         RuleFor(x => x.SiteFinishedOn).GreaterThanOrEqualTo(x => x.WorksStartedOn)

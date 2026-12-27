@@ -16,7 +16,8 @@ import { useSaveFacts } from './use-save-facts'
 
 const factIcon: Record<FactKey, LucideIcon> = {
   inspectedOn: CalendarDays,
-  cables: Plug,
+  powerCable: Plug,
+  earthingCable: Zap,
   storage: Package,
   acCondition: AirVent,
   structuralChanges: Hammer,
@@ -136,7 +137,7 @@ export function StepFacts({
                   icon={factIcon[f]}
                   iconClassName={cn('transition-colors', value && 'bg-success/15 text-success')}
                   label={t(factLabel[f])}
-                  hint={f === 'cables' ? site.cableNotes : undefined}
+                  hint={f === 'powerCable' ? site.cableNotes : undefined}
                   value={value}
                   ltr={ltr.includes(f)}
                   placeholder={canEdit ? t('journey.add') : '—'}

@@ -13,6 +13,7 @@ import {
   Landmark,
   type LucideIcon,
   PackageOpen,
+  Signature,
   Snowflake,
   TrendingDown,
 } from 'lucide-react'
@@ -74,6 +75,15 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         action: arrived,
       }
     case TaskKind.RequestCheque:
+      // The supplier's cheque is worked out from its invoice, which only comes after the installation.
+      if (task.track === PaymentTrack.AirConditioning && task.amount == null)
+        return {
+          icon: FileText,
+          tone: 'attention',
+          title: { key: 'task.AcInvoice.title', values: v },
+          why: { key: 'task.AcInvoice.why', values: v },
+          action: { label: { key: 'task.action.add' }, flow: { kind: 'acInvoice', siteId } },
+        }
       return {
         icon: Banknote,
         tone: 'attention',
@@ -104,6 +114,14 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         title: { key: 'task.FinishDrawings.title', values: v },
         why: { key: 'task.FinishDrawings.why', values: v },
         action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'drawings' } },
+      }
+    case TaskKind.RecordContractor:
+      return {
+        icon: Signature,
+        tone: 'attention',
+        title: { key: 'task.RecordContractor.title', values: v },
+        why: { key: 'task.RecordContractor.why', values: v },
+        action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'contract' } },
       }
     case TaskKind.FinishPreparation:
       return {

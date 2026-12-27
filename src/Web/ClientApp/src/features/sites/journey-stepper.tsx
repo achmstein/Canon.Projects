@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { chequesOf, type FactKey, isSkipped, type JourneyStep, journeyOf, shownSteps, thirdParty } from './journey'
+import { chequesOf, drawingsWaitFor, type FactKey, isSkipped, type JourneyStep, journeyOf, shownSteps, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
 import { StepFacts, StepProgress } from './step-facts'
 
@@ -40,11 +40,12 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
     case 'earthingCertificateOn':
     case 'leakageCertificateOn':
       return site[key] ? date(site[key]) : undefined
-    case 'cables':
+    case 'powerCable':
+    case 'earthingCable':
     case 'storage':
     case 'structuralChanges': {
       if (site[key] === FoundCheck.NotChecked) return undefined
-      const more = key === 'storage' && site.storageOn ? date(site.storageOn) : undefined
+      const more = key === 'storage' && site.storage === FoundCheck.Found ? (site.storageOn ? date(site.storageOn) : t('inspection.storageLater')) : undefined
       return [t(`foundCheck.${site[key]}`), more].filter(Boolean).join(' · ')
     }
     case 'preliminaryDrawing':
@@ -79,7 +80,9 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
     case 'inspection':
       return step.state === 'done' ? t(`${k}.done`, { date: date(site.inspectedOn) }) : t(`${k}.current`)
     case 'drawings':
-      return t(step.state === 'done' ? `${k}.done` : `${k}.current`)
+      return t(step.state === 'done' ? `${k}.done` : `${k}.waiting.${drawingsWaitFor(site)}`)
+    case 'contract':
+      return step.state === 'done' ? t(`${k}.done`, { name: site.contractorName }) : t(`${k}.current`)
     case 'preparation':
       return step.state === 'done' ? t(`${k}.done`, { date: date(site.preparedOn) }) : t(`${k}.current`)
     case 'installation':
@@ -142,7 +145,7 @@ function StillNeeded({ facts }: { facts: FactKey[] }) {
 }
 
 /**
- * The site's road: Inspection → Drawings → Preparation → Installation → Hand-over → Contract dues,
+ * The site's road: Inspection → Drawings → Contractor and estimate → Preparation → Installation → Hand-over → Contract dues,
  * and the cheques each one opens. The current step is open; one that is done is a line that opens
  * to be looked at or put right; one to come is only its name.
  */

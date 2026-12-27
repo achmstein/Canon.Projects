@@ -2011,7 +2011,8 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     inspectedOn?: string | undefined;
-    cables?: FoundCheck;
+    powerCable?: FoundCheck;
+    earthingCable?: FoundCheck;
     cableNotes?: string | undefined;
     storage?: FoundCheck;
     storageOn?: string | undefined;
@@ -2086,7 +2087,8 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
             this.inspectedOn = _data["inspectedOn"];
-            this.cables = _data["cables"];
+            this.powerCable = _data["powerCable"];
+            this.earthingCable = _data["earthingCable"];
             this.cableNotes = _data["cableNotes"];
             this.storage = _data["storage"];
             this.storageOn = _data["storageOn"];
@@ -2159,7 +2161,8 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
         data["inspectedOn"] = this.inspectedOn;
-        data["cables"] = this.cables;
+        data["powerCable"] = this.powerCable;
+        data["earthingCable"] = this.earthingCable;
         data["cableNotes"] = this.cableNotes;
         data["storage"] = this.storage;
         data["storageOn"] = this.storageOn;
@@ -2221,7 +2224,8 @@ export interface ICreateSiteCommand {
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     inspectedOn?: string | undefined;
-    cables?: FoundCheck;
+    powerCable?: FoundCheck;
+    earthingCable?: FoundCheck;
     cableNotes?: string | undefined;
     storage?: FoundCheck;
     storageOn?: string | undefined;
@@ -3518,7 +3522,8 @@ export class SiteDto implements ISiteDto {
     leadGlass!: number;
     acUnits!: number;
     inspectedOn!: string | undefined;
-    cables!: FoundCheck;
+    powerCable!: FoundCheck;
+    earthingCable!: FoundCheck;
     cableNotes!: string | undefined;
     storage!: FoundCheck;
     storageOn!: string | undefined;
@@ -3550,10 +3555,12 @@ export class SiteDto implements ISiteDto {
     needsAc!: boolean;
     inspectionDone!: boolean;
     drawingsDone!: boolean;
+    contractDone!: boolean;
     preparationDone!: boolean;
     preparedOn!: string | undefined;
     inspectionPassed!: boolean;
     drawingsPassed!: boolean;
+    contractPassed!: boolean;
     preparationPassed!: boolean;
     earthingCertificateOn!: string | undefined;
     leakageCertificateOn!: string | undefined;
@@ -3628,7 +3635,8 @@ export class SiteDto implements ISiteDto {
             this.leadGlass = _data["leadGlass"];
             this.acUnits = _data["acUnits"];
             this.inspectedOn = _data["inspectedOn"];
-            this.cables = _data["cables"];
+            this.powerCable = _data["powerCable"];
+            this.earthingCable = _data["earthingCable"];
             this.cableNotes = _data["cableNotes"];
             this.storage = _data["storage"];
             this.storageOn = _data["storageOn"];
@@ -3660,10 +3668,12 @@ export class SiteDto implements ISiteDto {
             this.needsAc = _data["needsAc"];
             this.inspectionDone = _data["inspectionDone"];
             this.drawingsDone = _data["drawingsDone"];
+            this.contractDone = _data["contractDone"];
             this.preparationDone = _data["preparationDone"];
             this.preparedOn = _data["preparedOn"];
             this.inspectionPassed = _data["inspectionPassed"];
             this.drawingsPassed = _data["drawingsPassed"];
+            this.contractPassed = _data["contractPassed"];
             this.preparationPassed = _data["preparationPassed"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
@@ -3739,7 +3749,8 @@ export class SiteDto implements ISiteDto {
         data["leadGlass"] = this.leadGlass;
         data["acUnits"] = this.acUnits;
         data["inspectedOn"] = this.inspectedOn;
-        data["cables"] = this.cables;
+        data["powerCable"] = this.powerCable;
+        data["earthingCable"] = this.earthingCable;
         data["cableNotes"] = this.cableNotes;
         data["storage"] = this.storage;
         data["storageOn"] = this.storageOn;
@@ -3771,10 +3782,12 @@ export class SiteDto implements ISiteDto {
         data["needsAc"] = this.needsAc;
         data["inspectionDone"] = this.inspectionDone;
         data["drawingsDone"] = this.drawingsDone;
+        data["contractDone"] = this.contractDone;
         data["preparationDone"] = this.preparationDone;
         data["preparedOn"] = this.preparedOn;
         data["inspectionPassed"] = this.inspectionPassed;
         data["drawingsPassed"] = this.drawingsPassed;
+        data["contractPassed"] = this.contractPassed;
         data["preparationPassed"] = this.preparationPassed;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
@@ -3835,7 +3848,8 @@ export interface ISiteDto {
     leadGlass: number;
     acUnits: number;
     inspectedOn: string | undefined;
-    cables: FoundCheck;
+    powerCable: FoundCheck;
+    earthingCable: FoundCheck;
     cableNotes: string | undefined;
     storage: FoundCheck;
     storageOn: string | undefined;
@@ -3867,10 +3881,12 @@ export interface ISiteDto {
     needsAc: boolean;
     inspectionDone: boolean;
     drawingsDone: boolean;
+    contractDone: boolean;
     preparationDone: boolean;
     preparedOn: string | undefined;
     inspectionPassed: boolean;
     drawingsPassed: boolean;
+    contractPassed: boolean;
     preparationPassed: boolean;
     earthingCertificateOn: string | undefined;
     leakageCertificateOn: string | undefined;
@@ -3987,7 +4003,8 @@ export enum StageBlocker {
     WaitingPeriod = "WaitingPeriod",
     FundsNotReceived = "FundsNotReceived",
     NotInstalled = "NotInstalled",
-    NotPrepared = "NotPrepared",
+    NotDrawn = "NotDrawn",
+    NoEstimate = "NoEstimate",
 }
 
 export class StagePaymentDto implements IStagePaymentDto {
@@ -4148,6 +4165,7 @@ export enum TaskKind {
     ConfirmHandover = "ConfirmHandover",
     RecordInspection = "RecordInspection",
     FinishDrawings = "FinishDrawings",
+    RecordContractor = "RecordContractor",
     FinishPreparation = "FinishPreparation",
     RecordInstallation = "RecordInstallation",
     RecordFunds = "RecordFunds",
@@ -4648,7 +4666,8 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     inspectedOn?: string | undefined;
-    cables?: FoundCheck;
+    powerCable?: FoundCheck;
+    earthingCable?: FoundCheck;
     cableNotes?: string | undefined;
     storage?: FoundCheck;
     storageOn?: string | undefined;
@@ -4725,7 +4744,8 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.preliminaryEstimate = _data["preliminaryEstimate"];
             this.finalInvoice = _data["finalInvoice"];
             this.inspectedOn = _data["inspectedOn"];
-            this.cables = _data["cables"];
+            this.powerCable = _data["powerCable"];
+            this.earthingCable = _data["earthingCable"];
             this.cableNotes = _data["cableNotes"];
             this.storage = _data["storage"];
             this.storageOn = _data["storageOn"];
@@ -4800,7 +4820,8 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["preliminaryEstimate"] = this.preliminaryEstimate;
         data["finalInvoice"] = this.finalInvoice;
         data["inspectedOn"] = this.inspectedOn;
-        data["cables"] = this.cables;
+        data["powerCable"] = this.powerCable;
+        data["earthingCable"] = this.earthingCable;
         data["cableNotes"] = this.cableNotes;
         data["storage"] = this.storage;
         data["storageOn"] = this.storageOn;
@@ -4864,7 +4885,8 @@ export interface IUpdateSiteCommand {
     preliminaryEstimate?: number | undefined;
     finalInvoice?: number | undefined;
     inspectedOn?: string | undefined;
-    cables?: FoundCheck;
+    powerCable?: FoundCheck;
+    earthingCable?: FoundCheck;
     cableNotes?: string | undefined;
     storage?: FoundCheck;
     storageOn?: string | undefined;

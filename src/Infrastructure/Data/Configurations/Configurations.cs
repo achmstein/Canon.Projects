@@ -46,7 +46,8 @@ public class SiteConfiguration : IEntityTypeConfiguration<Site>
         b.Property(x => x.AcSupplier).HasMaxLength(200);
         b.Property(x => x.AcInvoiceNumber).HasMaxLength(100);
         b.Property(x => x.Notes).HasMaxLength(2000);
-        b.Property(x => x.Cables).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.PowerCable).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.EarthingCable).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.CableNotes).HasMaxLength(300);
         b.Property(x => x.Storage).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.StructuralChanges).HasConversion<string>().HasMaxLength(20);

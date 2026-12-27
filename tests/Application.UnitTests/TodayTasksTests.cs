@@ -29,9 +29,12 @@ public class TodayTasksTests
     private static void Inspect(Site site)
     {
         site.InspectedOn = Today;
-        site.Cables = site.Storage = site.StructuralChanges = FoundCheck.Found;
+        site.PowerCable = site.EarthingCable = site.Storage = site.StructuralChanges = FoundCheck.Found;
         site.AcCondition = AcCheck.Rejected;
     }
+
+    private static void Estimate(Site site) =>
+        (site.EstimateNumber, site.EstimateSubmittedOn, site.PreliminaryEstimate) = ("12", Today, 100_000m);
 
     private static List<TodayTask> Build(IEnumerable<Site> sites, IEnumerable<EpoxyReceipt>? receipts = null, decimal epoxyBalance = 100)
     {
@@ -41,9 +44,10 @@ public class TodayTasksTests
     }
 
     [Test]
-    public void FreshSite_AsksForInspection_ThenDrawings_ThenPreparation_ThenThe60()
+    public void FreshSite_AsksForInspection_ThenDrawings_ThenContractor_ThenThe60AndThePreparation()
     {
         var site = FreshSite();
+        site.Contractor = null;
         site.AcSupplier = "مورد";
         Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.RecordInspection);
 
@@ -51,20 +55,47 @@ public class TodayTasksTests
         Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishDrawings);
 
         site.PreliminaryDrawing = site.ExecutiveDrawing = true;
-        site.RadiologyApprovedOn = site.HospitalApprovedOn = Today;
-        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishPreparation);
+        site.HospitalApprovedOn = site.RadiologyApprovedOn = Today.AddDays(-9);
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishDrawings);
 
-        site.EstimateNumber = "12";
-        site.EstimateSubmittedOn = site.WorksStartedOn = site.EpoxyDoneOn = site.LeadGlassDoneOn = site.DeskDoneOn
-            = site.AcInstalledOn = site.KeysReceivedOn = site.EarthingCertificateOn = Today.AddDays(-9);
-        site.SiteFinishedOn = Today.AddDays(-4);
-        var cheque = Build([site]).Single(t => t.Track == PaymentTrack.Contractor);
-        cheque.Kind.ShouldBe(TaskKind.RequestCheque);
-        cheque.Days.ShouldBe(4);
+        site.SiteReceivedOn = Today.AddDays(-4);
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.RecordContractor);
+
+        site.Contractor = Contractor;
+        Estimate(site);
+        var tasks = Build([site]);
+        tasks.Select(t => t.Kind).ShouldBe([TaskKind.RequestCheque, TaskKind.FinishPreparation]);
+        tasks.ShouldAllBe(t => t.Days == 4);
     }
 
     [Test]
-    public void SiteWithNoContractorYet_IsAskedForItsInspection()
+    public void Preparation_GoesOnWhateverThe60ChequeWaitsFor_AndComesBeforeTheInstallation()
+    {
+        var site = FreshSite();
+        site.AcSupplier = "مورد";
+        Inspect(site);
+        site.PreliminaryDrawing = site.ExecutiveDrawing = true;
+        site.RadiologyApprovedOn = site.HospitalApprovedOn = site.SiteReceivedOn = Today.AddDays(-9);
+        Estimate(site);
+
+        site.RequestCheque(Stage.S60, Today);
+        Build([site]).Select(t => t.Kind).ShouldBe([TaskKind.FinishPreparation, TaskKind.ChequeWaiting]);
+
+        site.RecordPayment(Stage.S60, Today, "1");
+        Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishPreparation);
+
+        site.WorksStartedOn = site.EpoxyDoneOn = site.LeadGlassDoneOn
+            = site.AcInstalledOn = site.KeysReceivedOn = site.EarthingCertificateOn = Today.AddDays(-9);
+        site.SiteFinishedOn = Today.AddDays(-4);
+        var tasks = Build([site]);
+        tasks.Single(t => t.Track == PaymentTrack.Contractor).Kind.ShouldBe(TaskKind.RecordInstallation);
+        // The supplier's invoice is not in yet, so its cheque has no amount.
+        tasks.Single(t => t.Track == PaymentTrack.AirConditioning).ShouldSatisfyAllConditions(
+            t => t.Kind.ShouldBe(TaskKind.RequestCheque), t => t.Amount.ShouldBeNull());
+    }
+
+    [Test]
+    public void SiteWithNoEstimateYet_IsAskedForItsInspection()
     {
         var site = FreshSite();
         site.Contractor = null;
@@ -84,7 +115,7 @@ public class TodayTasksTests
     }
 
     [Test]
-    public void PreparedSite_AsksFor60Cheque()
+    public void OldSite_AsksFor60Cheque()
     {
         var tasks = Build([NewSite()]);
 
