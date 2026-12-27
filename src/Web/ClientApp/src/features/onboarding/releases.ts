@@ -9,8 +9,15 @@ export type Release = {
 
 export const releases: Release[] = [
   {
-    id: '2026-12-27',
+    id: '2026-12-27-2',
     items: [
+      {
+        title: { ar: 'يكفي اعتماد واحد للرسم', en: 'One approval is enough' },
+        body: {
+          ar: 'اعتماد الجهة أو اعتماد الإدارة العامة للأشعة: يكفي أحدهما لإكمال الرسم الهندسي، ويمكن تسجيل الاثنين.',
+          en: 'Approval from the facility or from the General Administration of Radiology completes the drawings. You can still record both.',
+        },
+      },
       {
         title: { ar: 'شيك 60% قبل تجهيز الموقع', en: 'The 60% before the preparation' },
         body: {

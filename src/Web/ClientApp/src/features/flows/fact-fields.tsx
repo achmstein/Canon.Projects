@@ -315,6 +315,7 @@ export function FactInput({
       )
     case 'radiologyApprovedOn':
     case 'hospitalApprovedOn':
+      return <CheckDate label={`${t(factLabel[fact])} (${t('drawings.either')})`} value={values[fact] ?? null} onValueChange={(v) => set({ [fact]: v ?? undefined })} />
     case 'siteReceivedOn':
     case 'worksStartedOn':
     case 'epoxyDoneOn':

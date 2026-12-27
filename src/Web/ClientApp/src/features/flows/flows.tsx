@@ -29,7 +29,7 @@ import { DateField } from '@/components/ui/date-field'
 import { SuggestField } from '@/components/ui/suggest-field'
 import { OptionSelect } from '@/components/option-select'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
-import { type FactKey, factsOfStep, journeyOf, partsDone, type WorkStep } from '@/features/sites/journey'
+import { approvalFacts, type FactKey, factsOfStep, journeyOf, partsDone, type WorkStep } from '@/features/sites/journey'
 import { LetterPrompt } from '@/features/sites/letter-prompt'
 import { type SiteFieldValues, siteFields, updateCommand } from '@/features/sites/site-fields'
 import { FactInput } from './fact-fields'
@@ -600,10 +600,12 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
     const partly = next?.kind === 'step' && next.step === step
     const done = step && !partly
     const missing = journeyOf(save.data).find((s) => s.key === step)?.missing ?? []
+    // Either approval is enough, so the two are named as one.
+    const lacking = [...new Set(missing.map((f) => t(approvalFacts.includes(f) ? 'drawings.approval' : factLabel[f])))]
     return (
       <FlowDone
         title={t(done ? `flow.stepDone.${step}` : 'flow.facts.done')}
-        detail={partly ? t('flow.stepDone.partly', { what: missing.map((f) => t(factLabel[f])).join(t('flow.comma')) }) : t('flow.facts.doneHint')}
+        detail={partly ? t('flow.stepDone.partly', { what: lacking.join(t('flow.comma')) }) : t('flow.facts.doneHint')}
         next={partly ? undefined : next}
       >
         {step === 'inspection' && <LetterPrompt site={save.data} canEdit />}

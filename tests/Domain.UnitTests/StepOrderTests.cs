@@ -74,7 +74,7 @@ public class StepOrderTests
         Edit(NewSite(), s => { Inspect(s); s.StructuralChanges = FoundCheck.NotChecked; Draw(s); }).ShouldBe("InspectionFirst");
         Edit(NewSite(), s => { Inspect(s); s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
         // Both sides of the client approve the drawings.
-        Edit(NewSite(), s => { Inspect(s); Draw(s); s.HospitalApprovedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); s.RadiologyApprovedOn = s.HospitalApprovedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); s.SiteReceivedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.PreliminaryEstimate = null; s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");

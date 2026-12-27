@@ -98,7 +98,7 @@ public class Site : BaseEntity
 
     /// <summary>
     /// Drawings and site receipt (الرسم الهندسي واستلام الموقع). The day of a drawing does not matter;
-    /// the client's approval has one from each of its two sides.
+    /// the client's approval does. It comes from the radiology administration, the facility, or both: one is enough.
     /// </summary>
     public bool PreliminaryDrawing { get; set; }
     public DateOnly? RadiologyApprovedOn { get; set; }
@@ -209,7 +209,7 @@ public class Site : BaseEntity
         InspectedOn is not null && PowerCable != FoundCheck.NotChecked && EarthingCable != FoundCheck.NotChecked && Storage != FoundCheck.NotChecked
         && AcCondition != AcCheck.NotChecked && StructuralChanges != FoundCheck.NotChecked;
 
-    public bool DrawingsDone => PreliminaryDrawing && RadiologyApprovedOn is not null && HospitalApprovedOn is not null && ExecutiveDrawing && SiteReceivedOn is not null;
+    public bool DrawingsDone => PreliminaryDrawing && (RadiologyApprovedOn ?? HospitalApprovedOn) is not null && ExecutiveDrawing && SiteReceivedOn is not null;
 
     /// <summary>The last day recorded of the approvals and the site receipt, once all of the step is done.</summary>
     public DateOnly? DrawingsDoneOn => DrawingsDone ? new[] { RadiologyApprovedOn, HospitalApprovedOn, SiteReceivedOn }.Max() : null;

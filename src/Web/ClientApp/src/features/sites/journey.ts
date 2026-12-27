@@ -69,11 +69,17 @@ export const needsLetter = (site: SiteDto) => cableMissing(site) && !site.prepar
 export const missingCables = (site: SiteDto): 'power' | 'earthing' | 'both' =>
   site.earthingCable !== FoundCheck.NotFound ? 'power' : site.powerCable !== FoundCheck.NotFound ? 'earthing' : 'both'
 
-/** What the drawings wait for, while they are not finished: a key under `journey.drawings.waiting`. */
-export function drawingsWaitFor(site: SiteDto): 'preliminary' | 'approvals' | 'facility' | 'radiology' | 'executive' | 'receipt' {
+/** The client's approval comes from the facility, the radiology administration, or both: one is enough. */
+export const approvalFacts: FactKey[] = ['radiologyApprovedOn', 'hospitalApprovedOn']
+export const isApproved = (site: Pick<SiteDto, 'radiologyApprovedOn' | 'hospitalApprovedOn'>) => !!(site.radiologyApprovedOn || site.hospitalApprovedOn)
+
+/** How many things a step still lacks: the two approvals count as one. */
+export const missingCount = (missing: FactKey[]) => missing.length - (approvalFacts.every((f) => missing.includes(f)) ? 1 : 0)
+
+/** What the drawings step waits for next, in the order it comes. */
+export function drawingsWaitFor(site: SiteDto): 'preliminary' | 'approvals' | 'executive' | 'receipt' {
   if (!site.preliminaryDrawing) return 'preliminary'
-  if (!site.hospitalApprovedOn) return site.radiologyApprovedOn ? 'facility' : 'approvals'
-  if (!site.radiologyApprovedOn) return 'radiology'
+  if (!isApproved(site)) return 'approvals'
   return site.executiveDrawing ? 'receipt' : 'executive'
 }
 
@@ -133,10 +139,11 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
       return site.acCondition === AcCheck.NotChecked
     case 'inspectionNotes':
       return site.acCondition === AcCheck.Rejected && !site.inspectionNotes
-    case 'inspectedOn':
-    case 'preliminaryDrawing':
     case 'radiologyApprovedOn':
     case 'hospitalApprovedOn':
+      return !isApproved(site)
+    case 'inspectedOn':
+    case 'preliminaryDrawing':
     case 'executiveDrawing':
     case 'siteReceivedOn':
     case 'estimateNumber':

@@ -898,9 +898,7 @@
       "title": "Drawings and site receipt",
       "waiting": {
         "preliminary": "Waiting for the preliminary drawing",
-        "approvals": "Waiting for the facility's and the General Administration's approval",
-        "facility": "Waiting for the facility's approval",
-        "radiology": "Waiting for the General Administration of Radiology's approval",
+        "approvals": "Waiting for approval from the facility or the General Administration of Radiology",
         "executive": "Waiting for the executive drawing",
         "receipt": "Waiting for the site receipt"
       },
@@ -1026,6 +1024,8 @@
     "preliminary": "Preliminary drawing",
     "radiology": "Approved by the General Administration of Radiology",
     "hospital": "Approved by the facility",
+    "either": "one is enough",
+    "approval": "Approval by the facility or the radiology administration",
     "executive": "Executive drawing",
     "received": "Site received",
     "ready": "Done"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase, type StagePaymentDto } from '@/web-api-client'
-import { chequesOf, drawingsWaitFor, factSections, factsOfStep, missingCables, tickPatch, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
+import { chequesOf, drawingsWaitFor, factSections, factsOfStep, missingCables, missingCount, tickPatch, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
 
 const payments = (paid: number[]) =>
   [60, 80, 90, 100].map((stage) => ({ stage, status: paid.includes(stage) ? PaymentStatus.Paid : PaymentStatus.NotRequested }) as StagePaymentDto)
@@ -169,8 +169,12 @@ describe('the order of the steps', () => {
   it('says what the drawings wait for', () => {
     expect(drawingsWaitFor(site())).toBe('preliminary')
     expect(drawingsWaitFor(site({ preliminaryDrawing: true }))).toBe('approvals')
-    expect(drawingsWaitFor(site({ preliminaryDrawing: true, radiologyApprovedOn: '2026-05-02' }))).toBe('facility')
-    expect(drawingsWaitFor(site({ preliminaryDrawing: true, hospitalApprovedOn: '2026-05-02' }))).toBe('radiology')
+    expect(missingCount(step(site(inspected), 'drawings').missing)).toBe(4)
+    for (const one of [{ radiologyApprovedOn: '2026-05-02' }, { hospitalApprovedOn: '2026-05-02' }]) {
+      const s = site({ ...inspected, preliminaryDrawing: true, ...one })
+      expect(drawingsWaitFor(s)).toBe('executive')
+      expect(step(s, 'drawings').missing).toEqual(['executiveDrawing', 'siteReceivedOn'])
+    }
     expect(drawingsWaitFor(site({ ...drawn, executiveDrawing: false }))).toBe('executive')
     expect(drawingsWaitFor(site({ ...drawn, siteReceivedOn: undefined }))).toBe('receipt')
     expect(step(site({ ...drawn, siteReceivedOn: undefined, drawingsDone: false, drawingsPassed: false }), 'drawings')).toMatchObject({ state: 'current', missing: ['siteReceivedOn'] })

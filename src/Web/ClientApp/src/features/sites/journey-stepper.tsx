@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { chequesOf, drawingsWaitFor, type FactKey, isSkipped, type JourneyStep, journeyOf, shownSteps, thirdParty } from './journey'
+import { chequesOf, drawingsWaitFor, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
 import { StepFacts, StepProgress } from './step-facts'
 
@@ -211,7 +211,7 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
                 <div>{heading}</div>
               )}
               <StepCheques step={step} site={site} />
-              {step.key === current && step.missing.length > 0 && facts.length + step.missing.length > 1 && <StepProgress done={recorded} total={recorded + step.missing.length} />}
+              {step.key === current && step.missing.length > 0 && facts.length + step.missing.length > 1 && <StepProgress done={recorded} total={recorded + missingCount(step.missing)} />}
               {step.key === 'inspection' && (
                 <div className='mt-2 empty:hidden'>
                   <LetterPrompt site={site} canEdit={canEdit} />

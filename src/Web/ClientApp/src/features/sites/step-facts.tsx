@@ -11,7 +11,7 @@ import { TickRow } from '@/components/ui/tick-row'
 import { ListGroup, ListRow } from '@/components/ui/list-group'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
-import { type FactKey, factSections, isTickable, type JourneyStep, lockedBy, thirdParty, tickPatch } from './journey'
+import { approvalFacts, type FactKey, factSections, isTickable, type JourneyStep, lockedBy, thirdParty, tickPatch } from './journey'
 import { useSaveFacts } from './use-save-facts'
 
 const factIcon: Record<FactKey, LucideIcon> = {
@@ -106,7 +106,12 @@ export function StepFacts({
                 return (
                   <TickRow
                     key={f}
-                    label={t(factLabel[f])}
+                    label={
+                      <>
+                        {t(factLabel[f])}
+                        {!value && approvalFacts.includes(f) && <span className='text-xs text-muted-foreground'> ({t('drawings.either')})</span>}
+                      </>
+                    }
                     value={value}
                     disabled={!canEdit || save.isPending}
                     onTick={() => save.mutate(tickPatch(f, today()))}

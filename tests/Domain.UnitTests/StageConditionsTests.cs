@@ -58,6 +58,22 @@ public class StageConditionsTests
         Metrics(site, Day).Tranches.Select(t => t.Amount).ShouldBe([90_000m, 0m, 0m, 10_000m]);
     }
 
+    [TestCase(true, false, true)]
+    [TestCase(false, true, true)]
+    [TestCase(true, true, true)]
+    [TestCase(false, false, false)]
+    public void Drawings_NeedOneOfTheTwoApprovals(bool radiology, bool facility, bool done)
+    {
+        var site = new Site
+        {
+            Name = "Site", PreliminaryDrawing = true, ExecutiveDrawing = true, SiteReceivedOn = Day,
+            RadiologyApprovedOn = radiology ? Day : null, HospitalApprovedOn = facility ? Day : null,
+        };
+
+        site.DrawingsDone.ShouldBe(done);
+        site.DrawingsDoneOn.ShouldBe(done ? Day : null);
+    }
+
     [Test]
     public void Stage60_WaitsForTheDrawingsAndTheContract_ButNotForThePreparation()
     {
