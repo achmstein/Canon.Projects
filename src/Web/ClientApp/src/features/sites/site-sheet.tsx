@@ -40,7 +40,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { missingFor, siteDocumentUrl, siteDocuments, type SiteDocument } from '@/features/print/site-documents'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
 import { type SiteTab, useFlow } from '@/features/flows/flow-store'
-import { type FactKey } from './journey'
+import { chequeShare, type FactKey } from './journey'
 import { JourneyStepper } from './journey-stepper'
 import { SiteForm } from './site-form'
 import { SiteNow } from './site-now'
@@ -239,20 +239,21 @@ function ReceivedPapers({ site, canEdit }: { site: SiteDto; canEdit: boolean }) 
   const { t } = useTranslation()
   const { start } = useFlow()
   const papers = [
-    ['earthingCertificateOn', 'earthing'],
-    ['leakageCertificateOn', 'leakage'],
+    ['earthingCertificateOn', 'earthing', false],
+    ['trainingCertificateOn', 'training', true],
+    ['leakageCertificateOn', 'leakage', true],
   ] as const
   return (
     <ListGroup title={t('documents.received')}>
-      {papers.map(([key, name]) => (
+      {papers.map(([key, name, optional]) => (
         <ListRow
           key={key}
           icon={site[key] ? FileCheck2 : FileWarning}
-          iconClassName={site[key] ? 'bg-success/15 text-success' : 'bg-warning/20 text-warning-foreground'}
+          iconClassName={site[key] ? 'bg-success/15 text-success' : optional ? undefined : 'bg-warning/20 text-warning-foreground'}
           label={t(`documents.${name}`)}
-          hint={site[key] ? t('documents.receivedOn', { date: date(site[key]) }) : t('documents.notReceived')}
+          hint={site[key] ? t('documents.receivedOn', { date: date(site[key]) }) : t(optional ? 'cheque.optional' : 'documents.notReceived')}
           placeholder={canEdit ? (site[key] ? t('common.edit') : t('journey.add')) : undefined}
-          missing={!site[key]}
+          missing={!site[key] && !optional}
           onClick={canEdit ? () => start({ kind: 'facts', siteId: site.id, facts: [key] }) : undefined}
         />
       ))}
@@ -268,8 +269,8 @@ function DocumentList({ site, docs, canEdit, title, footer }: { site: SiteDto; d
   const fill = (missing: string[]) => {
     const facts = missing.filter((m) => m !== 'handover') as FactKey[]
     if (facts.length) return () => start({ kind: 'facts', siteId: site.id, facts })
-    if (site.installedOn) return () => start({ kind: 'handover', siteId: site.id })
-    return site.preparationPassed ? () => start({ kind: 'step', siteId: site.id, step: 'installation' }) : undefined
+    if (site.installationPassed) return () => start({ kind: 'handover', siteId: site.id })
+    return site.entryPassed ? () => start({ kind: 'step', siteId: site.id, step: 'installation' }) : undefined
   }
   return (
     <ListGroup title={title} footer={footer}>
@@ -411,7 +412,7 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
                   !paid && !requested && !isCurrent && 'border-2 border-dashed border-border bg-background text-muted-foreground'
                 )}
               >
-                {paid ? <Check className='size-4' /> : p.stage}
+                {paid ? <Check className='size-4' /> : chequeShare(track, p.stage)}
               </span>
 
               <div
@@ -422,7 +423,7 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
                 )}
               >
                 <div className='flex items-start justify-between gap-3'>
-                  <span className={cn('text-sm font-semibold', !paid && !isCurrent && 'font-medium text-muted-foreground')}>{t('dashboard.tranche', { stage: p.stage })}</span>
+                  <span className={cn('text-sm font-semibold', !paid && !isCurrent && 'font-medium text-muted-foreground')}>{t('dashboard.tranche', { stage: chequeShare(track, p.stage) })}</span>
                   {p.amountKnown ? (
                     <span className={cn('text-base leading-5 font-semibold tabular-nums', !paid && !isCurrent && 'text-muted-foreground')}>{money(p.amount)}</span>
                   ) : (
@@ -503,7 +504,7 @@ function PaymentTimeline({ site, track, canEdit }: { site: SiteDto; track: Track
       <ConfirmDialog
         open={!!undoing}
         onOpenChange={(open) => !open && setUndoing(undefined)}
-        title={t('cheque.undoTitle', { stage: undoing?.stage })}
+        title={t('cheque.undoTitle', { stage: undoing && chequeShare(track, undoing.stage) })}
         desc={undoing?.status === PaymentStatus.Paid ? t('cheque.undoPaid') : t('cheque.undoRequested')}
         confirmText={t('cheque.undo')}
         isLoading={update.isPending}
@@ -540,7 +541,7 @@ function History({ id }: { id: string }) {
   // A stage's cheque is logged as e.g. "Payment80.Status": shown as "80% stage · status".
   const field = (name: string) => {
     const m = /^(Ac)?Payment(\d+)\.(\w+)$/.exec(name)
-    if (m) return `${t(m[1] ? 'history.acTranche' : 'dashboard.tranche', { stage: m[2] })} · ${t(`fields.payment.${m[3]}`)}`
+    if (m) return `${t(m[1] ? 'history.acTranche' : 'dashboard.tranche', { stage: chequeShare(m[1] ? PaymentTrack.AirConditioning : undefined, Number(m[2])) })} · ${t(`fields.payment.${m[3]}`)}`
     return i18n.exists(`fields.${name}`) ? t(`fields.${name}`) : name
   }
   const value = (name: string, v: string | undefined) => {

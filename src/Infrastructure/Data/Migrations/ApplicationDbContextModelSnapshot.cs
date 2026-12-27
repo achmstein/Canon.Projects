@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227124525_SeparateCables";
+    public override string LastMigrationId => "20261227142421_FinalHandoverSteps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -284,6 +284,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly?>("DeskDoneOn")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("DeskNotes")
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
                 b.Property<DateOnly?>("DeviceEnteredOn")
                     .HasColumnType("TEXT");
 
@@ -308,6 +312,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ElectricalCable")
                     .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("ElectricityDoneOn")
                     .HasColumnType("TEXT");
 
                 b.Property<Guid?>("EngineerId")
@@ -439,6 +446,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("StructuralChanges")
                     .IsRequired()
                     .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("TrainingCertificateOn")
                     .HasColumnType("TEXT");
 
                 b.Property<DateOnly?>("UpsDoneOn")

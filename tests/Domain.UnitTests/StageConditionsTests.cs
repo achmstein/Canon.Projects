@@ -100,7 +100,7 @@ public class StageConditionsTests
 
         site.ContractorId = Guid.NewGuid();
         site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.NoEstimate);
-        (site.EstimateNumber, site.EstimateSubmittedOn) = ("12", Day);
+        site.EstimateSubmittedOn = Day;
 
         site.PreparationPassed.ShouldBeFalse();
         site.BlockerFor(Stage.S60, Day).ShouldBe(StageBlocker.None);

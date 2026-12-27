@@ -36,9 +36,9 @@ public enum StageBlocker
     None = 0,
     /// <summary>The stage before it is not paid yet.</summary>
     EarlierStageUnpaid,
-    /// <summary>80%: the site has not been handed over.</summary>
+    /// <summary>Contractor 80% and air conditioning 100%: the site has not been handed over.</summary>
     NotDelivered,
-    /// <summary>Contractor 90% and air conditioning 100%: two months have not passed since the hand-over.</summary>
+    /// <summary>Contractor 90%: two months have not passed since the hand-over.</summary>
     WaitingPeriod,
     /// <summary>100%: our own money has not arrived from Japan.</summary>
     FundsNotReceived,

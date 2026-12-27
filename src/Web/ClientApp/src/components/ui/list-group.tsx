@@ -47,7 +47,7 @@ export function ListRow({ label, value, placeholder, hint, icon: Icon, iconClass
         </span>
       )}
       <span className='min-w-0 flex-1'>
-        <span className='block truncate text-sm'>{label}</span>
+        <span className='line-clamp-2 text-sm'>{label}</span>
         {hint && <span className='block truncate text-xs text-muted-foreground'>{hint}</span>}
       </span>
       {value != null && value !== '' ? (

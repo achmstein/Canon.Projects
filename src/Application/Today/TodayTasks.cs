@@ -23,7 +23,9 @@ public enum TaskKind
     RecordContractor,
     /// <summary>The installation waits for the site preparation to be finished. It goes on whatever the 60% cheque waits for.</summary>
     FinishPreparation,
-    /// <summary>The next cheque waits for the hand-over, which waits for the device to be installed.</summary>
+    /// <summary>The site is finished: the device and the third-party items it needs are to be brought in.</summary>
+    RecordEntry,
+    /// <summary>The next cheque waits for the hand-over, which waits for the device's serial number and warranty.</summary>
     RecordInstallation,
     /// <summary>The 100% cheques of a contract wait for our money from Japan. One task per contract.</summary>
     RecordFunds,
@@ -39,7 +41,7 @@ public enum TaskKind
     NoProgress,
     /// <summary>A requested cheque, still within the allowed days.</summary>
     ChequeWaiting,
-    /// <summary>The contractor's 90%, or the air conditioning's last 10%, falls due within the coming days.</summary>
+    /// <summary>The contractor's 90% falls due within the coming days.</summary>
     Stage90Soon,
     /// <summary>The final invoice is not known yet: due now that the device is installed, else only good to have.</summary>
     MissingInvoice,
@@ -142,11 +144,11 @@ public static class TodayTasks
                     case StageBlocker.NoEstimate:
                         siteTasks.Add(For(TaskKind.RecordContractor, TaskUrgency.Now) with { Stage = stage, Days = waited });
                         break;
-                    // The hand-over waits for the preparation, which is asked for on its own below.
-                    case StageBlocker.NotDelivered when !site.PreparationPassed:
+                    // The hand-over waits for the preparation and the device's entry, asked for on their own below.
+                    case StageBlocker.NotDelivered when !site.EntryPassed:
                         break;
                     // Then for the installation: ask for that first.
-                    case StageBlocker.NotDelivered when !handover && site.InstalledOn is null:
+                    case StageBlocker.NotDelivered when !handover && !site.InstallationPassed:
                         handover = true;
                         siteTasks.Add(For(TaskKind.RecordInstallation, TaskUrgency.Now) with { Days = waited, Note = site.HandoverHold });
                         break;
@@ -180,6 +182,12 @@ public static class TodayTasks
                 siteTasks.Add(For(TaskKind.FinishPreparation, TaskUrgency.Now) with
                 {
                     Days = Math.Max(0, today.DayNumber - (site.DrawingsDoneOn ?? DateOnly.FromDateTime(site.Created.LocalDateTime)).DayNumber),
+                });
+
+            else if (site is { PreparationPassed: true, EntryPassed: false })
+                siteTasks.Add(For(TaskKind.RecordEntry, TaskUrgency.Now) with
+                {
+                    Days = Math.Max(0, today.DayNumber - (site.PreparedOn ?? DateOnly.FromDateTime(site.Created.LocalDateTime)).DayNumber),
                 });
 
             if (m.Alerts.Contains(SiteAlert.EpoxyQuantityMissing))

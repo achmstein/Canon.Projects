@@ -48,6 +48,8 @@ public abstract record SiteFields
     public DateOnly? EpoxyDoneOn { get; init; }
     public DateOnly? LeadGlassDoneOn { get; init; }
     public DateOnly? DeskDoneOn { get; init; }
+    public string? DeskNotes { get; init; }
+    public DateOnly? ElectricityDoneOn { get; init; }
     public bool NeedsEcg { get; init; }
     public DateOnly? EcgDoneOn { get; init; }
     public bool NeedsUps { get; init; }
@@ -61,6 +63,7 @@ public abstract record SiteFields
     public DateOnly? SiteFinishedOn { get; init; }
     public DateOnly? EarthingCertificateOn { get; init; }
     public DateOnly? LeakageCertificateOn { get; init; }
+    public DateOnly? TrainingCertificateOn { get; init; }
     public bool IsDelivered { get; init; }
     /// <summary>The day of the hand-over; today when a hand-over is recorded without one.</summary>
     public DateOnly? DeliveredOn { get; init; }
@@ -110,6 +113,8 @@ public abstract record SiteFields
         site.EpoxyDoneOn = EpoxyDoneOn;
         site.LeadGlassDoneOn = LeadGlassDoneOn;
         site.DeskDoneOn = DeskDoneOn;
+        site.DeskNotes = Text.Clean(DeskNotes);
+        site.ElectricityDoneOn = ElectricityDoneOn;
         site.NeedsEcg = NeedsEcg;
         site.EcgDoneOn = NeedsEcg ? EcgDoneOn : null;
         site.NeedsUps = NeedsUps;
@@ -123,9 +128,12 @@ public abstract record SiteFields
         site.SiteFinishedOn = SiteFinishedOn;
         site.EarthingCertificateOn = EarthingCertificateOn;
         site.LeakageCertificateOn = LeakageCertificateOn;
+        site.TrainingCertificateOn = TrainingCertificateOn;
         site.IsDelivered = IsDelivered;
         // A site handed over before the app kept the day stays without one until someone enters it.
         site.DeliveredOn = !IsDelivered ? null : DeliveredOn ?? (before.Delivered ? null : today);
+        // The final hand-over is the day the device was installed and operating: one day, given once.
+        if (IsDelivered && !before.Delivered) site.InstalledOn ??= site.DeliveredOn;
         site.HandoverHold = IsDelivered ? null : Text.Clean(HandoverHold);
         site.FundsReceivedOn = FundsReceivedOn;
         site.SetEpoxy(EpoxySupply, EpoxyQuantity);
@@ -168,6 +176,7 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
         RuleFor(x => x.PowerCable).IsInEnum();
         RuleFor(x => x.EarthingCable).IsInEnum();
         RuleFor(x => x.CableNotes).MaximumLength(300);
+        RuleFor(x => x.DeskNotes).MaximumLength(300);
         RuleFor(x => x.Storage).IsInEnum();
         RuleFor(x => x.StructuralChanges).IsInEnum();
         RuleFor(x => x.EstimateNumber).MaximumLength(100);
@@ -182,6 +191,7 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
                  {
                      x => x.InspectedOn, x => x.RadiologyApprovedOn, x => x.HospitalApprovedOn, x => x.SiteReceivedOn,
                      x => x.EstimateSubmittedOn, x => x.WorksStartedOn, x => x.EpoxyDoneOn, x => x.LeadGlassDoneOn, x => x.DeskDoneOn,
+                     x => x.ElectricityDoneOn, x => x.TrainingCertificateOn,
                      x => x.EcgDoneOn, x => x.UpsDoneOn, x => x.InjectorDoneOn, x => x.VitreaDoneOn,
                      x => x.DeviceEnteredOn, x => x.KeysReceivedOn, x => x.SiteFinishedOn, x => x.DeliveredOn,
                  })

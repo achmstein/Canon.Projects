@@ -1,7 +1,7 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import {
-  AirVent, Building2, CalendarCheck, CalendarDays, DoorOpen, DraftingCompass, FileCheck2, FileText, Flag, Hammer, Hash, HardHat, Hospital, KeyRound,
-  Lock, type LucideIcon, Monitor, NotebookPen, Package, PackageCheck, PaintRoller, Plug, Receipt, ScanLine, Shield, ShieldCheck, Table2, Wallet, Zap,
+  AirVent, Building2, CalendarCheck, CalendarDays, Check, ChevronDown, DoorOpen, DraftingCompass, FileCheck2, FileText, Flag, Hammer, Hash, HardHat, Hospital, KeyRound,
+  Lock, type LucideIcon, Monitor, NotebookPen, Package, PackageCheck, PaintRoller, Plug, Printer, Receipt, ScanLine, Shield, ShieldCheck, Table2, Wallet, Zap,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { SiteDto } from '@/web-api-client'
@@ -11,8 +11,9 @@ import { TickRow } from '@/components/ui/tick-row'
 import { ListGroup, ListRow } from '@/components/ui/list-group'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
-import { approvalFacts, type FactKey, factSections, isTickable, type JourneyStep, lockedBy, thirdParty, tickPatch } from './journey'
+import { approvalFacts, type FactKey, factSections, isTickable, type JourneyStep, lockedBy, optionalFacts, sectionInHand, thirdParty, tickPatch } from './journey'
 import { useSaveFacts } from './use-save-facts'
+import { missingFor, siteDocumentUrl } from '@/features/print/site-documents'
 
 const factIcon: Record<FactKey, LucideIcon> = {
   inspectedOn: CalendarDays,
@@ -36,6 +37,10 @@ const factIcon: Record<FactKey, LucideIcon> = {
   preliminaryEstimate: Wallet,
   worksStartedOn: Hammer,
   leadGlassDoneOn: Shield,
+  leadGlass: Wallet,
+  deskNotes: NotebookPen,
+  electricityDoneOn: Zap,
+  trainingCertificateOn: FileCheck2,
   deskDoneOn: Table2,
   epoxy: Package,
   epoxyDoneOn: PaintRoller,
@@ -74,7 +79,8 @@ export function StepProgress({ done, total }: { done: number; total: number }) {
 
 /**
  * A step's facts in a few named groups. Work to be done is ticked off, taking today as its day, which
- * can then be changed; anything else is a row to tap, green once it is in; those that wait for an earlier step stand together on one line that says for which.
+ * can then be changed. While the step is under way only the group to work on is open; the others are a
+ * line each that says what they still lack, and open when tapped. Anything else is a row to tap, green once it is in; those that wait for an earlier step stand together on one line that says for which.
  */
 export function StepFacts({
   site,
@@ -92,26 +98,53 @@ export function StepFacts({
   const { t } = useTranslation()
   const { start } = useFlow()
   const save = useSaveFacts(site)
+  const inHand = sectionInHand(site, step)
+  // Groups the user opened or folded themselves.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
+  const labelOf = (f: FactKey) => (
+    <>
+      {t(factLabel[f])}
+      {!valueOf(f) && (approvalFacts.includes(f) || optionalFacts.includes(f)) && (
+        <span className='text-xs text-muted-foreground'> ({t(approvalFacts.includes(f) ? 'drawings.either' : 'cheque.optional')})</span>
+      )}
+    </>
+  )
   const edit = (f: FactKey) => start({ kind: 'facts', siteId: site.id, facts: [f] })
   return (
     <div className='space-y-4'>
       {factSections(step).map(({ key, facts }) => {
         const open = facts.filter((f) => !lockedBy(site, f))
         const locks = [...new Set(facts.map((f) => lockedBy(site, f)).filter((l) => l !== undefined))]
+        const left = facts.filter((f) => step.missing.includes(f)).length
+        // A group of one is as short as its own line.
+        const folds = !!key && step.state === 'current' && facts.length > 1
+        const shown = !folds || (toggled[key] ?? key === inHand)
         return (
-          <ListGroup key={key ?? step.key} title={key && t(`journey.sections.${key}`)}>
-            {open.map((f) => {
+          <ListGroup key={key ?? step.key} title={!folds && key && t(`journey.sections.${key}`)}>
+            {folds && (
+              <li>
+                <button
+                  type='button'
+                  aria-expanded={shown}
+                  onClick={() => setToggled((s) => ({ ...s, [key]: !shown }))}
+                  className='flex min-h-12 w-full items-center gap-2 px-4 py-2.5 text-start transition-colors hover:bg-muted/50 active:bg-muted'
+                >
+                  <span className='min-w-0 flex-1 text-sm font-semibold'>{t(`journey.sections.${key}`)}</span>
+                  <span className={cn('flex shrink-0 items-center gap-1 text-xs', left === 0 ? 'font-medium text-success' : 'text-muted-foreground')}>
+                    {left === 0 && <Check aria-hidden className='size-3.5' />}
+                    {left === 0 ? t('journey.sectionDone') : t('journey.missingCount', { count: left })}
+                  </span>
+                  <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-muted-foreground transition-transform', shown && 'rotate-180')} />
+                </button>
+              </li>
+            )}
+            {shown && open.map((f) => {
               const value = valueOf(f)
               if (isTickable(f))
                 return (
                   <TickRow
                     key={f}
-                    label={
-                      <>
-                        {t(factLabel[f])}
-                        {!value && approvalFacts.includes(f) && <span className='text-xs text-muted-foreground'> ({t('drawings.either')})</span>}
-                      </>
-                    }
+                    label={labelOf(f)}
                     value={value}
                     disabled={!canEdit || save.isPending}
                     onTick={() => save.mutate(tickPatch(f, today()))}
@@ -136,12 +169,12 @@ export function StepFacts({
                       ))}
                   </Fragment>
                 )
-              return (
+              const row = (
                 <ListRow
                   key={f}
                   icon={factIcon[f]}
                   iconClassName={cn('transition-colors', value && 'bg-success/15 text-success')}
-                  label={t(factLabel[f])}
+                  label={labelOf(f)}
                   hint={f === 'powerCable' ? site.cableNotes : undefined}
                   value={value}
                   ltr={ltr.includes(f)}
@@ -150,8 +183,24 @@ export function StepFacts({
                   onClick={canEdit ? () => edit(f) : undefined}
                 />
               )
+              // Epoxy from our stores is asked for on paper: the request is ready as soon as its quantity is in.
+              if (f === 'epoxy' && missingFor('store-issue', site).length === 0)
+                return (
+                  <Fragment key={f}>
+                    {row}
+                    <ListRow
+                      icon={Printer}
+                      iconClassName='bg-primary/10 text-primary'
+                      label={t('documents.store-issue')}
+                      placeholder={t('documents.print')}
+                      missing
+                      onClick={() => window.open(siteDocumentUrl(site.id, 'store-issue'), '_blank', 'noopener')}
+                    />
+                  </Fragment>
+                )
+              return row
             })}
-            {locks.map((lock) => (
+            {shown && locks.map((lock) => (
               <li key={lock} className='space-y-2 bg-muted/30 px-4 py-3'>
                 <span className='flex items-center gap-1.5 text-xs text-muted-foreground'>
                   <Lock aria-hidden className='size-3.5' />

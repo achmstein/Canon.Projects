@@ -20,6 +20,7 @@ import {
 import { PaymentAction, PaymentTrack, TaskKind, TaskUrgency, type TodayTask } from '@/web-api-client'
 import { type Tone } from '@/lib/tone'
 import { type Flow } from '@/features/flows/flow-store'
+import { chequeShare } from '@/features/sites/journey'
 
 /** A translation key and the values it takes. */
 export type Text = { key: string; values?: Record<string, string | number | undefined> }
@@ -45,7 +46,7 @@ const at = (task: TodayTask) => (task.track === PaymentTrack.AirConditioning ? '
  */
 export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
   const v = {
-    stage: task.stage,
+    stage: task.stage == null ? undefined : chequeShare(task.track, task.stage),
     site: task.siteName,
     days: task.days,
     payee: task.payee,
@@ -131,6 +132,14 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         why: { key: 'task.FinishPreparation.why', values: v },
         action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'preparation' } },
       }
+    case TaskKind.RecordEntry:
+      return {
+        icon: PackageOpen,
+        tone: 'attention',
+        title: { key: 'task.RecordEntry.title', values: v },
+        why: { key: 'task.RecordEntry.why', values: v },
+        action: { label: { key: 'task.action.record' }, flow: { kind: 'step', siteId, step: 'entry' } },
+      }
     case TaskKind.RecordInstallation:
       return {
         icon: MonitorCog,
@@ -176,7 +185,7 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         icon: PackageOpen,
         tone: 'attention',
         title: { key: 'task.EpoxyCheque.title', values: v },
-        why: { key: 'task.EpoxyCheque.why', values: { ...v, quantity: task.quantity } },
+        why: { key: task.days === 0 ? 'task.EpoxyCheque.whyToday' : 'task.EpoxyCheque.why', values: { ...v, quantity: task.quantity } },
         action: { label: { key: 'task.action.epoxy' }, to: '/epoxy' },
       }
     case TaskKind.NoProgress:
@@ -191,7 +200,7 @@ export function taskCopy(task: TodayTask, overdueDays: number): TaskCopy {
         icon: Hourglass,
         tone: 'neutral',
         title: { key: task.receiptId ? 'task.ChequeWaiting.epoxy' : `task.ChequeWaiting.${at(task)}`, values: v },
-        why: { key: 'task.ChequeWaiting.why', values: v },
+        why: { key: task.days === 0 ? 'task.ChequeWaiting.whyToday' : 'task.ChequeWaiting.why', values: v },
         action: arrived,
       }
     case TaskKind.Stage90Soon:

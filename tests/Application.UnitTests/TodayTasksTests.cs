@@ -34,7 +34,7 @@ public class TodayTasksTests
     }
 
     private static void Estimate(Site site) =>
-        (site.EstimateNumber, site.EstimateSubmittedOn, site.PreliminaryEstimate) = ("12", Today, 100_000m);
+        (site.EstimateSubmittedOn, site.PreliminaryEstimate) = (Today, 100_000m);
 
     private static List<TodayTask> Build(IEnumerable<Site> sites, IEnumerable<EpoxyReceipt>? receipts = null, decimal epoxyBalance = 100)
     {
@@ -69,7 +69,7 @@ public class TodayTasksTests
     }
 
     [Test]
-    public void Preparation_GoesOnWhateverThe60ChequeWaitsFor_AndComesBeforeTheInstallation()
+    public void Preparation_GoesOnWhateverThe60ChequeWaitsFor_ThenTheEntry_ThenTheInstallation()
     {
         var site = FreshSite();
         site.AcSupplier = "مورد";
@@ -85,8 +85,13 @@ public class TodayTasksTests
         Build([site]).ShouldHaveSingleItem().Kind.ShouldBe(TaskKind.FinishPreparation);
 
         site.WorksStartedOn = site.EpoxyDoneOn = site.LeadGlassDoneOn
-            = site.AcInstalledOn = site.KeysReceivedOn = site.EarthingCertificateOn = Today.AddDays(-9);
+            = site.ElectricityDoneOn = site.AcInstalledOn = site.KeysReceivedOn = site.EarthingCertificateOn = Today.AddDays(-9);
         site.SiteFinishedOn = Today.AddDays(-4);
+        var entry = Build([site]).Single(t => t.Track == PaymentTrack.Contractor);
+        entry.Kind.ShouldBe(TaskKind.RecordEntry);
+        entry.Days.ShouldBe(4);
+
+        site.DeviceEnteredOn = Today;
         var tasks = Build([site]);
         tasks.Single(t => t.Track == PaymentTrack.Contractor).Kind.ShouldBe(TaskKind.RecordInstallation);
         // The supplier's invoice is not in yet, so its cheque has no amount.

@@ -4,7 +4,7 @@ using Canon.Projects.Domain.Sites;
 namespace Canon.Projects.Domain.UnitTests;
 
 /// <summary>
-/// The work goes in order: inspection, drawings, contractor and estimate, preparation, installation, hand-over. A step cannot
+/// The work goes in order: inspection, drawings, contractor and estimate, preparation, entry of the device, installation, hand-over. A step cannot
 /// be recorded until the one before it is finished; sites already past a step are left alone.
 /// </summary>
 public class StepOrderTests
@@ -46,7 +46,6 @@ public class StepOrderTests
     private static void Contract(Site s)
     {
         s.ContractorId = Guid.NewGuid();
-        s.EstimateNumber = "12";
         s.EstimateSubmittedOn = Day;
         s.PreliminaryEstimate = 100_000m;
     }
@@ -55,7 +54,7 @@ public class StepOrderTests
     private static void Work(Site s)
     {
         Contract(s);
-        s.WorksStartedOn = s.LeadGlassDoneOn = s.EpoxyDoneOn
+        s.WorksStartedOn = s.LeadGlassDoneOn = s.EpoxyDoneOn = s.ElectricityDoneOn
             = s.KeysReceivedOn = s.AcInstalledOn = s.EarthingCertificateOn = Day;
     }
 
@@ -65,7 +64,12 @@ public class StepOrderTests
         s.SiteFinishedOn = Day;
     }
 
-    private static void Deliver(Site s) => (s.IsDelivered, s.DeliveredOn) = (true, Day);
+    private static void Enter(Site s) => s.DeviceEnteredOn = Day;
+
+    private static void Install(Site s) => (s.DeviceSerial, s.WarrantyMonths) = ("A1", 24);
+
+    /// <summary>The hand-over and the installation are one day.</summary>
+    private static void Deliver(Site s) => (s.IsDelivered, s.DeliveredOn, s.InstalledOn) = (true, Day, s.InstalledOn ?? Day);
 
     [Test]
     public void EachStep_WaitsForTheOneBeforeIt()
@@ -73,14 +77,18 @@ public class StepOrderTests
         Edit(NewSite(), s => s.PreliminaryDrawing = true).ShouldBe("InspectionFirst");
         Edit(NewSite(), s => { Inspect(s); s.StructuralChanges = FoundCheck.NotChecked; Draw(s); }).ShouldBe("InspectionFirst");
         Edit(NewSite(), s => { Inspect(s); s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
-        // Both sides of the client approve the drawings.
+        // One side of the client, at least, approves the drawings.
         Edit(NewSite(), s => { Inspect(s); Draw(s); s.RadiologyApprovedOn = s.HospitalApprovedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); s.SiteReceivedOn = null; s.WorksStartedOn = Day; }).ShouldBe("DrawingsFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.PreliminaryEstimate = null; s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.SiteFinishedOn = Day; }).ShouldBe("PartsFirst");
-        Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); s.InstalledOn = Day; }).ShouldBe("PreparationFirst");
-        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Deliver(s); }).ShouldBe("InstallationFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); Enter(s); }).ShouldBe("PreparationFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); s.UpsDoneOn = Day; }).ShouldBe("PreparationFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Install(s); Deliver(s); }).ShouldBe("EntryFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); s.InstalledOn = Day; }).ShouldBe("EntryFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Enter(s); Deliver(s); }).ShouldBe("InstallationFirst");
+        Edit(new Site { Name = "Old", PreparationWaived = true }, Deliver).ShouldBe("InstallationFirst");
     }
 
     [Test]
@@ -105,10 +113,11 @@ public class StepOrderTests
         Edit(site, s => s.EpoxyDoneOn = Day).ShouldBeNull();
         Edit(site, Work).ShouldBeNull();
         Edit(site, s => s.SiteFinishedOn = Day).ShouldBeNull();
-        Edit(site, s => s.InstalledOn = Day).ShouldBeNull();
+        Edit(site, Enter).ShouldBeNull();
+        Edit(site, Install).ShouldBeNull();
         Edit(site, Deliver).ShouldBeNull();
 
-        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); s.InstalledOn = Day; Deliver(s); }).ShouldBeNull();
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Enter(s); Install(s); Deliver(s); }).ShouldBeNull();
     }
 
     [Test]
@@ -139,26 +148,49 @@ public class StepOrderTests
     }
 
     [Test]
-    public void Preparation_WaitsForTheThirdPartyItemsChosen_AndForNoOthers()
+    public void Entry_WaitsForTheDevice_AndTheThirdPartyItemsChosen()
     {
         var site = NewSite();
         Prepare(site);
-        site.PreparationDone.ShouldBeTrue();
+        site.EntryPassed.ShouldBeFalse();
+        Enter(site);
+        site.EntryPassed.ShouldBeTrue();
 
         site.NeedsUps = true;
-        site.PreparationDone.ShouldBeFalse();
-        site.UpsDoneOn = Day;
         site.PreparationDone.ShouldBeTrue();
+        site.EntryPassed.ShouldBeFalse();
+        site.UpsDoneOn = Day;
+        site.EntryPassed.ShouldBeTrue();
     }
 
     [Test]
-    public void Preparation_NeedsAContractor_ButNotTheDeviceEntryOrTheDesk()
+    public void Installation_NeedsTheSerialAndTheWarranty_ButNoCertificate()
     {
         var site = NewSite();
         Prepare(site);
-        site.DeviceEnteredOn.ShouldBeNull();
+        Enter(site);
+        site.DeviceSerial = "A1";
+        site.InstallationPassed.ShouldBeFalse();
+        site.WarrantyMonths = 24;
+        site.InstallationPassed.ShouldBeTrue();
+        (site.TrainingCertificateOn, site.LeakageCertificateOn).ShouldBe((null, null));
+
+        // A site installed before these were asked for is not taken back to them.
+        new Site { Name = "Installed", InstalledOn = Day }.InstallationPassed.ShouldBeTrue();
+    }
+
+    [Test]
+    public void Preparation_NeedsAContractor_AndElectricity_ButNotTheDeskOrTheEstimateNumber()
+    {
+        var site = NewSite();
+        Prepare(site);
+        site.EstimateNumber.ShouldBeNull();
         site.DeskDoneOn.ShouldBeNull();
         site.PreparationDone.ShouldBeTrue();
+
+        site.ElectricityDoneOn = null;
+        site.PreparationDone.ShouldBeFalse();
+        site.ElectricityDoneOn = Day;
 
         site.ContractorId = null;
         site.PreparationDone.ShouldBeFalse();

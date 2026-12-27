@@ -70,6 +70,8 @@ public sealed record SiteDto
     public required DateOnly? EpoxyDoneOn { get; init; }
     public required DateOnly? LeadGlassDoneOn { get; init; }
     public required DateOnly? DeskDoneOn { get; init; }
+    public required string? DeskNotes { get; init; }
+    public required DateOnly? ElectricityDoneOn { get; init; }
     public required bool NeedsEcg { get; init; }
     public required DateOnly? EcgDoneOn { get; init; }
     public required bool NeedsUps { get; init; }
@@ -87,6 +89,8 @@ public sealed record SiteDto
     public required bool DrawingsDone { get; init; }
     public required bool ContractDone { get; init; }
     public required bool PreparationDone { get; init; }
+    public required bool EntryDone { get; init; }
+    public required bool InstallationDone { get; init; }
     /// <summary>The day the whole site was finished, once every part of the preparation is.</summary>
     public required DateOnly? PreparedOn { get; init; }
     /// <summary>The step is behind the site: finished, or the site moved on before the app asked for it.</summary>
@@ -94,8 +98,11 @@ public sealed record SiteDto
     public required bool DrawingsPassed { get; init; }
     public required bool ContractPassed { get; init; }
     public required bool PreparationPassed { get; init; }
+    public required bool EntryPassed { get; init; }
+    public required bool InstallationPassed { get; init; }
     public required DateOnly? EarthingCertificateOn { get; init; }
     public required DateOnly? LeakageCertificateOn { get; init; }
+    public required DateOnly? TrainingCertificateOn { get; init; }
     public required bool IsDelivered { get; init; }
     /// <summary>The day it was handed over. Unknown on sites handed over before the app asked for it.</summary>
     public required DateOnly? DeliveredOn { get; init; }
@@ -176,6 +183,8 @@ public sealed record SiteDto
             EpoxyDoneOn = s.EpoxyDoneOn,
             LeadGlassDoneOn = s.LeadGlassDoneOn,
             DeskDoneOn = s.DeskDoneOn,
+            DeskNotes = s.DeskNotes,
+            ElectricityDoneOn = s.ElectricityDoneOn,
             NeedsEcg = s.NeedsEcg,
             EcgDoneOn = s.EcgDoneOn,
             NeedsUps = s.NeedsUps,
@@ -192,13 +201,18 @@ public sealed record SiteDto
             DrawingsDone = s.DrawingsDone,
             ContractDone = s.ContractDone,
             PreparationDone = s.PreparationDone,
+            EntryDone = s.EntryDone,
+            InstallationDone = s.InstallationDone,
             PreparedOn = s.PreparedOn,
             InspectionPassed = s.InspectionPassed,
             DrawingsPassed = s.DrawingsPassed,
             ContractPassed = s.ContractPassed,
             PreparationPassed = s.PreparationPassed,
+            EntryPassed = s.EntryPassed,
+            InstallationPassed = s.InstallationPassed,
             EarthingCertificateOn = s.EarthingCertificateOn,
             LeakageCertificateOn = s.LeakageCertificateOn,
+            TrainingCertificateOn = s.TrainingCertificateOn,
             IsDelivered = s.IsDelivered,
             DeliveredOn = s.DeliveredOn,
             HandoverHold = s.HandoverHold,

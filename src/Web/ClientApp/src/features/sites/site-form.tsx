@@ -103,6 +103,8 @@ export function SiteForm({
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }))
   const allSites = useSites().data ?? []
   const typical = deviceModelNamed(form.deviceModel)
+  // The installation and the hand-over are one day, given at the hand-over. Sites from before that can hold two.
+  const twoDays = !!site?.installedOn && site.installedOn !== site.deliveredOn
 
   const save = useMutation({
     mutationFn: () => {
@@ -115,7 +117,7 @@ export function SiteForm({
         contractNumber: form.contractNumber || undefined,
         deviceModel: form.deviceModel || undefined,
         deviceSerial: form.deviceSerial || undefined,
-        installedOn: form.installedOn || undefined,
+        installedOn: (twoDays ? form.installedOn : site?.isDelivered && !site.installedOn ? '' : form.isDelivered && form.deliveredOn) || undefined,
         warrantyMonths: num(form.warrantyMonths),
         invoiceNumber: form.invoiceNumber || undefined,
         electricalCable: form.electricalCable || undefined,
@@ -227,11 +229,13 @@ export function SiteForm({
                 <Input id='deviceSerial' dir='ltr' className='rtl:text-right' value={form.deviceSerial} onChange={(e) => set('deviceSerial', e.target.value)} />
                 {error('deviceSerial')}
               </Field>
-              <Field>
-                <FieldLabel id='installedOn-label'>{t('sites.installedOn')}</FieldLabel>
-                <DateField aria-labelledby='installedOn-label' max={today()} value={form.installedOn || null} onValueChange={(v) => set('installedOn', v ?? '')} />
-                {error('installedOn')}
-              </Field>
+              {twoDays && (
+                <Field>
+                  <FieldLabel id='installedOn-label'>{t('sites.installedOn')}</FieldLabel>
+                  <DateField aria-labelledby='installedOn-label' max={today()} value={form.installedOn || null} onValueChange={(v) => set('installedOn', v ?? '')} />
+                  {error('installedOn')}
+                </Field>
+              )}
               <Field>
                 <FieldLabel htmlFor='warrantyMonths'>{t('sites.warrantyMonths')}</FieldLabel>
                 <NumberField id='warrantyMonths' min={1} max={240} step={1} value={numValue(form.warrantyMonths)} onValueChange={(v) => set('warrantyMonths', v == null ? '' : String(v))} />
@@ -299,7 +303,7 @@ export function SiteForm({
             </Label>
             {form.isDelivered && (
               <Field>
-                <FieldLabel id='deliveredOn-label'>{t('sites.deliveredOn')}</FieldLabel>
+                <FieldLabel id='deliveredOn-label'>{t(twoDays ? 'sites.deliveredOn' : 'sites.installedOn')}</FieldLabel>
                 <DateField aria-labelledby='deliveredOn-label' className='w-48' max={today()} value={form.deliveredOn || null} onValueChange={(v) => set('deliveredOn', v ?? '')} />
                 <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
                 {error('deliveredOn')}

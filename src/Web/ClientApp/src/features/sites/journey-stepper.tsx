@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Banknote, Check, ChevronDown } from 'lucide-react'
-import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, StageBlocker } from '@/web-api-client'
+import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, PaymentTrack, type SiteDto, StageBlocker } from '@/web-api-client'
 import { date, money, quantity } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { chequesOf, drawingsWaitFor, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps, thirdParty } from './journey'
+import { acChequesOf, chequeShare, chequesOf, drawingsWaitFor, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
 import { StepFacts, StepProgress } from './step-facts'
 
@@ -22,7 +22,8 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
     case 'finalInvoice':
       return site[key] != null ? money(site[key]) : undefined
     case 'acUnits':
-      return site.acUnits ? money(site.acUnits) : undefined
+    case 'leadGlass':
+      return site[key] ? money(site[key]) : undefined
     case 'installedOn':
     case 'acInstalledOn':
     case 'keysReceivedOn':
@@ -39,6 +40,8 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
     case 'deviceEnteredOn':
     case 'earthingCertificateOn':
     case 'leakageCertificateOn':
+    case 'trainingCertificateOn':
+    case 'electricityDoneOn':
       return site[key] ? date(site[key]) : undefined
     case 'powerCable':
     case 'earthingCable':
@@ -85,6 +88,8 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
       return step.state === 'done' ? t(`${k}.done`, { name: site.contractorName }) : t(`${k}.current`)
     case 'preparation':
       return step.state === 'done' ? t(`${k}.done`, { date: date(site.preparedOn) }) : t(`${k}.current`)
+    case 'entry':
+      return step.state === 'done' ? t(`${k}.done`, { date: date(site.deviceEnteredOn) }) : t(`${k}.current`)
     case 'installation':
       return step.state === 'done' ? (site.installedOn ? t(`${k}.doneOn`, { date: date(site.installedOn) }) : t(`${k}.done`)) : t(`${k}.current`)
     case 'handover':
@@ -100,15 +105,18 @@ function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
 function StepCheques({ step, site }: { step: JourneyStep; site: SiteDto }) {
   const { t } = useTranslation()
   const setTab = useFlow((s) => s.setSiteTab)
-  const cheques = site.payments.filter((p) => chequesOf[step.key]?.includes(p.stage))
+  const cheques = [
+    ...site.payments.filter((p) => chequesOf[step.key]?.includes(p.stage)).map((p) => ({ p, ac: false })),
+    ...(site.acSupplier ? site.acPayments.filter((p) => acChequesOf[step.key] === p.stage).map((p) => ({ p, ac: true })) : []),
+  ]
   if (cheques.length === 0) return null
   return (
     <div className='mt-1.5 flex flex-wrap gap-1.5'>
-      {cheques.map((p) => {
+      {cheques.map(({ p, ac }) => {
         const state = p.status === PaymentStatus.Paid ? 'paid' : p.status === PaymentStatus.Requested ? 'requested' : p.blocker === StageBlocker.None ? 'due' : 'later'
         return (
           <button
-            key={p.stage}
+            key={`${ac}${p.stage}`}
             type='button'
             onClick={() => setTab('money')}
             className={cn(
@@ -119,7 +127,8 @@ function StepCheques({ step, site }: { step: JourneyStep; site: SiteDto }) {
             )}
           >
             {state === 'paid' ? <Check aria-hidden className='size-3.5' /> : <Banknote aria-hidden className='size-3.5' />}
-            {t(`journey.cheque.${state}`, { stage: p.stage })}
+            {t(`journey.cheque.${state}`, { stage: chequeShare(ac ? PaymentTrack.AirConditioning : PaymentTrack.Contractor, p.stage) })}
+            {ac && ` · ${t('journey.sections.ac')}`}
           </button>
         )
       })}
@@ -145,7 +154,7 @@ function StillNeeded({ facts }: { facts: FactKey[] }) {
 }
 
 /**
- * The site's road: Inspection → Drawings → Contractor and estimate → Preparation → Installation → Hand-over → Contract dues,
+ * The site's road: Inspection → Drawings → Contractor and estimate → Preparation → Entry of the device → Installation → Hand-over → Contract dues,
  * and the cheques each one opens. The current step is open; one that is done is a line that opens
  * to be looked at or put right; one to come is only its name.
  */
@@ -163,11 +172,11 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
         const done = step.state === 'done'
         const canExpand = done && step.facts.length > 0
         const expanded = step.key === current || (canExpand && open === step.key)
-        // The inspection and the installation are asked in one go; the rest is ticked off here.
-        const asked = step.key === current && (step.key === 'inspection' || step.key === 'installation')
+        // The inspection is asked in one go; the rest is ticked off here.
+        const asked = step.key === current && step.key === 'inspection'
         const has = step.facts.filter((f) => factValue(site, f, t))
         const recorded = has.filter((f) => !step.missing.includes(f)).length
-        const facts = asked ? has : step.key === current && step.key === 'handover' ? [] : step.facts
+        const facts = asked ? has : step.facts
         const heading = (
           <>
             <span className='min-w-0'>

@@ -63,7 +63,7 @@ public class Site : BaseEntity
     /// </summary>
     public decimal? FinalInvoice { get; set; }
 
-    /// <summary>Kept for reference; it does not change what the contractor is paid.</summary>
+    /// <summary>What the lead glass costs. Kept for reference; it does not change what the contractor is paid.</summary>
     public decimal LeadGlass { get; set; }
 
     /// <summary>The air conditioning supplier's invoice: what its two cheques are worked out from.</summary>
@@ -113,8 +113,10 @@ public class Site : BaseEntity
     public DateOnly? EpoxyDoneOn { get; set; }
     public DateOnly? LeadGlassDoneOn { get; set; }
     public DateOnly? DeskDoneOn { get; set; }
+    public string? DeskNotes { get; set; }
+    public DateOnly? ElectricityDoneOn { get; set; }
 
-    /// <summary>The third-party items the site needs, and the day each was supplied.</summary>
+    /// <summary>The third-party items the site needs, and the day each was supplied: with the device's entry, once the site is finished.</summary>
     public bool NeedsEcg { get; set; }
     public DateOnly? EcgDoneOn { get; set; }
     public bool NeedsUps { get; set; }
@@ -124,7 +126,7 @@ public class Site : BaseEntity
     public bool NeedsVitrea { get; set; }
     public DateOnly? VitreaDoneOn { get; set; }
 
-    /// <summary>The day the device was brought into the site (دخول الجهاز). Kept when known; nothing waits for it.</summary>
+    /// <summary>The day the device was brought into the site (دخول الجهاز).</summary>
     public DateOnly? DeviceEnteredOn { get; set; }
 
     /// <summary>The day the whole site was finished (الانتهاء من الموقع): recorded last, once every part is.</summary>
@@ -145,12 +147,16 @@ public class Site : BaseEntity
     /// <summary>The day the radiation leakage measurement certificate (شهادة قياس التسريب) was received.</summary>
     public DateOnly? LeakageCertificateOn { get; set; }
 
-    /// <summary>The site was handed over to the client. The 80% stage falls due on it.</summary>
+    /// <summary>The day the training certificate (شهادة التدريب) was received. Optional.</summary>
+    public DateOnly? TrainingCertificateOn { get; set; }
+
+    /// <summary>The site was handed over to the client. The contractor's 80% and the air conditioning's last 10% fall due on it.</summary>
     public bool IsDelivered { get; set; }
 
     /// <summary>
-    /// The day it was handed over. The contractor's 90% and the air conditioning's last 10% fall due two
-    /// months after it. Unknown on sites handed over before the app asked for it.
+    /// The day it was handed over: the day the device was installed and operating, asked for once. Sites from
+    /// before that can hold a different <see cref="InstalledOn"/>. The contractor's 90% falls due two months
+    /// after it. Unknown on sites handed over before the app asked for it.
     /// </summary>
     public DateOnly? DeliveredOn { get; set; }
 
@@ -163,7 +169,7 @@ public class Site : BaseEntity
     /// </summary>
     public DateOnly? FundsReceivedOn { get; set; }
 
-    /// <summary>How long after the hand-over the contractor's 90% and the air conditioning's last 10% fall due.</summary>
+    /// <summary>How long after the hand-over the contractor's 90% falls due.</summary>
     public const int HandoverWaitMonths = 2;
 
     public StagePayment Payment60 { get; private set; } = new();
@@ -201,9 +207,11 @@ public class Site : BaseEntity
     /// <summary>The days of the work on the site, which starts once the drawings are approved.</summary>
     public IReadOnlyList<DateOnly?> PreparationDays =>
     [
-        WorksStartedOn, LeadGlassDoneOn, DeskDoneOn, EpoxyDoneOn, EcgDoneOn, UpsDoneOn, InjectorDoneOn, VitreaDoneOn,
-        AcInstalledOn, KeysReceivedOn, DeviceEnteredOn, SiteFinishedOn,
+        WorksStartedOn, LeadGlassDoneOn, DeskDoneOn, EpoxyDoneOn, ElectricityDoneOn, AcInstalledOn, KeysReceivedOn, SiteFinishedOn,
     ];
+
+    /// <summary>The days of the entry of the device and the third-party items, which wait for the site to be finished.</summary>
+    public IReadOnlyList<DateOnly?> EntryDays => [DeviceEnteredOn, EcgDoneOn, UpsDoneOn, InjectorDoneOn, VitreaDoneOn];
 
     public bool InspectionDone =>
         InspectedOn is not null && PowerCable != FoundCheck.NotChecked && EarthingCable != FoundCheck.NotChecked && Storage != FoundCheck.NotChecked
@@ -216,20 +224,19 @@ public class Site : BaseEntity
 
     public bool HasContractor => ContractorId is not null || Contractor is not null;
 
-    /// <summary>Contractor and estimate (المقاول والمقايسة): who does the work, and the estimate the 60% cheque is a share of.</summary>
-    public bool ContractDone =>
-        HasContractor && !string.IsNullOrWhiteSpace(EstimateNumber) && EstimateSubmittedOn is not null && PreliminaryEstimate is not null;
+    /// <summary>
+    /// Contractor and estimate (المقاول والمقايسة): who does the work, and the estimate the 60% cheque is a
+    /// share of. The numbers of the contract and the estimate are optional.
+    /// </summary>
+    public bool ContractDone => HasContractor && EstimateSubmittedOn is not null && PreliminaryEstimate is not null;
 
     /// <summary>
     /// Every part of the preparation is there but the last: the day the whole site was finished. The desk
     /// is optional, so it is not waited for.
     /// </summary>
     public bool PreparationPartsDone =>
-        HasContractor
-        && !string.IsNullOrWhiteSpace(EstimateNumber) && EstimateSubmittedOn is not null
-        && WorksStartedOn is not null && LeadGlassDoneOn is not null && EpoxyDoneOn is not null
-        && (!NeedsEcg || EcgDoneOn is not null) && (!NeedsUps || UpsDoneOn is not null)
-        && (!NeedsInjector || InjectorDoneOn is not null) && (!NeedsVitrea || VitreaDoneOn is not null)
+        HasContractor && EstimateSubmittedOn is not null
+        && WorksStartedOn is not null && LeadGlassDoneOn is not null && EpoxyDoneOn is not null && ElectricityDoneOn is not null
         && KeysReceivedOn is not null && (!NeedsAc || AcInstalledOn is not null) && EarthingCertificateOn is not null;
 
     public bool PreparationDone => PreparationPartsDone && SiteFinishedOn is not null;
@@ -239,6 +246,22 @@ public class Site : BaseEntity
 
     /// <summary>The preparation is behind the site: finished, or the site moved on before the app asked for it.</summary>
     public bool PreparationPassed => PreparationDone || PreparationWaived || InstalledOn is not null || IsDelivered;
+
+    /// <summary>Entry of the device and the third-party items (دخول الجهاز و3rd party): the device, and each item the site needs.</summary>
+    public bool EntryDone =>
+        DeviceEnteredOn is not null
+        && (!NeedsEcg || EcgDoneOn is not null) && (!NeedsUps || UpsDoneOn is not null)
+        && (!NeedsInjector || InjectorDoneOn is not null) && (!NeedsVitrea || VitreaDoneOn is not null);
+
+    public bool EntryPassed => (PreparationPassed && EntryDone) || PreparationWaived || InstalledOn is not null || IsDelivered;
+
+    /// <summary>
+    /// Installation (التركيب): the device's serial number and its warranty. The certificates are optional, and
+    /// the day it was installed is the hand-over's.
+    /// </summary>
+    public bool InstallationDone => EntryPassed && !string.IsNullOrWhiteSpace(DeviceSerial) && WarrantyMonths is not null;
+
+    public bool InstallationPassed => InstallationDone || InstalledOn is not null || IsDelivered;
 
     public bool ContractPassed => ContractDone || PreparationPassed;
 
@@ -265,10 +288,12 @@ public class Site : BaseEntity
             throw new DomainException("ContractFirst", "سجّل المقاول والمقايسة أولًا، ثم تجهيز الموقع.");
         if (now.Finished && !before.Finished && !moved && !PreparationPartsDone)
             throw new DomainException("PartsFirst", "أكمل بنود تجهيز الموقع أولًا، ثم سجّل الانتهاء من الموقع.");
-        if (now.Installed && !before.Installed && !moved && !PreparationDone)
-            throw new DomainException("PreparationFirst", "أكمل تجهيز الموقع أولًا، ثم سجّل التركيب.");
-        if (now.Delivered && !before.Delivered && !now.Installed)
-            throw new DomainException("InstallationFirst", "سجّل تاريخ التركيب والتشغيل أولًا، ثم التسليم.");
+        if (Added(now.Entry, before.Entry) && !moved && !PreparationDone)
+            throw new DomainException("PreparationFirst", "أكمل تجهيز الموقع أولًا، ثم سجّل دخول الجهاز والطرف الثالث.");
+        if ((now.Installed && !before.Installed || now.Delivered && !before.Delivered) && !moved && !(PreparationDone && EntryDone))
+            throw new DomainException("EntryFirst", "سجّل دخول الجهاز والطرف الثالث أولًا، ثم التركيب والتسليم.");
+        if (now.Delivered && !before.Delivered && !before.Installed && !InstallationDone)
+            throw new DomainException("InstallationFirst", "سجّل الرقم المسلسل ومدة الضمان أولًا، ثم التسليم النهائي.");
     }
 
     public StagePayment Payment(Stage stage) => Payment(PaymentTrack.Contractor, stage);
@@ -285,9 +310,8 @@ public class Site : BaseEntity
     };
 
     /// <summary>
-    /// The first day the stage can fall due, where that is a date: the contractor's 90% and the air
-    /// conditioning's 100%, two months after the hand-over. On a site handed over before the app kept
-    /// the day, the contractor's 90% counts from its 80% cheque, as it used to.
+    /// The first day the stage can fall due, where that is a date: the contractor's 90%, two months after
+    /// the hand-over. On a site handed over before the app kept the day, it counts from its 80% cheque.
     /// </summary>
     public DateOnly? DueOn(Stage stage) => DueOn(PaymentTrack.Contractor, stage);
 
@@ -295,7 +319,6 @@ public class Site : BaseEntity
         (track, stage) switch
         {
             (PaymentTrack.Contractor, Stage.S90) => (DeliveredOn ?? Payment80.PaidOn)?.AddMonths(HandoverWaitMonths),
-            (PaymentTrack.AirConditioning, Stage.S100) => DeliveredOn?.AddMonths(HandoverWaitMonths),
             _ => null,
         };
 
@@ -310,7 +333,6 @@ public class Site : BaseEntity
             {
                 Stage.S90 when AcInstalledOn is null => StageBlocker.NotInstalled,
                 Stage.S100 when !IsDelivered => StageBlocker.NotDelivered,
-                Stage.S100 when DueOn(track, stage) is { } due && on < due => StageBlocker.WaitingPeriod,
                 _ => StageBlocker.None,
             };
         return stage switch
@@ -386,7 +408,7 @@ public class Site : BaseEntity
             case StageBlocker.NoEstimate:
                 throw new DomainException("NoEstimate", "سجّل المقاول والمقايسة أولًا، ثم اطلب شيك دفعة 60%.");
             case StageBlocker.NotDelivered when track == PaymentTrack.AirConditioning:
-                throw new DomainException("NotDelivered", "تُصرف الـ10% الباقية للتكييفات بعد شهرين من تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
+                throw new DomainException("NotDelivered", "تُصرف الـ10% الباقية للتكييفات عند تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
             case StageBlocker.NotDelivered:
                 throw new DomainException("NotDelivered", "تستحق دفعة 80% بعد تسليم الموقع. حدّد أولًا أن الموقع سُلّم.");
             case StageBlocker.NotInstalled:

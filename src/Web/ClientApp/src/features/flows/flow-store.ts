@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { PaymentAction, PaymentStatus, PaymentTrack, type SiteDto, StageBlocker } from '@/web-api-client'
-import { type FactKey, type WorkStep } from '@/features/sites/journey'
+import { chequeShare, type FactKey, type WorkStep } from '@/features/sites/journey'
 
 /**
  * A short guided job. Any page can start one; the flow host (in the layout) shows it, so a flow can
@@ -52,15 +52,25 @@ export const useFlow = create<FlowState>()((set) => ({
 
 /** The words on a button that starts a flow. */
 export const startText = (flow: Flow): [key: string, values: { stage: number | '' }] => [
-  `flow.start.${flow.kind === 'step' ? flow.step : flow.kind}`,
-  { stage: 'stage' in flow ? flow.stage : '' },
+  `flow.start.${flow.kind === 'step' ? flow.step : isAcCheque(flow) ? 'acCheque' : flow.kind}`,
+  { stage: 'stage' in flow ? chequeShare(flow.track, flow.stage) : '' },
 ]
+
+export const isAcCheque = (flow: Flow) => flow.kind === 'cheque' && flow.track === PaymentTrack.AirConditioning
+
+/** The air conditioning supplier's cheque that can be requested now, or the value it is worked out from while that is not known. */
+export function dueAcCheque(site: SiteDto): Flow | undefined {
+  const current = site.acSupplier ? site.acPayments.find((p) => p.status !== PaymentStatus.Paid) : undefined
+  if (current?.status !== PaymentStatus.NotRequested || current.blocker !== StageBlocker.None) return undefined
+  if (!current.amountKnown) return { kind: 'acInvoice', siteId: site.id }
+  return { kind: 'cheque', siteId: site.id, track: PaymentTrack.AirConditioning, stage: current.stage, action: PaymentAction.Request }
+}
 
 /**
  * What to do next on a site, as a flow, when there is something the user can do now: request a
  * cheque that is due, record what it waits for (inspection, drawings, contractor and estimate, installation), confirm
  * the hand-over, record the contract dues or the A/C installation.
- * While a cheque is with others, the work on the site goes on: the preparation, the installation, then the hand-over.
+ * While a cheque is with others, the work on the site goes on: the preparation, the entry of the device, the installation, then the hand-over.
  * Nothing when the site only waits on others (the two months) or is settled.
  */
 export function suggestFor(site: SiteDto): Flow | undefined {
@@ -73,8 +83,7 @@ export function suggestFor(site: SiteDto): Flow | undefined {
     if (!current || current.status !== PaymentStatus.NotRequested) continue
     switch (current.blocker) {
       case StageBlocker.None:
-        // The supplier's cheque is worked out from its invoice, which only comes after the installation.
-        if (track === PaymentTrack.AirConditioning && !current.amountKnown) return { kind: 'acInvoice', siteId: site.id }
+        if (track === PaymentTrack.AirConditioning) return dueAcCheque(site)
         return { kind: 'cheque', siteId: site.id, track, stage: current.stage, action: PaymentAction.Request }
       case StageBlocker.NotDelivered:
       case StageBlocker.NotDrawn:
@@ -98,5 +107,6 @@ export function workFlow(site: SiteDto): Flow | undefined {
   if (!site.drawingsPassed) return step('drawings')
   if (!site.contractPassed) return step('contract')
   if (!site.preparationPassed) return step('preparation')
-  return site.installedOn ? { kind: 'handover', siteId: site.id } : step('installation')
+  if (!site.entryPassed) return step('entry')
+  return site.installationPassed ? { kind: 'handover', siteId: site.id } : step('installation')
 }

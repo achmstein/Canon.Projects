@@ -2030,6 +2030,8 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     epoxyDoneOn?: string | undefined;
     leadGlassDoneOn?: string | undefined;
     deskDoneOn?: string | undefined;
+    deskNotes?: string | undefined;
+    electricityDoneOn?: string | undefined;
     needsEcg?: boolean;
     ecgDoneOn?: string | undefined;
     needsUps?: boolean;
@@ -2043,6 +2045,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     siteFinishedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
+    trainingCertificateOn?: string | undefined;
     isDelivered?: boolean;
     deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
@@ -2106,6 +2109,8 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.epoxyDoneOn = _data["epoxyDoneOn"];
             this.leadGlassDoneOn = _data["leadGlassDoneOn"];
             this.deskDoneOn = _data["deskDoneOn"];
+            this.deskNotes = _data["deskNotes"];
+            this.electricityDoneOn = _data["electricityDoneOn"];
             this.needsEcg = _data["needsEcg"];
             this.ecgDoneOn = _data["ecgDoneOn"];
             this.needsUps = _data["needsUps"];
@@ -2119,6 +2124,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.siteFinishedOn = _data["siteFinishedOn"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
+            this.trainingCertificateOn = _data["trainingCertificateOn"];
             this.isDelivered = _data["isDelivered"];
             this.deliveredOn = _data["deliveredOn"];
             this.handoverHold = _data["handoverHold"];
@@ -2180,6 +2186,8 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["epoxyDoneOn"] = this.epoxyDoneOn;
         data["leadGlassDoneOn"] = this.leadGlassDoneOn;
         data["deskDoneOn"] = this.deskDoneOn;
+        data["deskNotes"] = this.deskNotes;
+        data["electricityDoneOn"] = this.electricityDoneOn;
         data["needsEcg"] = this.needsEcg;
         data["ecgDoneOn"] = this.ecgDoneOn;
         data["needsUps"] = this.needsUps;
@@ -2193,6 +2201,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["siteFinishedOn"] = this.siteFinishedOn;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
+        data["trainingCertificateOn"] = this.trainingCertificateOn;
         data["isDelivered"] = this.isDelivered;
         data["deliveredOn"] = this.deliveredOn;
         data["handoverHold"] = this.handoverHold;
@@ -2243,6 +2252,8 @@ export interface ICreateSiteCommand {
     epoxyDoneOn?: string | undefined;
     leadGlassDoneOn?: string | undefined;
     deskDoneOn?: string | undefined;
+    deskNotes?: string | undefined;
+    electricityDoneOn?: string | undefined;
     needsEcg?: boolean;
     ecgDoneOn?: string | undefined;
     needsUps?: boolean;
@@ -2256,6 +2267,7 @@ export interface ICreateSiteCommand {
     siteFinishedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
+    trainingCertificateOn?: string | undefined;
     isDelivered?: boolean;
     deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
@@ -3541,6 +3553,8 @@ export class SiteDto implements ISiteDto {
     epoxyDoneOn!: string | undefined;
     leadGlassDoneOn!: string | undefined;
     deskDoneOn!: string | undefined;
+    deskNotes!: string | undefined;
+    electricityDoneOn!: string | undefined;
     needsEcg!: boolean;
     ecgDoneOn!: string | undefined;
     needsUps!: boolean;
@@ -3557,13 +3571,18 @@ export class SiteDto implements ISiteDto {
     drawingsDone!: boolean;
     contractDone!: boolean;
     preparationDone!: boolean;
+    entryDone!: boolean;
+    installationDone!: boolean;
     preparedOn!: string | undefined;
     inspectionPassed!: boolean;
     drawingsPassed!: boolean;
     contractPassed!: boolean;
     preparationPassed!: boolean;
+    entryPassed!: boolean;
+    installationPassed!: boolean;
     earthingCertificateOn!: string | undefined;
     leakageCertificateOn!: string | undefined;
+    trainingCertificateOn!: string | undefined;
     isDelivered!: boolean;
     deliveredOn!: string | undefined;
     handoverHold!: string | undefined;
@@ -3654,6 +3673,8 @@ export class SiteDto implements ISiteDto {
             this.epoxyDoneOn = _data["epoxyDoneOn"];
             this.leadGlassDoneOn = _data["leadGlassDoneOn"];
             this.deskDoneOn = _data["deskDoneOn"];
+            this.deskNotes = _data["deskNotes"];
+            this.electricityDoneOn = _data["electricityDoneOn"];
             this.needsEcg = _data["needsEcg"];
             this.ecgDoneOn = _data["ecgDoneOn"];
             this.needsUps = _data["needsUps"];
@@ -3670,13 +3691,18 @@ export class SiteDto implements ISiteDto {
             this.drawingsDone = _data["drawingsDone"];
             this.contractDone = _data["contractDone"];
             this.preparationDone = _data["preparationDone"];
+            this.entryDone = _data["entryDone"];
+            this.installationDone = _data["installationDone"];
             this.preparedOn = _data["preparedOn"];
             this.inspectionPassed = _data["inspectionPassed"];
             this.drawingsPassed = _data["drawingsPassed"];
             this.contractPassed = _data["contractPassed"];
             this.preparationPassed = _data["preparationPassed"];
+            this.entryPassed = _data["entryPassed"];
+            this.installationPassed = _data["installationPassed"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
+            this.trainingCertificateOn = _data["trainingCertificateOn"];
             this.isDelivered = _data["isDelivered"];
             this.deliveredOn = _data["deliveredOn"];
             this.handoverHold = _data["handoverHold"];
@@ -3768,6 +3794,8 @@ export class SiteDto implements ISiteDto {
         data["epoxyDoneOn"] = this.epoxyDoneOn;
         data["leadGlassDoneOn"] = this.leadGlassDoneOn;
         data["deskDoneOn"] = this.deskDoneOn;
+        data["deskNotes"] = this.deskNotes;
+        data["electricityDoneOn"] = this.electricityDoneOn;
         data["needsEcg"] = this.needsEcg;
         data["ecgDoneOn"] = this.ecgDoneOn;
         data["needsUps"] = this.needsUps;
@@ -3784,13 +3812,18 @@ export class SiteDto implements ISiteDto {
         data["drawingsDone"] = this.drawingsDone;
         data["contractDone"] = this.contractDone;
         data["preparationDone"] = this.preparationDone;
+        data["entryDone"] = this.entryDone;
+        data["installationDone"] = this.installationDone;
         data["preparedOn"] = this.preparedOn;
         data["inspectionPassed"] = this.inspectionPassed;
         data["drawingsPassed"] = this.drawingsPassed;
         data["contractPassed"] = this.contractPassed;
         data["preparationPassed"] = this.preparationPassed;
+        data["entryPassed"] = this.entryPassed;
+        data["installationPassed"] = this.installationPassed;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
+        data["trainingCertificateOn"] = this.trainingCertificateOn;
         data["isDelivered"] = this.isDelivered;
         data["deliveredOn"] = this.deliveredOn;
         data["handoverHold"] = this.handoverHold;
@@ -3867,6 +3900,8 @@ export interface ISiteDto {
     epoxyDoneOn: string | undefined;
     leadGlassDoneOn: string | undefined;
     deskDoneOn: string | undefined;
+    deskNotes: string | undefined;
+    electricityDoneOn: string | undefined;
     needsEcg: boolean;
     ecgDoneOn: string | undefined;
     needsUps: boolean;
@@ -3883,13 +3918,18 @@ export interface ISiteDto {
     drawingsDone: boolean;
     contractDone: boolean;
     preparationDone: boolean;
+    entryDone: boolean;
+    installationDone: boolean;
     preparedOn: string | undefined;
     inspectionPassed: boolean;
     drawingsPassed: boolean;
     contractPassed: boolean;
     preparationPassed: boolean;
+    entryPassed: boolean;
+    installationPassed: boolean;
     earthingCertificateOn: string | undefined;
     leakageCertificateOn: string | undefined;
+    trainingCertificateOn: string | undefined;
     isDelivered: boolean;
     deliveredOn: string | undefined;
     handoverHold: string | undefined;
@@ -4167,6 +4207,7 @@ export enum TaskKind {
     FinishDrawings = "FinishDrawings",
     RecordContractor = "RecordContractor",
     FinishPreparation = "FinishPreparation",
+    RecordEntry = "RecordEntry",
     RecordInstallation = "RecordInstallation",
     RecordFunds = "RecordFunds",
     RecordAcInstall = "RecordAcInstall",
@@ -4685,6 +4726,8 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     epoxyDoneOn?: string | undefined;
     leadGlassDoneOn?: string | undefined;
     deskDoneOn?: string | undefined;
+    deskNotes?: string | undefined;
+    electricityDoneOn?: string | undefined;
     needsEcg?: boolean;
     ecgDoneOn?: string | undefined;
     needsUps?: boolean;
@@ -4698,6 +4741,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     siteFinishedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
+    trainingCertificateOn?: string | undefined;
     isDelivered?: boolean;
     deliveredOn?: string | undefined;
     handoverHold?: string | undefined;
@@ -4763,6 +4807,8 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.epoxyDoneOn = _data["epoxyDoneOn"];
             this.leadGlassDoneOn = _data["leadGlassDoneOn"];
             this.deskDoneOn = _data["deskDoneOn"];
+            this.deskNotes = _data["deskNotes"];
+            this.electricityDoneOn = _data["electricityDoneOn"];
             this.needsEcg = _data["needsEcg"];
             this.ecgDoneOn = _data["ecgDoneOn"];
             this.needsUps = _data["needsUps"];
@@ -4776,6 +4822,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.siteFinishedOn = _data["siteFinishedOn"];
             this.earthingCertificateOn = _data["earthingCertificateOn"];
             this.leakageCertificateOn = _data["leakageCertificateOn"];
+            this.trainingCertificateOn = _data["trainingCertificateOn"];
             this.isDelivered = _data["isDelivered"];
             this.deliveredOn = _data["deliveredOn"];
             this.handoverHold = _data["handoverHold"];
@@ -4839,6 +4886,8 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["epoxyDoneOn"] = this.epoxyDoneOn;
         data["leadGlassDoneOn"] = this.leadGlassDoneOn;
         data["deskDoneOn"] = this.deskDoneOn;
+        data["deskNotes"] = this.deskNotes;
+        data["electricityDoneOn"] = this.electricityDoneOn;
         data["needsEcg"] = this.needsEcg;
         data["ecgDoneOn"] = this.ecgDoneOn;
         data["needsUps"] = this.needsUps;
@@ -4852,6 +4901,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["siteFinishedOn"] = this.siteFinishedOn;
         data["earthingCertificateOn"] = this.earthingCertificateOn;
         data["leakageCertificateOn"] = this.leakageCertificateOn;
+        data["trainingCertificateOn"] = this.trainingCertificateOn;
         data["isDelivered"] = this.isDelivered;
         data["deliveredOn"] = this.deliveredOn;
         data["handoverHold"] = this.handoverHold;
@@ -4904,6 +4954,8 @@ export interface IUpdateSiteCommand {
     epoxyDoneOn?: string | undefined;
     leadGlassDoneOn?: string | undefined;
     deskDoneOn?: string | undefined;
+    deskNotes?: string | undefined;
+    electricityDoneOn?: string | undefined;
     needsEcg?: boolean;
     ecgDoneOn?: string | undefined;
     needsUps?: boolean;
@@ -4917,6 +4969,7 @@ export interface IUpdateSiteCommand {
     siteFinishedOn?: string | undefined;
     earthingCertificateOn?: string | undefined;
     leakageCertificateOn?: string | undefined;
+    trainingCertificateOn?: string | undefined;
     isDelivered?: boolean;
     deliveredOn?: string | undefined;
     handoverHold?: string | undefined;

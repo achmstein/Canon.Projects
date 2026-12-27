@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { TaskKind, type TodayTask, TaskUrgency } from '@/web-api-client'
+import { PaymentTrack, TaskKind, type TodayTask, TaskUrgency } from '@/web-api-client'
 import {
   ArrowLeft,
   Check,
@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Main } from '@/components/layout/main'
 import { useFlow } from '@/features/flows/flow-store'
+import { chequeShare } from '@/features/sites/journey'
 import { InstallCard } from '@/features/install/install-sheet'
 import {
   type TodayItem,
@@ -398,16 +399,19 @@ function GroupCard({
             task.note ? t('task.row.because', { reason: task.note }) : undefined,
             task.days != null
               ? t(
-                  task.kind === TaskKind.ChequeOverdue || task.kind === TaskKind.ChequeWaiting
-                    ? 'task.row.requestedFor'
-                    : daysKey,
+                  `${
+                    task.kind === TaskKind.ChequeOverdue || task.kind === TaskKind.ChequeWaiting
+                      ? 'task.row.requestedFor'
+                      : daysKey
+                  }${task.days === 0 ? 'Today' : ''}`,
                   { days: task.days }
                 )
               : undefined,
             task.stage != null && task.kind !== TaskKind.ConfirmHandover
-              ? t('task.row.stage', { stage: task.stage })
+              ? t('task.row.stage', { stage: chequeShare(task.track, task.stage) })
               : undefined,
-            task.contractorName ?? (task.siteName ? task.payee : undefined),
+            // Who the cheque is paid to: the air conditioning's is not the contractor's.
+            (task.track === PaymentTrack.AirConditioning ? task.payee : undefined) ?? task.contractorName ?? (task.siteName ? task.payee : undefined),
             task.count != null && task.count > 1
               ? t('flow.catchUp.sites', { count: task.count })
               : undefined,
@@ -436,7 +440,7 @@ function GroupCard({
                     )}
                     <span className='truncate'>{name}</span>
                   </span>
-                  <span className='block truncate text-xs text-muted-foreground'>
+                  <span className='line-clamp-2 text-xs text-muted-foreground'>
                     {facts.join(' · ')}
                   </span>
                 </span>

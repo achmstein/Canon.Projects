@@ -10,19 +10,18 @@ export const factGroups: FactKey[][] = [
   ['preliminaryDrawing', 'radiologyApprovedOn', 'hospitalApprovedOn', 'executiveDrawing', 'siteReceivedOn'],
   ['contractor', 'contractNumber'],
   ['estimateNumber', 'estimateSubmittedOn', 'preliminaryEstimate'],
-  ['worksStartedOn', 'leadGlassDoneOn', 'epoxyDoneOn', 'deskDoneOn'],
-  ['thirdParty'],
+  ['worksStartedOn', 'leadGlassDoneOn', 'leadGlass', 'epoxyDoneOn', 'deskDoneOn', 'deskNotes'],
+  ['electricityDoneOn', 'earthingCertificateOn', 'keysReceivedOn'],
   ['acSupplier', 'acInstalledOn'],
-  ['keysReceivedOn', 'earthingCertificateOn', 'deviceEnteredOn'],
   ['siteFinishedOn'],
   ['epoxy'],
-  ['deviceModel', 'deviceSerial'],
+  ['deviceEnteredOn', 'thirdParty'],
+  ['deviceModel', 'deviceSerial', 'warrantyMonths'],
+  ['trainingCertificateOn', 'leakageCertificateOn'],
   ['electricalCable', 'breakerAmps'],
   ['installedOn'],
   ['finalInvoice', 'invoiceNumber'],
-  ['warrantyMonths'],
   ['acUnits', 'acInvoiceNumber'],
-  ['leakageCertificateOn'],
 ]
 
 /** The screens for some facts: each group cut down to the facts asked, empty groups left out. */
@@ -70,6 +69,10 @@ export const factLabel: Record<FactKey, string> = {
   deviceEnteredOn: 'preparation.deviceEntry',
   earthingCertificateOn: 'documents.earthing',
   leakageCertificateOn: 'documents.leakage',
+  trainingCertificateOn: 'documents.training',
+  leadGlass: 'preparation.leadGlassValue',
+  deskNotes: 'preparation.deskNotes',
+  electricityDoneOn: 'preparation.electricity',
 }
 
 /** A fact begun and not finished on this screen, which the server would refuse: a ticked day left empty, a reason not given. */

@@ -9,6 +9,32 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    id: '2026-12-27-3',
+    items: [
+      {
+        title: { ar: 'خطوة لدخول الجهاز و3rd party', en: 'A step for the device and 3rd party entry' },
+        body: {
+          ar: 'بعد الانتهاء من تجهيز الموقع سجّل دخول الجهاز والطرف الثالث، ثم الرقم المسلسل ومدة الضمان في التركيب. وشهادتا التدريب وقياس التسريب اختياريتان.',
+          en: 'Once the site is finished, record the device and the 3rd party items coming in, then the serial number and the warranty in the installation. The training and leakage certificates are optional.',
+        },
+      },
+      {
+        title: { ar: 'تاريخ واحد للتركيب والتسليم', en: 'One date for installation and hand-over' },
+        body: {
+          ar: 'تاريخ التركيب والتشغيل يُسجَّل في التسليم النهائي، وعنده يستحق شيك 80% للمقاول وشيك 10% للتكييفات.',
+          en: "The installation and operation date is recorded at the final hand-over. The contractor's 80% and the A/C's 10% fall due on it.",
+        },
+      },
+      {
+        title: { ar: 'خانات جديدة في التجهيز', en: 'New in the preparation' },
+        body: {
+          ar: 'قيمة الزجاج الرصاص، وملاحظة المكتب، والكهرباء، وقيمة التكييفات. ويظهر طلب صرف البضاعة للطباعة فور إدخال كمية الإيبوكسي. ورقم المقايسة ورقم فاتورة التكييفات اختياريان.',
+          en: 'The lead glass value, a desk note, the electricity and the A/C value. The store issue request is ready to print as soon as the epoxy quantity is in. The estimate and A/C invoice numbers are optional.',
+        },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-2',
     items: [
       {

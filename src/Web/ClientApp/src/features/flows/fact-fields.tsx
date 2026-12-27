@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { OptionSelect } from '@/components/option-select'
 import { deviceModelNamed, deviceModels } from '@/features/print/site-documents'
-import { type FactKey, thirdParty } from '@/features/sites/journey'
+import { type FactKey, optionalFacts, thirdParty } from '@/features/sites/journey'
 import { factLabel } from './facts'
 import { type SiteFieldValues } from '@/features/sites/site-fields'
 
@@ -65,12 +65,18 @@ export function FactInput({
 }) {
   const { t } = useTranslation()
   const id = `fact-${fact}`
-  const label = <FieldLabel htmlFor={id} id={`${id}-label`}>{t(factLabel[fact])}</FieldLabel>
+  const label = (
+    <FieldLabel htmlFor={id} id={`${id}-label`}>
+      {t(factLabel[fact])}
+      {optionalFacts.includes(fact) && <span className='font-normal text-muted-foreground'> ({t('cheque.optional')})</span>}
+    </FieldLabel>
+  )
   const text = (key: keyof Values, props: object = {}) => (
     <Input id={id} autoComplete='off' value={(values[key] as string | undefined) ?? ''} onChange={(e) => set({ [key]: e.target.value || undefined })} {...props} />
   )
   const number = (key: keyof Values, props: { min?: number; max?: number; step?: number; placeholder?: string } = {}) => (
-    <NumberField id={id} value={(values[key] as number | undefined) ?? null} onValueChange={(v) => set({ [key]: v ?? undefined })} {...props} />
+    // A value of these two that is not known is kept as 0: shown empty.
+    <NumberField id={id} value={(key === 'acUnits' || key === 'leadGlass' ? values[key] || null : (values[key] as number | undefined)) ?? null} onValueChange={(v) => set({ [key]: v ?? undefined })} {...props} />
   )
   const day = (key: keyof Values) => (
     <DateField aria-labelledby={`${id}-label`} max={today()} value={(values[key] as string | undefined) ?? null} onValueChange={(v) => set({ [key]: v ?? undefined })} />
@@ -322,19 +328,19 @@ export function FactInput({
     case 'leadGlassDoneOn':
     case 'deskDoneOn':
     case 'acInstalledOn':
+    case 'electricityDoneOn':
     case 'deviceEnteredOn':
     case 'keysReceivedOn':
     case 'earthingCertificateOn':
     case 'siteFinishedOn':
       return <CheckDate label={t(fact === 'acInstalledOn' ? 'preparation.ac' : factLabel[fact])} value={values[fact] ?? null} onValueChange={(v) => set({ [fact]: v ?? undefined })} />
+    case 'trainingCertificateOn':
     case 'leakageCertificateOn':
-      return (
-        <Field>
-          {label}
-          {day(fact)}
-          <FieldDescription>{t('flow.facts.receivedOn')}</FieldDescription>
-        </Field>
-      )
+      return <CheckDate label={`${t(factLabel[fact])} (${t('cheque.optional')})`} value={values[fact] ?? null} onValueChange={(v) => set({ [fact]: v ?? undefined })} />
+    case 'deskNotes':
+      return <Field>{label}{text('deskNotes', { maxLength: 300 })}</Field>
+    case 'leadGlass':
+      return <Field>{label}{number('leadGlass', { min: 0, step: 0.01 })}</Field>
     case 'warrantyMonths':
       return <Field>{label}{number('warrantyMonths', { min: 1, max: 240, step: 1 })}</Field>
     case 'acSupplier':

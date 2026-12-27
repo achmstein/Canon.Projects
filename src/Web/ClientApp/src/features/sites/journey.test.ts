@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase, type StagePaymentDto } from '@/web-api-client'
-import { chequesOf, drawingsWaitFor, factSections, factsOfStep, missingCables, missingCount, tickPatch, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
+import { acChequesOf, sectionInHand, chequesOf, drawingsWaitFor, factSections, factsOfStep, missingCables, missingCount, tickPatch, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
 
 const payments = (paid: number[]) =>
   [60, 80, 90, 100].map((stage) => ({ stage, status: paid.includes(stage) ? PaymentStatus.Paid : PaymentStatus.NotRequested }) as StagePaymentDto)
@@ -25,6 +25,10 @@ const site = (over: Partial<SiteDto> = {}) =>
     preparationDone: false,
     inspectionPassed: false,
     preparationPassed: false,
+    entryDone: false,
+    entryPassed: false,
+    installationDone: false,
+    installationPassed: false,
     isDelivered: false,
     phase: SitePhase.NotStarted,
     payments: payments([]),
@@ -32,7 +36,7 @@ const site = (over: Partial<SiteDto> = {}) =>
   }) as SiteDto
 
 /** A site the app never asked for the inspection and the preparation. */
-const old = { contractorId: 'c', inspectionPassed: true, drawingsPassed: true, contractPassed: true, preparationPassed: true }
+const old = { contractorId: 'c', inspectionPassed: true, drawingsPassed: true, contractPassed: true, preparationPassed: true, entryPassed: true }
 const inspected = {
   inspectedOn: '2026-05-01',
   powerCable: FoundCheck.Found,
@@ -44,13 +48,14 @@ const inspected = {
   inspectionPassed: true,
 }
 const drawn = { ...inspected, preliminaryDrawing: true, radiologyApprovedOn: '2026-05-02', hospitalApprovedOn: '2026-05-02', executiveDrawing: true, siteReceivedOn: '2026-05-02', drawingsDone: true, drawingsPassed: true }
-const contracted = { ...drawn, contractorId: 'c', estimateNumber: '12', estimateSubmittedOn: '2026-05-03', preliminaryEstimate: 1, contractDone: true, contractPassed: true }
+const contracted = { ...drawn, contractorId: 'c', estimateSubmittedOn: '2026-05-03', preliminaryEstimate: 1, contractDone: true, contractPassed: true }
 /** Every part of the preparation but the last: the site finished. */
 const worked = {
   ...contracted,
   worksStartedOn: '2026-05-03',
   leadGlassDoneOn: '2026-05-03',
   epoxyDoneOn: '2026-05-03',
+  electricityDoneOn: '2026-05-03',
   keysReceivedOn: '2026-05-03',
   acInstalledOn: '2026-05-03',
   earthingCertificateOn: '2026-05-03',
@@ -61,7 +66,7 @@ const states = (s: SiteDto) => Object.fromEntries(journeyOf(s).map((step) => [st
 
 describe('journeyOf', () => {
   it('starts a new site on its inspection, with the rest later', () => {
-    expect(states(site())).toEqual({ inspection: 'current', drawings: 'later', contract: 'later', preparation: 'later', installation: 'later', handover: 'later', dues: 'later', settled: 'later' })
+    expect(states(site())).toEqual({ inspection: 'current', drawings: 'later', contract: 'later', preparation: 'later', entry: 'later', installation: 'later', handover: 'later', dues: 'later', settled: 'later' })
   })
 
   it('asks a new site for the preliminary estimate, until its 60% is paid', () => {
@@ -72,28 +77,31 @@ describe('journeyOf', () => {
     expect(paid.facts).toContain('preliminaryEstimate')
   })
 
-  it('asks for the final invoice once the device is installed', () => {
-    expect(step(site({ ...old }), 'installation').missing).not.toContain('finalInvoice')
-    expect(step(site({ ...old, installedOn: '2026-05-01' }), 'installation').missing).toEqual(expect.arrayContaining(['finalInvoice']))
+  it('asks for the final invoice once the device is installed and handed over', () => {
+    expect(step(site({ ...old }), 'handover').missing).not.toContain('finalInvoice')
+    expect(step(site({ ...old, installedOn: '2026-05-01', isDelivered: true }), 'handover').missing).toEqual(['finalInvoice'])
   })
 
   it('takes the invoice number when there is one, without missing it', () => {
-    const s = step(site({ ...old, installedOn: '2026-05-01' }), 'installation')
+    const s = step(site({ ...old, installedOn: '2026-05-01', isDelivered: true }), 'handover')
     expect(s.facts).toContain('invoiceNumber')
     expect(s.missing).not.toContain('invoiceNumber')
   })
 
   it('moves on as the site is paid, installed and handed over', () => {
-    const s = site({ ...old, payments: payments([60]), installedOn: '2026-05-01', isDelivered: true })
-    expect(states(s)).toMatchObject({ inspection: 'done', drawings: 'done', contract: 'done', preparation: 'done', installation: 'done', handover: 'done', dues: 'current', settled: 'later' })
+    const s = site({ ...old, payments: payments([60]), installedOn: '2026-05-01', installationPassed: true, isDelivered: true })
+    expect(states(s)).toMatchObject({ inspection: 'done', drawings: 'done', contract: 'done', preparation: 'done', entry: 'done', installation: 'done', handover: 'done', dues: 'current', settled: 'later' })
   })
 
-  it('asks for the air conditioning supplier in the preparation, and for its invoice once the units are installed', () => {
+  it('asks for the air conditioning supplier in the preparation, takes its value at any time, and misses it once the units are installed', () => {
     const fresh = step(site(), 'preparation')
     expect(fresh.missing).toEqual(expect.arrayContaining(['acSupplier', 'acInstalledOn']))
-    expect(fresh.facts).not.toContain('acUnits')
-    expect(step(site({ acSupplier: 'مورد' }), 'preparation').facts).not.toContain('acUnits')
-    expect(step(site({ acSupplier: 'مورد', acInstalledOn: '2026-05-01' }), 'preparation').missing).toEqual(expect.arrayContaining(['acUnits', 'acInvoiceNumber']))
+    expect(fresh.facts).toContain('acUnits')
+    expect(fresh.missing).not.toContain('acUnits')
+    expect(step(site({ acSupplier: 'مورد' }), 'preparation').missing).not.toContain('acUnits')
+    expect(step(site({ acSupplier: 'مورد', acInstalledOn: '2026-05-01' }), 'preparation').missing).toContain('acUnits')
+    // Its invoice's number is optional.
+    expect(step(site({ acSupplier: 'مورد', acInstalledOn: '2026-05-01' }), 'preparation').missing).not.toContain('acInvoiceNumber')
     expect(step(site({ ...inspected, needsAc: false }), 'preparation').facts).not.toContain('acSupplier')
     expect(step(site({ ...inspected, needsAc: false }), 'preparation').facts).not.toContain('acInstalledOn')
   })
@@ -101,6 +109,23 @@ describe('journeyOf', () => {
   it('needs the epoxy quantity only when we supply it', () => {
     expect(step(site(), 'preparation').missing).not.toContain('epoxy')
     expect(step(site({ epoxySupply: EpoxySupply.OnUs }), 'preparation').missing).toContain('epoxy')
+  })
+})
+
+describe('sectionInHand', () => {
+  const inHand = (over: Partial<SiteDto>) => {
+    const s = site({ ...contracted, ...over })
+    return sectionInHand(s, step(s, 'preparation'))
+  }
+
+  it('opens the first group that lacks something, then the next', () => {
+    expect(inHand({})).toBe('works')
+    expect(inHand({ worksStartedOn: '2026-05-01', leadGlassDoneOn: '2026-05-02', epoxyDoneOn: '2026-05-03' })).toBe('power')
+    expect(inHand(worked)).toBe('finish')
+  })
+
+  it('folds nothing once the preparation is behind', () => {
+    expect(inHand({ ...worked, preparationPassed: true })).toBeUndefined()
   })
 })
 
@@ -113,15 +138,17 @@ describe('the order of the steps', () => {
     expect(lockedBy(site(inspected), 'keysReceivedOn')).toBe('drawings')
     expect(lockedBy(site(drawn), 'keysReceivedOn')).toBe('contract')
     expect(lockedBy(site(contracted), 'keysReceivedOn')).toBeUndefined()
-    expect(lockedBy(site(drawn), 'installedOn')).toBe('preparation')
-    expect(lockedBy(site({ ...drawn, preparationPassed: true }), 'installedOn')).toBeUndefined()
+    expect(lockedBy(site(drawn), 'deviceEnteredOn')).toBe('contract')
+    expect(lockedBy(site(contracted), 'deviceEnteredOn')).toBe('preparation')
+    expect(lockedBy(site(contracted), 'thirdParty')).toBe('preparation')
+    expect(lockedBy(site({ ...contracted, preparationPassed: true }), 'deviceEnteredOn')).toBeUndefined()
   })
 
-  it('marks the site finished last, once its chosen third-party items are supplied too', () => {
+  it('marks the site finished last, whatever the third-party items, which come after it', () => {
     expect(lockedBy(site(contracted), 'siteFinishedOn')).toBe('parts')
     expect(lockedBy(site(worked), 'siteFinishedOn')).toBeUndefined()
-    expect(partsDone({ ...worked, needsUps: true }, true)).toBe(false)
-    expect(partsDone({ ...worked, needsUps: true, upsDoneOn: '2026-05-04' }, true)).toBe(true)
+    expect(partsDone(worked, true)).toBe(true)
+    expect(partsDone({ ...worked, electricityDoneOn: undefined }, true)).toBe(false)
     expect(partsDone({ ...worked, acInstalledOn: undefined }, true)).toBe(false)
     expect(partsDone({ ...worked, acInstalledOn: undefined }, false)).toBe(true)
   })
@@ -138,17 +165,22 @@ describe('the order of the steps', () => {
     expect(step(s, 'drawings')).toMatchObject({ state: 'done', missing: [] })
     expect(step(s, 'contract')).toMatchObject({ state: 'done', missing: [] })
     expect(step(s, 'preparation')).toMatchObject({ state: 'done', missing: [] })
+    expect(step(s, 'entry')).toMatchObject({ state: 'done', missing: [] })
   })
 
   it('asks a step for what it lacks, and offers what nothing waits for', () => {
     expect(factsOfStep(site(), 'inspection')).toEqual(['inspectedOn', 'powerCable', 'earthingCable', 'storage', 'acCondition', 'structuralChanges'])
     expect(factsOfStep(site({ ...worked, contractNumber: '53', preliminaryEstimate: 1, leadGlassDoneOn: undefined }), 'preparation')).toEqual([
       'leadGlassDoneOn',
+      'leadGlass',
       'deskDoneOn',
-      'thirdParty',
-      'deviceEnteredOn',
+      'deskNotes',
       'siteFinishedOn',
     ])
+    expect(factsOfStep(site({ ...worked, preparationPassed: true }), 'entry')).toEqual(['deviceEnteredOn', 'thirdParty'])
+    const entered = site({ ...worked, preparationPassed: true, entryPassed: true, deviceModel: 'X' })
+    expect(factsOfStep(entered, 'installation')).toEqual(['deviceSerial', 'warrantyMonths', 'trainingCertificateOn', 'leakageCertificateOn'])
+    expect(step(entered, 'installation')).toMatchObject({ state: 'current', missing: ['deviceSerial', 'warrantyMonths'] })
     expect(factsOfStep(site(drawn), 'contract')).toEqual(['contractor', 'contractNumber', 'estimateNumber', 'estimateSubmittedOn', 'preliminaryEstimate'])
     expect(step(site(worked), 'preparation').missing).not.toContain('deskDoneOn')
     expect(factsOfStep(site(inspected), 'drawings')).toContain('siteReceivedOn')
@@ -179,6 +211,7 @@ describe('the order of the steps', () => {
     expect(drawingsWaitFor(site({ ...drawn, siteReceivedOn: undefined }))).toBe('receipt')
     expect(step(site({ ...drawn, siteReceivedOn: undefined, drawingsDone: false, drawingsPassed: false }), 'drawings')).toMatchObject({ state: 'current', missing: ['siteReceivedOn'] })
     expect(chequesOf.contract).toEqual([60])
+    expect(acChequesOf).toEqual({ preparation: 90, handover: 100 })
   })
 
   it('needs the letter, and its figures, when either cable is not there', () => {

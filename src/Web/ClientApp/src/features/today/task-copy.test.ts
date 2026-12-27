@@ -61,6 +61,7 @@ describe('taskCopy', () => {
     expect(step(TaskKind.FinishDrawings)).toMatchObject({ flow: { kind: 'step', step: 'drawings' } })
     expect(step(TaskKind.RecordContractor)).toMatchObject({ flow: { kind: 'step', step: 'contract' } })
     expect(step(TaskKind.FinishPreparation)).toMatchObject({ flow: { kind: 'step', step: 'preparation' } })
+    expect(step(TaskKind.RecordEntry)).toMatchObject({ flow: { kind: 'step', step: 'entry' } })
     expect(step(TaskKind.RecordInstallation)).toMatchObject({ flow: { kind: 'step', step: 'installation' } })
   })
 

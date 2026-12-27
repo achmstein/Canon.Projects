@@ -29,12 +29,13 @@ import { DateField } from '@/components/ui/date-field'
 import { SuggestField } from '@/components/ui/suggest-field'
 import { OptionSelect } from '@/components/option-select'
 import { chequeRequestUrl } from '@/features/print/cheque-request'
-import { approvalFacts, type FactKey, factsOfStep, journeyOf, partsDone, type WorkStep } from '@/features/sites/journey'
+import { approvalFacts, chequeShare, type FactKey, factsOfStep, journeyOf, partsDone, type WorkStep } from '@/features/sites/journey'
 import { LetterPrompt } from '@/features/sites/letter-prompt'
 import { type SiteFieldValues, siteFields, updateCommand } from '@/features/sites/site-fields'
 import { FactInput } from './fact-fields'
 import { factLabel, incomplete, pagesFor } from './facts'
 import { fillFromProfile, modelSuggestions, profileOf, type ProfileFact } from '@/features/sites/device-profile'
+import { missingFor, siteDocumentUrl } from '@/features/print/site-documents'
 import { FlowDone, FlowFrame } from './flow-frame'
 import { type Flow, suggestFor, useFlow } from './flow-store'
 
@@ -227,15 +228,16 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
   const ac = track === PaymentTrack.AirConditioning
   const payments = ac ? site.acPayments : site.payments
   const p = payments.find((x) => x.stage === stage)
+  const share = chequeShare(track, stage)
   const payee = ac ? (site.acSupplier ?? '') : site.contractorName
   const printUrl = chequeRequestUrl(site.id, stage, ac ? 'ac' : undefined)
 
   if (done) {
     const updated = queryData ?? site
     return pay ? (
-      <FlowDone title={t('flow.cheque.paidDone', { stage })} detail={t('flow.cheque.paidDoneHint', { payee })} next={suggestFor(updated)} />
+      <FlowDone title={t('flow.cheque.paidDone', { stage: share })} detail={t('flow.cheque.paidDoneHint', { payee })} next={suggestFor(updated)} />
     ) : (
-      <FlowDone title={t('flow.cheque.requestedDone', { stage })} detail={t('flow.cheque.requestedDoneHint')} next={suggestFor(updated)}>
+      <FlowDone title={t('flow.cheque.requestedDone', { stage: share })} detail={t('flow.cheque.requestedDoneHint')} next={suggestFor(updated)}>
         <Button asChild size='lg' className='h-12 w-full rounded-xl text-base'>
           <a href={printUrl} target='_blank' rel='noreferrer'>
             <Printer />
@@ -252,7 +254,7 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
       <div className='font-medium'>{payee}</div>
       <div className='mt-3 flex items-baseline justify-between gap-3'>
         <div>
-          <div className='text-xs text-muted-foreground'>{t('dashboard.tranche', { stage })}</div>
+          <div className='text-xs text-muted-foreground'>{t('dashboard.tranche', { stage: share })}</div>
           <div className='text-3xl font-semibold tracking-tight tabular-nums'>{p?.amountKnown ? money(p.amount) : '—'}</div>
         </div>
         <div className='text-end text-xs text-muted-foreground'>{site.name}</div>
@@ -267,7 +269,7 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
   if (pay)
     return (
       <FlowFrame
-        title={t('flow.cheque.payTitle', { stage })}
+        title={t('flow.cheque.payTitle', { stage: share })}
         hint={t('flow.cheque.payHint')}
         primary={{ label: t('flow.cheque.payConfirm'), pending: payment.isPending, disabled: !on, onClick: submit }}
       >
@@ -287,7 +289,7 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
 
   if (at === 0)
     return (
-      <FlowFrame title={t('flow.cheque.requestTitle', { stage })} hint={t('flow.cheque.requestHint')} at={0} of={2} primary={{ label: t('flow.next'), onClick: () => setAt(1) }}>
+      <FlowFrame title={t('flow.cheque.requestTitle', { stage: share })} hint={t('flow.cheque.requestHint')} at={0} of={2} primary={{ label: t('flow.next'), onClick: () => setAt(1) }}>
         {card}
       </FlowFrame>
     )
@@ -376,7 +378,7 @@ function HandoverFlow({ site }: { site: SiteDto }) {
     <FlowFrame
       title={t('flow.handover.title', { name: site.name })}
       hint={site.handoverHold ? t('flow.handover.lastReason', { reason: site.handoverHold }) : t('flow.handover.hint')}
-      primary={{ label: t('flow.handover.yes'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ isDelivered: true, deliveredOn: on, warrantyMonths: warranty ?? undefined }) }}
+      primary={{ label: t('flow.handover.yes'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ isDelivered: true, deliveredOn: on, installedOn: site.installedOn || on, warrantyMonths: warranty ?? undefined }) }}
       secondary={
         <Button type='button' variant='ghost' className='w-full' onClick={() => setWhy(true)}>
           {t('flow.handover.notYet')}
@@ -385,15 +387,18 @@ function HandoverFlow({ site }: { site: SiteDto }) {
     >
       <SiteLine site={site} />
       <Field>
-        <FieldLabel id='delivered-on-label'>{t('sites.deliveredOn')}</FieldLabel>
+        {/* One day for both, unless the site recorded its installation before the two became one. */}
+        <FieldLabel id='delivered-on-label'>{t(site.installedOn ? 'sites.deliveredOn' : 'sites.installedOn')}</FieldLabel>
         <DateField aria-labelledby='delivered-on-label' max={today()} value={on || null} onValueChange={(v) => setOn(v ?? '')} />
         <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
       </Field>
-      <Field>
-        <FieldLabel htmlFor='handover-warranty'>{t('sites.warrantyMonths')}</FieldLabel>
-        <NumberField id='handover-warranty' min={1} max={240} step={1} value={warranty} onValueChange={setTyped} />
-        <FieldDescription>{t('flow.handover.warrantyHint')}</FieldDescription>
-      </Field>
+      {!site.warrantyMonths && (
+        <Field>
+          <FieldLabel htmlFor='handover-warranty'>{t('sites.warrantyMonths')}</FieldLabel>
+          <NumberField id='handover-warranty' min={1} max={240} step={1} value={warranty} onValueChange={setTyped} />
+          <FieldDescription>{t('flow.handover.warrantyHint')}</FieldDescription>
+        </Field>
+      )}
     </FlowFrame>
   )
 }
@@ -565,14 +570,16 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
   // An unaccepted air conditioning needs its reason, so the notes come with the answer.
   const [facts] = useState<FactKey[]>(() => (asked.includes('acCondition') && !asked.includes('inspectionNotes') ? [...asked, 'inspectionNotes'] : asked))
   const [at, setAt] = useState(0)
+  const sites = useSites().data ?? []
   const [values, setValues] = useState<SiteFieldValues>(() => ({
     ...siteFields(site),
+    // What sites with this model usually get, until the user says.
+    ...(facts.includes('warrantyMonths') && !site.warrantyMonths ? { warrantyMonths: profileOf(site.deviceModel, sites, site.id)?.warrantyMonths } : {}),
     // The inspection is usually recorded on its day.
     ...(facts.includes('inspectedOn') && !site.inspectedOn ? { inspectedOn: today() } : {}),
   }))
   // The site is marked finished last, once every other part of the preparation is there.
   const pages = pagesFor(facts).filter((p) => p[0] !== 'siteFinishedOn' || !!site.siteFinishedOn || partsDone(values, site.needsAc))
-  const sites = useSites().data ?? []
   // The specs the chosen model filled in, so that choosing another model swaps them.
   const [filled, setFilled] = useState<Set<ProfileFact>>(new Set())
   const set = (patch: Partial<SiteFieldValues>) => {
@@ -594,6 +601,9 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
   // One item put right needs no screen of its own to say so, unless it opened the next step.
   const opened = (updated: SiteDto) => JSON.stringify(suggestFor(updated)) !== JSON.stringify(suggestFor(site))
 
+  // Epoxy from our stores: its request is printed from here, as soon as the quantity is in.
+  const issues = (updated: SiteDto) => facts.includes('epoxy') && missingFor('store-issue', updated).length === 0
+
   if (save.isSuccess) {
     const next = suggestFor(save.data)
     // A step saved in part is not asked for again at once: it stays on Today.
@@ -609,6 +619,14 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
         next={partly ? undefined : next}
       >
         {step === 'inspection' && <LetterPrompt site={save.data} canEdit />}
+        {issues(save.data) && (
+          <Button asChild size='lg' className='h-12 w-full rounded-xl text-base'>
+            <a href={siteDocumentUrl(site.id, 'store-issue')} target='_blank' rel='noreferrer'>
+              <Printer />
+              {t('documents.store-issue')}
+            </a>
+          </Button>
+        )}
       </FlowDone>
     )
   }
@@ -630,7 +648,7 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
                 { ...values, acUnits: values.acUnits ?? 0, leadGlass: values.leadGlass ?? 0 },
                 {
                   onSuccess: (updated) => {
-                    if (step || opened(updated)) return
+                    if (step || opened(updated) || issues(updated)) return
                     toast.success(t('flow.facts.done'))
                     close()
                   },

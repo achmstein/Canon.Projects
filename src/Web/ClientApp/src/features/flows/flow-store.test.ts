@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { PaymentStatus, PaymentTrack, type SiteDto, StageBlocker } from '@/web-api-client'
-import { suggestFor, useFlow, workFlow } from './flow-store'
+import { dueAcCheque, startText, suggestFor, useFlow, workFlow } from './flow-store'
 
 const site = (over: object, status = PaymentStatus.Requested, blocker = StageBlocker.None) =>
-  ({ id: 's', payments: [{ stage: 60, status, blocker }], acPayments: [], inspectionPassed: true, drawingsPassed: true, contractPassed: true, preparationPassed: true, ...over }) as unknown as SiteDto
+  ({ id: 's', payments: [{ stage: 60, status, blocker }], acPayments: [], inspectionPassed: true, drawingsPassed: true, contractPassed: true, preparationPassed: true, entryPassed: true, installationPassed: false, ...over }) as unknown as SiteDto
 
-const fresh = { inspectionPassed: false, drawingsPassed: false, contractPassed: false, preparationPassed: false }
+const fresh = { inspectionPassed: false, drawingsPassed: false, contractPassed: false, preparationPassed: false, entryPassed: false }
 
 describe('suggestFor', () => {
   it('starts a new site on its inspection', () => {
@@ -30,8 +30,24 @@ describe('suggestFor', () => {
 
   it('goes on with the work while a cheque is awaited', () => {
     expect(suggestFor(site({}))).toMatchObject({ kind: 'step', step: 'installation' })
-    expect(suggestFor(site({ installedOn: '2026-05-01' }))).toMatchObject({ kind: 'handover' })
-    expect(suggestFor(site({ installedOn: '2026-05-01', isDelivered: true }))).toBeUndefined()
+    expect(suggestFor(site({ installationPassed: true }))).toMatchObject({ kind: 'handover' })
+    expect(suggestFor(site({ installationPassed: true, isDelivered: true }))).toBeUndefined()
+  })
+})
+
+describe('dueAcCheque', () => {
+  const ac = (over: object) => site({ acSupplier: 'مورد', acPayments: [{ stage: 90, status: PaymentStatus.Paid }, { stage: 100, status: PaymentStatus.NotRequested, blocker: StageBlocker.None, amountKnown: true, ...over }] } as Partial<SiteDto>)
+
+  it('offers the last cheque at the hand-over, called by its 10%', () => {
+    const flow = dueAcCheque(ac({}))!
+    expect(flow).toMatchObject({ kind: 'cheque', track: PaymentTrack.AirConditioning, stage: 100 })
+    expect(startText(flow)).toEqual(['flow.start.acCheque', { stage: 10 }])
+  })
+
+  it('asks for the value first, and offers nothing before it is due', () => {
+    expect(dueAcCheque(ac({ amountKnown: false }))).toMatchObject({ kind: 'acInvoice' })
+    expect(dueAcCheque(ac({ blocker: StageBlocker.NotDelivered }))).toBeUndefined()
+    expect(dueAcCheque(site({}))).toBeUndefined()
   })
 })
 
@@ -41,6 +57,7 @@ describe('workFlow', () => {
     expect(workFlow(site({ ...fresh, inspectionPassed: true }))).toMatchObject({ step: 'drawings' })
     expect(workFlow(site({ contractPassed: false, preparationPassed: false }))).toMatchObject({ step: 'contract' })
     expect(workFlow(site({ preparationPassed: false }))).toMatchObject({ step: 'preparation' })
+    expect(workFlow(site({ entryPassed: false }))).toMatchObject({ step: 'entry' })
     expect(workFlow(site({}))).toMatchObject({ step: 'installation' })
   })
 })

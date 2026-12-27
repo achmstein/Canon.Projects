@@ -7,7 +7,7 @@ namespace Canon.Projects.Domain.UnitTests;
 
 /// <summary>
 /// The air conditioning supplier is paid 90% once the units are supplied and installed and the
-/// remaining 10% two months after the hand-over; the epoxy supplier is paid 100% once the epoxy is in the stores.
+/// remaining 10% at the hand-over; the epoxy supplier is paid 100% once the epoxy is in the stores.
 /// </summary>
 public class SupplierChequesTests
 {
@@ -43,10 +43,9 @@ public class SupplierChequesTests
 
         site.IsDelivered = true;
         site.DeliveredOn = Day;
-        var due = Day.AddMonths(2);
-        site.BlockerFor(Ac, Stage.S100, due.AddDays(-1)).ShouldBe(StageBlocker.WaitingPeriod);
-        Should.Throw<DomainException>(() => site.RequestCheque(Ac, Stage.S100, due.AddDays(-1))).Code.ShouldBe("WaitingPeriod");
-        site.RecordPayment(Ac, Stage.S100, due, "124");
+        site.BlockerFor(Ac, Stage.S100, Day).ShouldBe(StageBlocker.None);
+        site.DueOn(Ac, Stage.S100).ShouldBeNull();
+        site.RecordPayment(Ac, Stage.S100, Day, "124");
         site.AcPayment100.Status.ShouldBe(PaymentStatus.Paid);
     }
 
