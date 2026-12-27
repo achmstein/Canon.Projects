@@ -120,7 +120,7 @@ export function StepFacts({
         const folds = !!key && step.state === 'current' && facts.length > 1
         const shown = !folds || (toggled[key] ?? key === inHand)
         return (
-          <ListGroup key={key ?? step.key} title={!folds && key && t(`journey.sections.${key}`)}>
+          <ListGroup key={key ?? step.key} title={!folds && key && facts.length > 1 && t(`journey.sections.${key}`)}>
             {folds && (
               <li>
                 <button

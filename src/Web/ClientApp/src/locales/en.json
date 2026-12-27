@@ -31,7 +31,8 @@
     "save": "Save",
     "saved": "Saved",
     "search": "Search",
-    "close": "Close"
+    "close": "Close",
+    "why": "Explain"
   },
   "auth": {
     "signIn": "Sign in",
@@ -93,7 +94,6 @@
     "next": "Next step",
     "delivered": "Delivered",
     "deliveredHint": "The site was handed over to the client. The contractor's 80% and the A/C's 10% fall due on this.",
-    "lastPaid": "Last paid {{date}}",
     "fundsReceivedOn": "Contract dues received on",
     "fundsReceivedHint": "The day the dues for the contract were received. They come once for the whole contract, so every site on the same contract number gets this day. The 100% cheque falls due on it.",
     "fundsReceived": "Dues received {{date}}",
@@ -107,7 +107,6 @@
     "warranty": "Warranty",
     "invoiceNumber": "Invoice number",
     "documents": "Documents",
-    "deviceModelHint": "Pick one from the list or type another model.",
     "electricalCable": "Cable size needed",
     "breakerAmps": "Breaker needed (A)",
     "electricalHint": "They depend on the distance to the main panel and go into the electrical requirements letter.",
@@ -121,18 +120,17 @@
     "acInvoiceNumber": "A/C invoice number",
     "afterEstimate": "after the estimate",
     "amountsAfterEstimate": "The 60% amount shows once the preliminary estimate is entered, the others once the final invoice is.",
-    "addEstimate": "Add the estimate",
     "basisEstimate": "of the preliminary estimate",
     "basisFinal": "tops up to {{stage}}% of the final invoice",
     "afterInvoice": "after the invoice",
     "amountsAfterInvoice": "The other amounts show once the final invoice is entered.",
-    "addInvoice": "Add the invoice",
     "keysReceivedOn": "Keys",
     "paidThisMonth": "Paid this month",
     "deliveredOn": "Handed over on",
     "contractNumberHint": "Sites on the same contract share their contract dues.",
     "steps": "Steps",
-    "money": "Money"
+    "money": "Money",
+    "contractorPayments": "Contractor's cheques"
   },
   "alert": {
     "Duplicate": "Duplicate",
@@ -422,7 +420,6 @@
     "requestedOn": "Requested {{date}}",
     "paidOn": "Paid {{date}}",
     "waitingDays": "waiting {{count}} days",
-    "after": "After {{stage}}% is paid",
     "requestTitle": "Request the {{stage}}% cheque",
     "payTitle": "Record the {{stage}}% cheque",
     "requestHint": "Note that you asked for the cheque. It stays \"awaiting cheque\" until you record it paid.",
@@ -437,8 +434,6 @@
     "paid": "Payment recorded",
     "undone": "Step undone",
     "howTo": "Each stage has its own cheque, in order: 60% once the site is received and the contractor and estimate are recorded, before the site preparation, 80% when the site is handed over, 90% two months after the hand-over, 100% once the contract dues are received.",
-    "noAmount": "Amount shows once the final invoice is added",
-    "noAmount60": "Amount shows once the estimate is added",
     "number_short": "Cheque {{number}}",
     "dueNow": "Due now",
     "print": "Print cheque request"
@@ -473,7 +468,7 @@
     "FundsNotReceived": "Falls due when the contract dues are received",
     "ac": {
       "NotInstalled": "Falls due once the units are supplied and installed",
-      "NotDelivered": "The remaining 10% falls due two months after the hand-over",
+      "NotDelivered": "Falls due when the site is handed over",
       "EarlierStageUnpaid": "After 90% is paid",
       "WaitingPeriod": "Falls due {{date}}, two months after the hand-over"
     },
@@ -522,29 +517,21 @@
     "morning": "Good morning, {{name}}",
     "afternoon": "Good afternoon, {{name}}",
     "evening": "Good evening, {{name}}",
-    "needYou_one": "thing needs you today",
-    "needYou_other": "things need you today",
     "allClear": "Nothing needs you today",
-    "workedOut": "Worked out from your {{count}} sites, their cheques and the epoxy stock",
-    "waitingCount": "{{count}} waiting on others",
-    "soonCount": "{{count}} coming up",
-    "allClearHint": "All caught up. New tasks appear here as your sites move.",
     "now": "Needs you",
     "waiting": "Waiting on others",
-    "waitingHint": "Cheques requested, within the allowed days",
     "soon": "Coming up",
-    "soonHint": "Nothing to do yet",
     "seeReports": "See the figures in Reports",
     "openSite": "Site details"
   },
   "task": {
     "action": {
-      "arrived": "It arrived",
+      "arrived": "Arrived",
       "request": "Request",
       "handover": "Answer",
       "dues": "Record",
       "record": "Record",
-      "epoxy": "Open epoxy",
+      "epoxy": "Open",
       "add": "Add",
       "catchUp": "Catch up"
     },
@@ -674,7 +661,9 @@
       "dueForToday": "due today",
       "waitingForToday": "waiting since today",
       "requestedForToday": "requested today",
-      "inDaysToday": "today"
+      "inDaysToday": "today",
+      "left": "{{quantity}} left",
+      "acStage": "A/C {{stage}}%"
     },
     "RecordInspection": {
       "title": "Was {{site}} inspected?",
@@ -703,6 +692,20 @@
     "RecordEntry": {
       "title": "Has the device entered {{site}}?",
       "why": "The site is finished, and the installation waits for the device and the 3rd party"
+    },
+    "short": {
+      "ConfirmHandover": "Was the site handed over?",
+      "RecordInspection": "Record the inspection",
+      "FinishDrawings": "Finish drawings and site receipt",
+      "RecordContractor": "Record contractor and estimate",
+      "FinishPreparation": "Finish the preparation",
+      "RecordEntry": "Record the device entry",
+      "RecordInstallation": "Record the installation",
+      "RecordFunds": "Did the contract dues arrive?",
+      "RecordAcInstall": "Record the A/C installation",
+      "EpoxyQuantity": "Record the epoxy quantity",
+      "NoProgress": "No movement for a while",
+      "MissingInvoice": "Add the final invoice"
     }
   },
   "flow": {
@@ -733,7 +736,6 @@
       "hint": "The name, the engineer and the device model. The contractor and the rest are asked for when their step comes.",
       "create": "Add the site",
       "created": "{{name}} added",
-      "createdHint": "We will guide you step by step, starting with the inspection. Stop at any time and carry on later.",
       "contractorLater": "Named after the drawings"
     },
     "cheque": {
@@ -742,18 +744,13 @@
       "noAmount": "The amount isn't known yet. You can add the final invoice later.",
       "noAmount60": "The amount isn't known yet. You can add the preliminary estimate later.",
       "requestTitle": "Request the {{stage}}% cheque",
-      "requestHint": "Check who it goes to and how much.",
       "requestDateTitle": "When did you request it?",
-      "requestDateHint": "Today, unless you asked earlier.",
       "requestConfirm": "Record the request",
       "payTitle": "The {{stage}}% cheque arrived",
-      "payHint": "Record the day it was issued. Its amount counts as paid.",
       "payConfirm": "Record the payment",
       "paidOn": "Issued on",
       "requestedDone": "{{stage}}% cheque requested",
-      "requestedDoneHint": "Print the request form and send it for signature. Today will remind you if it takes too long.",
-      "paidDone": "{{stage}}% cheque recorded",
-      "paidDoneHint": "{{payee}} has been paid this stage."
+      "paidDone": "{{stage}}% cheque recorded"
     },
     "handover": {
       "title": "Was {{name}} handed over to the client?",
@@ -761,7 +758,6 @@
       "yes": "Yes, it was handed over",
       "notYet": "Not yet",
       "done": "Hand-over recorded",
-      "doneHint": "The next cheque is due now.",
       "whyTitle": "Why not handed over yet?",
       "whyHint": "The reason shows on Today until the site is handed over.",
       "whySaved": "Reason saved",
@@ -774,8 +770,7 @@
         "client": "Waiting for the client",
         "papers": "Waiting for certificates"
       },
-      "onHint": "The warranty, and the two-month wait for the 90%, count from it.",
-      "warrantyHint": "The warranty runs from the hand-over date."
+      "onHint": "The warranty, and the two-month wait for the 90%, count from it."
     },
     "dues": {
       "title": "Contract dues for {{contract}}",
@@ -790,7 +785,6 @@
     },
     "facts": {
       "done": "Saved",
-      "doneHint": "The site is up to date.",
       "group": {
         "contractNumber": "The contract",
         "preliminaryEstimate": "Preliminary estimate",
@@ -1064,25 +1058,22 @@
   },
   "now": {
     "title": "Now",
-    "stepOf": "Step {{at}} of {{of}}",
     "nothing": "Nothing for you to do now",
     "settled": "The site is settled: every cheque is paid",
-    "items": "Next: {{what}}",
-    "recordItems": "Record the next",
     "recordPaid": "Record the {{stage}}% cheque as paid",
     "what": {
       "inspection": "Record the inspection",
-      "drawings": "Finish the drawings and site receipt",
+      "drawings": "Finish drawings and site receipt",
       "preparation": "Finish the site preparation",
-      "installation": "Record the installation details",
-      "handover": "Has the site been handed over?",
+      "installation": "Record the installation",
+      "handover": "Was the site handed over?",
       "cheque": "Request the {{stage}}% cheque",
       "awaited": "Waiting for the {{stage}}% cheque",
-      "dues": "Have the contract dues come in?",
+      "dues": "Did the contract dues arrive?",
       "facts": "Record the A/C installation",
       "contract": "Record the contractor and estimate",
       "acInvoice": "Add the A/C value",
-      "entry": "Record the device and 3rd party entry",
+      "entry": "Record the device entry",
       "acCheque": "Request the {{stage}}% A/C cheque",
       "acAwaited": "Waiting for the {{stage}}% A/C cheque"
     },
@@ -1100,6 +1091,20 @@
       "acInvoice": "The supplier's cheque is worked out from it.",
       "entry": "The site is finished, and the installation waits for the device."
     },
-    "recordAcPaid": "Record the {{stage}}% A/C cheque as paid"
+    "recordAcPaid": "Record the {{stage}}% A/C cheque as paid",
+    "do": {
+      "inspection": "Record",
+      "drawings": "Record",
+      "contract": "Record",
+      "preparation": "Record",
+      "entry": "Record",
+      "installation": "Record",
+      "handover": "Answer",
+      "cheque": "Request",
+      "awaited": "Arrived",
+      "dues": "Record",
+      "facts": "Record",
+      "acInvoice": "Add"
+    }
   }
 }

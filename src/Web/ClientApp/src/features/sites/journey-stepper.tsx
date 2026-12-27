@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
 import { Banknote, Check, ChevronDown } from 'lucide-react'
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, PaymentTrack, type SiteDto, StageBlocker } from '@/web-api-client'
 import { date, money, quantity } from '@/lib/format'
@@ -8,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { acChequesOf, chequeShare, chequesOf, drawingsWaitFor, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps, thirdParty } from './journey'
+import { acChequesOf, chequeShare, chequesOf, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps, thirdParty } from './journey'
 import { LetterPrompt } from './letter-prompt'
 import { StepFacts, StepProgress } from './step-facts'
 
@@ -75,33 +74,22 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
   }
 }
 
-/** One line under the step's name: where the step stands, in the site's own facts. */
-function stepStatus(step: JourneyStep, site: SiteDto, t: TFunction): string {
-  const k = `journey.${step.key}`
-  if (isSkipped(site, step.key)) return t('journey.skipped')
-  switch (step.key) {
-    case 'inspection':
-      return step.state === 'done' ? t(`${k}.done`, { date: date(site.inspectedOn) }) : t(`${k}.current`)
-    case 'drawings':
-      return t(step.state === 'done' ? `${k}.done` : `${k}.waiting.${drawingsWaitFor(site)}`)
-    case 'contract':
-      return step.state === 'done' ? t(`${k}.done`, { name: site.contractorName }) : t(`${k}.current`)
-    case 'preparation':
-      return step.state === 'done' ? t(`${k}.done`, { date: date(site.preparedOn) }) : t(`${k}.current`)
-    case 'entry':
-      return step.state === 'done' ? t(`${k}.done`, { date: date(site.deviceEnteredOn) }) : t(`${k}.current`)
-    case 'installation':
-      return step.state === 'done' ? (site.installedOn ? t(`${k}.doneOn`, { date: date(site.installedOn) }) : t(`${k}.done`)) : t(`${k}.current`)
-    case 'handover':
-      return site.deliveredOn ? t(`${k}.doneOn`, { date: date(site.deliveredOn) }) : t(step.state === 'done' ? `${k}.done` : `${k}.current`)
-    case 'dues':
-      return site.fundsReceivedOn ? t(`${k}.done`, { date: date(site.fundsReceivedOn) }) : t(`${k}.current`)
-    case 'settled':
-      return step.state === 'done' ? t(`${k}.done`) : site.paidStage ? t(`${k}.paidUpTo`, { stage: site.paidStage }) : t(`${k}.current`)
+/** The day a finished step was done, where the site holds one. */
+function doneOn(step: JourneyStep, site: SiteDto): string | undefined {
+  const days: Partial<Record<JourneyStep['key'], string | undefined>> = {
+    inspection: site.inspectedOn,
+    drawings: site.siteReceivedOn,
+    contract: site.estimateSubmittedOn,
+    preparation: site.preparedOn,
+    entry: site.deviceEnteredOn,
+    installation: site.installedOn,
+    handover: site.deliveredOn,
+    dues: site.fundsReceivedOn,
   }
+  return step.state === 'done' && days[step.key] ? date(days[step.key]) : undefined
 }
 
-/** The cheques a step opens, each with where it stands; a tap shows it with the site's money. */
+/** The cheques of a step that are due or awaited; a tap shows them with the site's money, where the rest are. */
 function StepCheques({ step, site }: { step: JourneyStep; site: SiteDto }) {
   const { t } = useTranslation()
   const setTab = useFlow((s) => s.setSiteTab)
@@ -109,24 +97,20 @@ function StepCheques({ step, site }: { step: JourneyStep; site: SiteDto }) {
     ...site.payments.filter((p) => chequesOf[step.key]?.includes(p.stage)).map((p) => ({ p, ac: false })),
     ...(site.acSupplier ? site.acPayments.filter((p) => acChequesOf[step.key] === p.stage).map((p) => ({ p, ac: true })) : []),
   ]
-  if (cheques.length === 0) return null
+  const open = cheques.filter(({ p }) => p.status === PaymentStatus.Requested || (p.status === PaymentStatus.NotRequested && p.blocker === StageBlocker.None))
+  if (open.length === 0) return null
   return (
     <div className='mt-1.5 flex flex-wrap gap-1.5'>
-      {cheques.map(({ p, ac }) => {
-        const state = p.status === PaymentStatus.Paid ? 'paid' : p.status === PaymentStatus.Requested ? 'requested' : p.blocker === StageBlocker.None ? 'due' : 'later'
+      {open.map(({ p, ac }) => {
+        const state = p.status === PaymentStatus.Requested ? 'requested' : 'due'
         return (
           <button
             key={`${ac}${p.stage}`}
             type='button'
             onClick={() => setTab('money')}
-            className={cn(
-              'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors hover:bg-muted',
-              state === 'paid' && 'border-success/40 bg-success/10 text-success',
-              (state === 'due' || state === 'requested') && 'border-warning/50 bg-warning/15 text-warning-foreground',
-              state === 'later' && 'border-dashed text-muted-foreground'
-            )}
+            className='inline-flex min-h-7 items-center gap-1.5 rounded-full bg-warning/15 px-2.5 text-xs text-warning-foreground transition-colors hover:bg-warning/25'
           >
-            {state === 'paid' ? <Check aria-hidden className='size-3.5' /> : <Banknote aria-hidden className='size-3.5' />}
+            <Banknote aria-hidden className='size-3.5' />
             {t(`journey.cheque.${state}`, { stage: chequeShare(ac ? PaymentTrack.AirConditioning : PaymentTrack.Contractor, p.stage) })}
             {ac && ` · ${t('journey.sections.ac')}`}
           </button>
@@ -179,12 +163,9 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
         const facts = asked ? has : step.facts
         const heading = (
           <>
-            <span className='min-w-0'>
-              <span className={cn('block font-semibold', step.key === current ? 'text-base' : 'text-sm', step.state === 'later' && 'font-medium text-muted-foreground')}>
-                {t(`journey.${step.key}.title`)}
-              </span>
-              {step.state !== 'later' && <span className='block text-xs text-muted-foreground'>{stepStatus(step, site, t)}</span>}
-            </span>
+            <span className={cn('min-w-0 flex-1', step.key === current ? 'text-base font-semibold' : 'text-sm', step.state === 'later' ? 'text-muted-foreground' : 'font-medium')}>{t(`journey.${step.key}.title`)}</span>
+            {/* One short fact: what it lacks, else the day it was done. */}
+            {done && step.missing.length === 0 && <span className='shrink-0 text-xs text-muted-foreground'>{doneOn(step, site)}</span>}
             {canExpand && (
               <span className='flex shrink-0 items-center gap-1.5'>
                 {step.missing.length > 0 && (
@@ -213,11 +194,11 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
             </span>
             <div className='min-w-0 flex-1 pt-0.5'>
               {canExpand ? (
-                <button type='button' onClick={() => setOpen(expanded ? undefined : step.key)} aria-expanded={expanded} className='flex w-full items-start justify-between gap-2 text-start'>
+                <button type='button' onClick={() => setOpen(expanded ? undefined : step.key)} aria-expanded={expanded} className='flex min-h-6 w-full items-center gap-2 text-start'>
                   {heading}
                 </button>
               ) : (
-                <div>{heading}</div>
+                <div className='flex min-h-6 items-center gap-2'>{heading}</div>
               )}
               <StepCheques step={step} site={site} />
               {step.key === current && step.missing.length > 0 && facts.length + step.missing.length > 1 && <StepProgress done={recorded} total={recorded + missingCount(step.missing)} />}
@@ -228,6 +209,7 @@ export function JourneyStepper({ site, canEdit }: { site: SiteDto; canEdit: bool
               )}
               {expanded && (
                 <div className='mt-3 space-y-3'>
+                  {done && isSkipped(site, step.key) && <p className='text-xs text-muted-foreground'>{t('journey.skipped')}</p>}
                   {asked && step.missing.length > 0 && <StillNeeded facts={step.missing} />}
                   {facts.length > 0 && <StepFacts site={site} step={{ ...step, facts }} canEdit={canEdit} valueOf={(f) => factValue(site, f, t)} ltr={ltrFacts} />}
                 </div>

@@ -4,6 +4,7 @@ import { AcCheck, EpoxySupply, FoundCheck } from '@/web-api-client'
 import { today } from '@/lib/format'
 import { useContractors, useSites } from '@/lib/queries'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { WithInfo } from '@/components/info-tip'
 import { Input } from '@/components/ui/input'
 import { CheckCard, CheckDate } from '@/components/ui/check-date'
 import { ChoiceCards } from '@/components/ui/choice-cards'
@@ -71,6 +72,7 @@ export function FactInput({
       {optionalFacts.includes(fact) && <span className='font-normal text-muted-foreground'> ({t('cheque.optional')})</span>}
     </FieldLabel>
   )
+  const explained = (hint: string) => <WithInfo info={t(hint)}>{label}</WithInfo>
   const text = (key: keyof Values, props: object = {}) => (
     <Input id={id} autoComplete='off' value={(values[key] as string | undefined) ?? ''} onChange={(e) => set({ [key]: e.target.value || undefined })} {...props} />
   )
@@ -99,9 +101,8 @@ export function FactInput({
     case 'contractNumber':
       return (
         <Field>
-          {label}
+          {explained('sites.contractNumberHint')}
           <ContractInput id={id} value={values.contractNumber} onChange={(v) => set({ contractNumber: v })} />
-          <FieldDescription>{t('sites.contractNumberHint')}</FieldDescription>
         </Field>
       )
     case 'contractor':
@@ -118,17 +119,15 @@ export function FactInput({
     case 'preliminaryEstimate':
       return (
         <Field>
-          {label}
+          {explained('sites.preliminaryEstimateHint')}
           {number('preliminaryEstimate', { min: 0, step: 0.01 })}
-          <FieldDescription>{t('sites.preliminaryEstimateHint')}</FieldDescription>
         </Field>
       )
     case 'finalInvoice':
       return (
         <Field>
-          {label}
+          {explained('sites.finalInvoiceHint')}
           {number('finalInvoice', { min: 0, step: 0.01 })}
-          <FieldDescription>{t('sites.finalInvoiceHint')}</FieldDescription>
         </Field>
       )
     case 'invoiceNumber':
@@ -171,13 +170,11 @@ export function FactInput({
         <Field>
           {label}
           <SuggestField id={id} {...ltr} value={values.deviceModel ?? ''} onValueChange={(v) => set({ deviceModel: v || undefined })} suggestions={models ?? deviceModels.map((m) => m.model)} />
-          {modelNote ? (
+          {modelNote && (
             <FieldDescription className='flex items-start gap-1.5 text-primary'>
               <Sparkles className='mt-0.5 size-3.5 shrink-0' />
               {modelNote}
             </FieldDescription>
-          ) : (
-            <FieldDescription>{t('sites.deviceModelHint')}</FieldDescription>
           )}
         </Field>
       )
@@ -186,9 +183,8 @@ export function FactInput({
     case 'electricalCable':
       return (
         <Field>
-          {label}
+          {explained('sites.electricalHint')}
           {text('electricalCable', { ...ltr, placeholder: typical?.cable })}
-          <FieldDescription>{t('sites.electricalHint')}</FieldDescription>
         </Field>
       )
     case 'breakerAmps':
@@ -271,7 +267,9 @@ export function FactInput({
       return (
         <>
           <Field>
-            <FieldLabel id={`${id}-label`}>{t('preparation.thirdPartyPick')}</FieldLabel>
+            <WithInfo info={t('preparation.thirdPartyHint')}>
+              <FieldLabel id={`${id}-label`}>{t('preparation.thirdPartyPick')}</FieldLabel>
+            </WithInfo>
             <PickChips
               aria-labelledby={`${id}-label`}
               picked={thirdParty.filter((p) => values[p.needs]).map((p) => p.name)}
@@ -281,7 +279,6 @@ export function FactInput({
               }}
               choices={thirdParty.map((p) => ({ value: p.name, label: <bdi>{p.name}</bdi> }))}
             />
-            <FieldDescription>{t('preparation.thirdPartyHint')}</FieldDescription>
           </Field>
           {thirdParty
             .filter((p) => values[p.needs])
@@ -346,9 +343,8 @@ export function FactInput({
     case 'acSupplier':
       return (
         <Field>
-          {label}
+          {explained('sites.acHint')}
           {text('acSupplier')}
-          <FieldDescription>{t('sites.acHint')}</FieldDescription>
         </Field>
       )
     case 'acUnits':

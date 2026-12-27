@@ -9,6 +9,18 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    id: '2026-12-27-4',
+    items: [
+      {
+        title: { ar: 'شاشات أبسط', en: 'Simpler screens' },
+        body: {
+          ar: 'تعرض الشاشات ما عليك فعله فقط. اضغط ⓘ بجانب أي بند لتعرف سببه أو معناه.',
+          en: 'Screens show only what to do. Tap ⓘ beside anything to see why, or what it means.',
+        },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-3',
     items: [
       {

@@ -8,7 +8,8 @@ import { usersApi } from '@/lib/api'
 import { problemOf } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
+import { WithInfo } from '@/components/info-tip'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
@@ -102,15 +103,15 @@ function NewUser({ onClose }: { onClose: () => void }) {
               <Input id='u-display' required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
             </Field>
             <Field>
-              <FieldLabel htmlFor='u-role'>{t('users.role')}</FieldLabel>
+              <WithInfo info={<RolesInfo />}>
+                <FieldLabel htmlFor='u-role'>{t('users.role')}</FieldLabel>
+              </WithInfo>
               <OptionSelect id='u-role' value={role} onChange={(v) => setRole(v ?? 'Editor')} options={ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))} />
-              <FieldDescription>{t(`roleHint.${role}`)}</FieldDescription>
             </Field>
             {role !== 'Admin' && <SitesField id='u-sites' value={engineerId} onChange={setEngineerId} />}
             <Field>
-              <FieldLabel htmlFor='u-pass'>{t('users.firstPassword')}</FieldLabel>
+              <WithInfo info={t('users.firstPasswordHint')}><FieldLabel htmlFor='u-pass'>{t('users.firstPassword')}</FieldLabel></WithInfo>
               <Input id='u-pass' dir='ltr' className='rtl:text-right' required autoComplete='new-password' value={password} onChange={(e) => setPassword(e.target.value)} />
-              <FieldDescription>{t('users.firstPasswordHint')}</FieldDescription>
               {errors.password && <FieldError>{errors.password.join(' ')}</FieldError>}
             </Field>
           </FieldGroup>
@@ -173,7 +174,9 @@ function EditUser({ user, onClose }: { user: UserDto; onClose: () => void }) {
               <Input id='eu-display' required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
             </Field>
             <Field>
-              <FieldLabel htmlFor='eu-role'>{t('users.role')}</FieldLabel>
+              <WithInfo info={<RolesInfo />}>
+                <FieldLabel htmlFor='eu-role'>{t('users.role')}</FieldLabel>
+              </WithInfo>
               <OptionSelect id='eu-role' value={role} onChange={(v) => setRole(v ?? role)} options={ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))} />
             </Field>
             {role !== 'Admin' && <SitesField id='eu-sites' value={engineerId} onChange={setEngineerId} />}
@@ -203,6 +206,16 @@ function EditUser({ user, onClose }: { user: UserDto; onClose: () => void }) {
   )
 }
 
+/** What each role may do, side by side, for choosing one. */
+function RolesInfo() {
+  const { t } = useTranslation()
+  return ROLES.map((r) => (
+    <p key={r}>
+      <span className='font-semibold'>{t(`role.${r}`)}:</span> {t(`roleHint.${r}`)}
+    </p>
+  ))
+}
+
 /**
  * Which sites the account sees: all of them, or only one engineer's. Its role still decides
  * whether it can change them, so "view only" and "view and edit" are both one choice away.
@@ -212,14 +225,15 @@ function SitesField({ id, value, onChange }: { id: string; value?: string; onCha
   const engineers = useEngineers().data ?? []
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{t('users.sites')}</FieldLabel>
+      <WithInfo info={t(value ? 'users.sitesOfHint' : 'users.allSitesHint')}>
+        <FieldLabel htmlFor={id}>{t('users.sites')}</FieldLabel>
+      </WithInfo>
       <OptionSelect
         id={id}
         value={value ?? 'all'}
         onChange={(v) => onChange(!v || v === 'all' ? undefined : v)}
         options={[{ value: 'all', label: t('users.allSites') }, ...engineers.map((e) => ({ value: e.id, label: t('users.sitesOf', { name: e.name }) }))]}
       />
-      <FieldDescription>{t(value ? 'users.sitesOfHint' : 'users.allSitesHint')}</FieldDescription>
     </Field>
   )
 }

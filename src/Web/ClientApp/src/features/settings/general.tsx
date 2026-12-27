@@ -7,8 +7,9 @@ import { settingsApi } from '@/lib/api'
 import { useRefresh, useSettings, useSites } from '@/lib/queries'
 import { useIsAdmin } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { WithInfo } from '@/components/info-tip'
 import { Input } from '@/components/ui/input'
 import { NumberField } from '@/components/ui/number-field'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -40,9 +41,11 @@ function GeneralForm({ settings }: { settings: SettingsDto }) {
   const [minimum, setMinimum] = useState(String(settings.epoxyMinimum))
   // Each rule's effect right now, so it is clear what it does.
   const sites = useSites().data ?? []
-  const withAlert = (a: SiteAlert) => sites.filter((s) => s.alerts.includes(a)).length
-  const now = (key: string, count: number) => (
-    <span className='mt-1 block font-medium text-foreground/80'>{t(key, { count })}</span>
+  const rule = (what: string, now: string, alert: SiteAlert) => (
+    <>
+      <p>{t(what)}</p>
+      <p className='font-medium'>{t(now, { count: sites.filter((s) => s.alerts.includes(alert)).length })}</p>
+    </>
   )
   const total = shares.reduce((a, s) => a + (Number(s) || 0), 0)
 
@@ -77,12 +80,19 @@ function GeneralForm({ settings }: { settings: SettingsDto }) {
       }}
       className='grid gap-4 lg:grid-cols-2'
     >
-      <p className='text-sm text-muted-foreground lg:col-span-2'>{t('settings.rulesIntro')}</p>
       <fieldset disabled={!isAdmin} className='contents'>
         <Card>
           <CardHeader>
-            <CardTitle className='text-base'>{t('settings.payments')}</CardTitle>
-            <CardDescription>{t('settings.sharesHint')}</CardDescription>
+            <WithInfo
+              info={
+                <>
+                  <p>{t('settings.sharesHint')}</p>
+                  <p>{t('settings.rulesIntro')}</p>
+                </>
+              }
+            >
+              <CardTitle className='text-base'>{t('settings.payments')}</CardTitle>
+            </WithInfo>
           </CardHeader>
           <CardContent>
             <FieldGroup className='gap-4'>
@@ -101,29 +111,22 @@ function GeneralForm({ settings }: { settings: SettingsDto }) {
                   </Field>
                 ))}
               </div>
-              <p className={total === 100 ? 'text-xs text-muted-foreground' : 'text-xs text-destructive'}>
-                {t('settings.sharesTotal', { total })}
-              </p>
+              {total !== 100 && <p className='text-xs text-destructive'>{t('settings.sharesTotal', { total })}</p>}
               <Field>
-                <FieldLabel htmlFor='taxRate'>{t('settings.taxRate')}</FieldLabel>
+                <WithInfo info={t('settings.taxRateHint')}><FieldLabel htmlFor='taxRate'>{t('settings.taxRate')}</FieldLabel></WithInfo>
                 <NumberField id='taxRate' min={0} max={100} step={0.01} className='w-32' value={numValue(taxRate)} onValueChange={(v) => setTaxRate(text(v))} />
-                <FieldDescription>{t('settings.taxRateHint')}</FieldDescription>
               </Field>
               <Field>
-                <FieldLabel htmlFor='overdue'>{t('settings.chequeOverdue')}</FieldLabel>
+                <WithInfo info={rule('settings.chequeOverdueHint', 'settings.nowOverdue', SiteAlert.ChequeOverdue)}>
+                  <FieldLabel htmlFor='overdue'>{t('settings.chequeOverdue')}</FieldLabel>
+                </WithInfo>
                 <NumberField id='overdue' min={1} max={3650} step={1} className='w-32' readOnly={!isAdmin} value={numValue(overdue)} onValueChange={(v) => setOverdue(text(v))} />
-                <FieldDescription>
-                  {t('settings.chequeOverdueHint')}
-                  {now('settings.nowOverdue', withAlert(SiteAlert.ChequeOverdue))}
-                </FieldDescription>
               </Field>
               <Field>
-                <FieldLabel htmlFor='noProgress'>{t('settings.noProgress')}</FieldLabel>
+                <WithInfo info={rule('settings.noProgressHint', 'settings.nowNoProgress', SiteAlert.NoProgress)}>
+                  <FieldLabel htmlFor='noProgress'>{t('settings.noProgress')}</FieldLabel>
+                </WithInfo>
                 <NumberField id='noProgress' min={1} max={3650} step={1} className='w-32' readOnly={!isAdmin} value={numValue(noProgress)} onValueChange={(v) => setNoProgress(text(v))} />
-                <FieldDescription>
-                  {t('settings.noProgressHint')}
-                  {now('settings.nowNoProgress', withAlert(SiteAlert.NoProgress))}
-                </FieldDescription>
               </Field>
             </FieldGroup>
           </CardContent>
@@ -146,14 +149,12 @@ function GeneralForm({ settings }: { settings: SettingsDto }) {
                 </Field>
               </div>
               <Field>
-                <FieldLabel htmlFor='partNumber'>{t('settings.partNumber')}</FieldLabel>
+                <WithInfo info={t('settings.partNumberHint')}><FieldLabel htmlFor='partNumber'>{t('settings.partNumber')}</FieldLabel></WithInfo>
                 <Input id='partNumber' dir='ltr' className='w-32 rtl:text-right' value={partNumber} onChange={(e) => setPartNumber(e.target.value)} />
-                <FieldDescription>{t('settings.partNumberHint')}</FieldDescription>
               </Field>
               <Field>
-                <FieldLabel htmlFor='minimum'>{t('settings.minimum')}</FieldLabel>
+                <WithInfo info={t('settings.minimumHint')}><FieldLabel htmlFor='minimum'>{t('settings.minimum')}</FieldLabel></WithInfo>
                 <NumberField id='minimum' min={0} step={0.001} className='w-32' value={numValue(minimum)} onValueChange={(v) => setMinimum(text(v))} />
-                <FieldDescription>{t('settings.minimumHint')}</FieldDescription>
               </Field>
             </FieldGroup>
           </CardContent>

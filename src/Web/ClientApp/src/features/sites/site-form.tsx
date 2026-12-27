@@ -11,7 +11,8 @@ import { useContractors, useEngineers, useRefresh, useSites } from '@/lib/querie
 import { useSiteSheet } from '@/hooks/use-sheet-param'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
+import { WithInfo } from '@/components/info-tip'
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
@@ -221,7 +222,6 @@ export function SiteForm({
                   }}
                   suggestions={modelSuggestions(allSites)}
                 />
-                <FieldDescription>{t('sites.deviceModelHint')}</FieldDescription>
                 {error('deviceModel')}
               </Field>
               <Field>
@@ -242,7 +242,7 @@ export function SiteForm({
                 {error('warrantyMonths')}
               </Field>
               <Field>
-                <FieldLabel htmlFor='electricalCable'>{t('sites.electricalCable')}</FieldLabel>
+                <WithInfo info={t('sites.electricalHint')}><FieldLabel htmlFor='electricalCable'>{t('sites.electricalCable')}</FieldLabel></WithInfo>
                 <Input
                   id='electricalCable'
                   dir='ltr'
@@ -266,14 +266,12 @@ export function SiteForm({
                 />
                 {error('breakerAmps')}
               </Field>
-              <FieldDescription className='sm:col-span-2'>{t('sites.electricalHint')}</FieldDescription>
             </div>
 
             <FieldSeparator>{t('sites.amounts')}</FieldSeparator>
             <Field>
-              <FieldLabel htmlFor='preliminaryEstimate'>{t('money.preliminaryEstimate')}</FieldLabel>
+              <WithInfo info={t('sites.preliminaryEstimateHint')}><FieldLabel htmlFor='preliminaryEstimate'>{t('money.preliminaryEstimate')}</FieldLabel></WithInfo>
               <NumberField id='preliminaryEstimate' min={0} step={0.01} value={numValue(form.preliminaryEstimate)} onValueChange={(v) => set('preliminaryEstimate', v == null ? '' : String(v))} />
-              <FieldDescription>{t('sites.preliminaryEstimateHint')}</FieldDescription>
               {error('preliminaryEstimate')}
             </Field>
             <Field>
@@ -283,9 +281,8 @@ export function SiteForm({
             </Field>
             <div className='grid gap-4 sm:grid-cols-2'>
               <Field>
-                <FieldLabel htmlFor='finalInvoice'>{t('money.finalInvoice')}</FieldLabel>
+                <WithInfo info={t('sites.finalInvoiceHint')}><FieldLabel htmlFor='finalInvoice'>{t('money.finalInvoice')}</FieldLabel></WithInfo>
                 <NumberField id='finalInvoice' min={0} step={0.01} value={numValue(form.finalInvoice)} onValueChange={(v) => set('finalInvoice', v == null ? '' : String(v))} />
-                <FieldDescription>{t('sites.finalInvoiceHint')}</FieldDescription>
                 {error('finalInvoice')}
               </Field>
               <Field>
@@ -294,24 +291,22 @@ export function SiteForm({
               </Field>
             </div>
 
-            <Label className='flex items-start justify-between gap-3 rounded-xl border p-3'>
-              <span className='space-y-1'>
-                <span className='block'>{t('sites.delivered')}</span>
-                <span className='block text-xs font-normal text-muted-foreground'>{t('sites.deliveredHint')}</span>
-              </span>
+            <Label className='flex items-center justify-between gap-3 rounded-xl border p-3'>
+              <WithInfo info={t('sites.deliveredHint')}>
+                <span>{t('sites.delivered')}</span>
+              </WithInfo>
               <ToggleSwitch checked={form.isDelivered} onCheckedChange={(v) => setForm((f) => ({ ...f, isDelivered: v, deliveredOn: v ? f.deliveredOn || (site?.isDelivered ? '' : today()) : '' }))} />
             </Label>
             {form.isDelivered && (
               <Field>
-                <FieldLabel id='deliveredOn-label'>{t(twoDays ? 'sites.deliveredOn' : 'sites.installedOn')}</FieldLabel>
+                <WithInfo info={t('flow.handover.onHint')}><FieldLabel id='deliveredOn-label'>{t(twoDays ? 'sites.deliveredOn' : 'sites.installedOn')}</FieldLabel></WithInfo>
                 <DateField aria-labelledby='deliveredOn-label' className='w-48' max={today()} value={form.deliveredOn || null} onValueChange={(v) => set('deliveredOn', v ?? '')} />
-                <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
                 {error('deliveredOn')}
               </Field>
             )}
 
             <Field>
-              <FieldLabel id='fundsReceivedOn-label'>{t('sites.fundsReceivedOn')}</FieldLabel>
+              <WithInfo info={t('sites.fundsReceivedHint')}><FieldLabel id='fundsReceivedOn-label'>{t('sites.fundsReceivedOn')}</FieldLabel></WithInfo>
               <DateField
                 aria-labelledby='fundsReceivedOn-label'
                 className='w-48'
@@ -319,14 +314,13 @@ export function SiteForm({
                 value={form.fundsReceivedOn || null}
                 onValueChange={(v) => set('fundsReceivedOn', v ?? '')}
               />
-              <FieldDescription>{t('sites.fundsReceivedHint')}</FieldDescription>
               {error('fundsReceivedOn')}
             </Field>
 
             <FieldSeparator>{t('sites.ac')}</FieldSeparator>
             <div className='grid gap-4 sm:grid-cols-2'>
               <Field>
-                <FieldLabel htmlFor='acSupplier'>{t('sites.acSupplier')}</FieldLabel>
+                <WithInfo info={t('sites.acHint')}><FieldLabel htmlFor='acSupplier'>{t('sites.acSupplier')}</FieldLabel></WithInfo>
                 <Input id='acSupplier' value={form.acSupplier} onChange={(e) => set('acSupplier', e.target.value)} />
                 {error('acSupplier')}
               </Field>
@@ -345,7 +339,6 @@ export function SiteForm({
                 <DateField aria-labelledby='acInstalledOn-label' max={today()} value={form.acInstalledOn || null} onValueChange={(v) => set('acInstalledOn', v ?? '')} />
                 {error('acInstalledOn')}
               </Field>
-              <FieldDescription className='sm:col-span-2'>{t('sites.acHint')}</FieldDescription>
             </div>
 
             <FieldSeparator>{t('nav.epoxy')}</FieldSeparator>

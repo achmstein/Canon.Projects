@@ -20,7 +20,8 @@ import { useSiteSheet } from '@/hooks/use-sheet-param'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { WithInfo } from '@/components/info-tip'
 import { Input } from '@/components/ui/input'
 import { DateField } from '@/components/ui/date-field'
 import { NumberField } from '@/components/ui/number-field'
@@ -207,11 +208,12 @@ function ReceiptForm({ unit, onClose }: { unit: string; onClose: () => void }) {
         >
           <FieldGroup className='gap-4'>
             <Field>
-              <FieldLabel htmlFor='r-qty'>
-                {t('epoxy.quantity')} ({unit})
-              </FieldLabel>
+              <WithInfo info={t('epoxy.negativeHint')}>
+                <FieldLabel htmlFor='r-qty'>
+                  {t('epoxy.quantity')} ({unit})
+                </FieldLabel>
+              </WithInfo>
               <NumberField id='r-qty' step={0.001} required autoFocus value={qty.trim() === '' ? null : Number(qty)} onValueChange={(v) => setQty(v == null ? '' : String(v))} />
-              <FieldDescription>{t('epoxy.negativeHint')}</FieldDescription>
             </Field>
             <Field>
               <FieldLabel id='r-date-label'>{t('common.date')}</FieldLabel>
@@ -296,9 +298,8 @@ function SupplierFields(props: {
   return (
     <>
       <Field>
-        <FieldLabel htmlFor='r-supplier'>{t('epoxy.supplier')}</FieldLabel>
+        <WithInfo info={t('epoxy.supplierHint')}><FieldLabel htmlFor='r-supplier'>{t('epoxy.supplier')}</FieldLabel></WithInfo>
         <Input id='r-supplier' value={props.supplier} onChange={(e) => props.onSupplier(e.target.value)} />
-        <FieldDescription>{t('epoxy.supplierHint')}</FieldDescription>
       </Field>
       <div className='grid gap-4 sm:grid-cols-2'>
         <Field>
@@ -417,7 +418,8 @@ function ChequeForm({ receipt, action, onClose }: { receipt: EpoxyReceiptDto; ac
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{hint}</DialogDescription>
+            {/* Undoing says what it undoes; the other two say it all in their title. */}
+            <DialogDescription className={undo ? undefined : 'sr-only'}>{hint}</DialogDescription>
           </DialogHeader>
           {receipt.amount != null && (
             <div className='rounded-xl bg-muted/60 px-4 py-3'>

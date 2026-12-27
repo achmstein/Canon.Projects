@@ -1,12 +1,13 @@
-import { CheckCircle2, Hourglass, Sparkles } from 'lucide-react'
+import { CheckCircle2, Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PaymentAction, PaymentStatus, PaymentTrack, type SiteDto, SitePhase } from '@/web-api-client'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { InfoTip } from '@/components/info-tip'
 import { NextStep } from '@/components/next-step'
 import { factLabel, pagesFor } from '@/features/flows/facts'
 import { dueAcCheque, type Flow, isAcCheque, startText, suggestFor, useFlow, workFlow } from '@/features/flows/flow-store'
-import { chequeShare, type FactKey, journeyOf, lockedBy, shownSteps } from './journey'
+import { chequeShare, type FactKey, journeyOf, lockedBy } from './journey'
 
 /** A cheque that was requested and not paid out yet, as the flow that records it was. */
 function awaitedCheque(site: SiteDto): Extract<Flow, { kind: 'cheque' }> | undefined {
@@ -24,7 +25,7 @@ function nextItems(site: SiteDto): FactKey[] {
 }
 
 /**
- * The one thing to do on a site now, why, and the button that does it. Anything else that can go on
+ * The one thing to do on a site now and the button that does it; why is behind the ⓘ. Anything else that can go on
  * meanwhile is a quieter button under it: the work on the site, and the air conditioning's cheque when it is due too.
  */
 export function SiteNow({ site, canEdit }: { site: SiteDto; canEdit: boolean }) {
@@ -32,8 +33,6 @@ export function SiteNow({ site, canEdit }: { site: SiteDto; canEdit: boolean }) 
   const { start } = useFlow()
   const awaited = awaitedCheque(site)
   const next = suggestFor(site)
-  const steps = journeyOf(site).filter((s) => shownSteps.includes(s.key))
-  const at = steps.findIndex((s) => s.state === 'current')
 
   if (!next && !awaited) {
     const settled = site.phase === SitePhase.Completed
@@ -52,9 +51,11 @@ export function SiteNow({ site, canEdit }: { site: SiteDto; canEdit: boolean }) 
   }
 
   const main = next ?? awaited!
+  const work = workFlow(site)
   const others = next
     ? [
-        awaited ?? (next.kind === 'cheque' ? workFlow(site) : undefined),
+        // The preparation is the list right below: it needs no button.
+        awaited ?? (next.kind === 'cheque' && !(work?.kind === 'step' && work.step === 'preparation') ? work : undefined),
         next.kind === 'acInvoice' || isAcCheque(next) ? undefined : dueAcCheque(site),
       ].filter((f) => f !== undefined)
     : []
@@ -64,26 +65,26 @@ export function SiteNow({ site, canEdit }: { site: SiteDto; canEdit: boolean }) 
   const label = (f: Flow) => (kind(f) === 'awaited' ? t(isAcCheque(f) ? 'now.recordAcPaid' : 'now.recordPaid', { stage: stage(f) }) : t(...startText(f)))
   const what = isAcCheque(main) ? { cheque: 'acCheque', awaited: 'acAwaited' }[kind(main) as 'cheque' | 'awaited'] : kind(main)
 
+  // A cheque's reason is the rule that made it due, as Today gives it.
+  const why = main.kind === 'cheque' && main.action === PaymentAction.Request ? `task.RequestCheque.why.${isAcCheque(main) ? 'ac' : 'contractor'}${main.stage}` : `now.why.${kind(main)}`
+  const press = () => start(items.length > 0 ? { kind: 'facts', siteId: site.id, facts: items } : main)
+
   return (
-    <section aria-label={t('now.title')} className='rounded-2xl border-2 border-foreground/80 bg-card p-4 shadow-sm'>
-      <div className='flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground'>
-        <span className='flex items-center gap-1.5'>
-          <Sparkles aria-hidden className='size-3.5' />
-          {t('now.title')}
-        </span>
-        {at >= 0 && <span className='tabular-nums'>{t('now.stepOf', { at: at + 1, of: steps.length })}</span>}
-      </div>
-      <h3 className='mt-2 text-lg leading-snug font-semibold'>{t(`now.what.${what}`, { stage: stage(main) })}</h3>
-      <p className='mt-0.5 text-sm text-muted-foreground'>
-        {items.length > 0 ? t('now.items', { what: items.map((f) => t(factLabel[f])).join(t('flow.comma')) }) : t(`now.why.${kind(main)}`, { stage: stage(main) })}
-      </p>
-      {canEdit && (
-        <div className='mt-3 grid gap-2 sm:flex sm:flex-wrap'>
-          <Button size='lg' className='h-11 rounded-xl text-base' onClick={() => start(items.length > 0 ? { kind: 'facts', siteId: site.id, facts: items } : main)}>
-            {items.length > 0 ? t('now.recordItems') : label(main)}
+    <section aria-label={t('now.title')} className='rounded-2xl border bg-card p-4 shadow-sm'>
+      <div className='flex items-center gap-2'>
+        <h3 className='min-w-0 text-lg leading-snug font-semibold'>{t(`now.what.${what}`, { stage: stage(main) })}</h3>
+        <InfoTip className='-ms-1 me-auto'>{t(why)}</InfoTip>
+        {canEdit && (
+          <Button className='h-10 shrink-0 rounded-full px-5' onClick={press}>
+            {t(`now.do.${kind(main)}`)}
           </Button>
+        )}
+      </div>
+      {items.length > 0 && <p className='text-sm text-muted-foreground'>{items.map((f) => t(factLabel[f])).join(t('flow.comma'))}</p>}
+      {canEdit && others.length > 0 && (
+        <div className='mt-3 grid gap-2 sm:flex sm:flex-wrap'>
           {others.map((other) => (
-            <Button key={label(other)} size='lg' variant='outline' className='h-11 rounded-xl' onClick={() => start(other)}>
+            <Button key={label(other)} variant='outline' className='h-10 rounded-full' onClick={() => start(other)}>
               {label(other)}
             </Button>
           ))}

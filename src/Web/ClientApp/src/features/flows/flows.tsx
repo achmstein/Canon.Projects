@@ -21,7 +21,8 @@ import { useSaveFacts } from '@/features/sites/use-save-facts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { WithInfo } from '@/components/info-tip'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NumberField } from '@/components/ui/number-field'
@@ -166,12 +167,12 @@ function NewSiteFlow({ contractorId: initialContractor }: { contractorId?: strin
   })
 
   if (create.isSuccess)
-    return <FlowDone title={t('flow.newSite.created', { name: create.data.name })} detail={t('flow.newSite.createdHint')} next={suggestFor(create.data)} />
+    return <FlowDone title={t('flow.newSite.created', { name: create.data.name })} next={suggestFor(create.data)} />
 
   return (
     <FlowFrame
       title={t('flow.newSite.title')}
-      hint={t('flow.newSite.hint')}
+      info={t('flow.newSite.hint')}
       primary={{ label: t('flow.newSite.create'), disabled: !name.trim(), pending: create.isPending, onClick: () => create.mutate() }}
     >
       <Field>
@@ -235,9 +236,9 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
   if (done) {
     const updated = queryData ?? site
     return pay ? (
-      <FlowDone title={t('flow.cheque.paidDone', { stage: share })} detail={t('flow.cheque.paidDoneHint', { payee })} next={suggestFor(updated)} />
+      <FlowDone title={t('flow.cheque.paidDone', { stage: share })} next={suggestFor(updated)} />
     ) : (
-      <FlowDone title={t('flow.cheque.requestedDone', { stage: share })} detail={t('flow.cheque.requestedDoneHint')} next={suggestFor(updated)}>
+      <FlowDone title={t('flow.cheque.requestedDone', { stage: share })} next={suggestFor(updated)}>
         <Button asChild size='lg' className='h-12 w-full rounded-xl text-base'>
           <a href={printUrl} target='_blank' rel='noreferrer'>
             <Printer />
@@ -270,7 +271,6 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
     return (
       <FlowFrame
         title={t('flow.cheque.payTitle', { stage: share })}
-        hint={t('flow.cheque.payHint')}
         primary={{ label: t('flow.cheque.payConfirm'), pending: payment.isPending, disabled: !on, onClick: submit }}
       >
         {card}
@@ -289,7 +289,7 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
 
   if (at === 0)
     return (
-      <FlowFrame title={t('flow.cheque.requestTitle', { stage: share })} hint={t('flow.cheque.requestHint')} at={0} of={2} primary={{ label: t('flow.next'), onClick: () => setAt(1) }}>
+      <FlowFrame title={t('flow.cheque.requestTitle', { stage: share })} at={0} of={2} primary={{ label: t('flow.next'), onClick: () => setAt(1) }}>
         {card}
       </FlowFrame>
     )
@@ -297,7 +297,6 @@ function ChequeFlow({ site, track, stage, action }: { site: SiteDto; track: Paym
   return (
     <FlowFrame
       title={t('flow.cheque.requestDateTitle')}
-      hint={t('flow.cheque.requestDateHint')}
       at={1}
       of={2}
       onBack={() => setAt(0)}
@@ -330,14 +329,14 @@ function HandoverFlow({ site }: { site: SiteDto }) {
   const said = (r: (typeof holdReasons)[number]) => t(`flow.handover.reasons.${r}`)
 
   if (save.isSuccess && save.variables?.isDelivered)
-    return <FlowDone title={t('flow.handover.done')} detail={t('flow.handover.doneHint')} next={suggestFor(save.data)} />
+    return <FlowDone title={t('flow.handover.done')} next={suggestFor(save.data)} />
 
   // Not yet: why. The answer shows on Today until the site is handed over.
   if (why)
     return (
       <FlowFrame
         title={t('flow.handover.whyTitle')}
-        hint={t('flow.handover.whyHint')}
+        info={t('flow.handover.whyHint')}
         onBack={() => setWhy(false)}
         primary={{
           label: t('common.save'),
@@ -377,7 +376,8 @@ function HandoverFlow({ site }: { site: SiteDto }) {
   return (
     <FlowFrame
       title={t('flow.handover.title', { name: site.name })}
-      hint={site.handoverHold ? t('flow.handover.lastReason', { reason: site.handoverHold }) : t('flow.handover.hint')}
+      hint={site.handoverHold ? t('flow.handover.lastReason', { reason: site.handoverHold }) : undefined}
+      info={t('flow.handover.hint')}
       primary={{ label: t('flow.handover.yes'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ isDelivered: true, deliveredOn: on, installedOn: site.installedOn || on, warrantyMonths: warranty ?? undefined }) }}
       secondary={
         <Button type='button' variant='ghost' className='w-full' onClick={() => setWhy(true)}>
@@ -388,15 +388,15 @@ function HandoverFlow({ site }: { site: SiteDto }) {
       <SiteLine site={site} />
       <Field>
         {/* One day for both, unless the site recorded its installation before the two became one. */}
-        <FieldLabel id='delivered-on-label'>{t(site.installedOn ? 'sites.deliveredOn' : 'sites.installedOn')}</FieldLabel>
+        <WithInfo info={t('flow.handover.onHint')}>
+          <FieldLabel id='delivered-on-label'>{t(site.installedOn ? 'sites.deliveredOn' : 'sites.installedOn')}</FieldLabel>
+        </WithInfo>
         <DateField aria-labelledby='delivered-on-label' max={today()} value={on || null} onValueChange={(v) => setOn(v ?? '')} />
-        <FieldDescription>{t('flow.handover.onHint')}</FieldDescription>
       </Field>
       {!site.warrantyMonths && (
         <Field>
           <FieldLabel htmlFor='handover-warranty'>{t('sites.warrantyMonths')}</FieldLabel>
           <NumberField id='handover-warranty' min={1} max={240} step={1} value={warranty} onValueChange={setTyped} />
-          <FieldDescription>{t('flow.handover.warrantyHint')}</FieldDescription>
         </Field>
       )}
     </FlowFrame>
@@ -448,7 +448,7 @@ function DuesFlow({ site }: { site: SiteDto }) {
   return (
     <FlowFrame
       title={site.contractNumber ? t('flow.dues.title', { contract: site.contractNumber }) : t('flow.dues.titleSite', { name: site.name })}
-      hint={t('flow.dues.hint')}
+      info={t('flow.dues.hint')}
       primary={{ label: t('flow.dues.confirm'), pending: save.isPending, disabled: !on, onClick: () => save.mutate({ fundsReceivedOn: on }) }}
     >
       <Field>
@@ -519,7 +519,7 @@ function DuesCatchUpFlow({ contracts }: { contracts: Contract[] }) {
   return (
     <FlowFrame
       title={t('flow.catchUp.title', { count: contracts.length })}
-      hint={t('flow.catchUp.hint')}
+      info={t('flow.catchUp.hint')}
       primary={{
         label: ticked.length ? t('flow.catchUp.confirm', { count: ticked.length }) : t('flow.catchUp.none'),
         disabled: ticked.length === 0 || ticked.some((c) => !arrived[c.siteId]),
@@ -615,7 +615,7 @@ function FactsFlow({ site, facts: asked, step }: { site: SiteDto; facts: FactKey
     return (
       <FlowDone
         title={t(done ? `flow.stepDone.${step}` : 'flow.facts.done')}
-        detail={partly ? t('flow.stepDone.partly', { what: lacking.join(t('flow.comma')) }) : t('flow.facts.doneHint')}
+        detail={partly ? t('flow.stepDone.partly', { what: lacking.join(t('flow.comma')) }) : undefined}
         next={partly ? undefined : next}
       >
         {step === 'inspection' && <LetterPrompt site={save.data} canEdit />}

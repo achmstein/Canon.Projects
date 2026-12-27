@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
+import { WithInfo } from '@/components/info-tip'
 import { type Flow, startText, useFlow } from './flow-store'
 
 type Primary = {
@@ -21,6 +22,7 @@ type Primary = {
 export function FlowFrame({
   title,
   hint,
+  info,
   at,
   of,
   onBack,
@@ -29,7 +31,10 @@ export function FlowFrame({
   children,
 }: {
   title: ReactNode
+  /** A fact this question needs in sight, such as the site it is about. */
   hint?: ReactNode
+  /** What the answer leads to, behind the title's ⓘ. */
+  info?: ReactNode
   /** This screen's place among the flow's screens, from 0. */
   at?: number
   of?: number
@@ -40,6 +45,11 @@ export function FlowFrame({
   children?: ReactNode
 }) {
   const { t } = useTranslation()
+  const heading = (
+    <DialogTitle className='text-xl leading-snug font-semibold tracking-tight'>
+      {title}
+    </DialogTitle>
+  )
   return (
     <form
       className='flex min-h-0 flex-col gap-5'
@@ -90,9 +100,7 @@ export function FlowFrame({
       )}
 
       <div className='space-y-1.5'>
-        <DialogTitle className='text-xl leading-snug font-semibold tracking-tight'>
-          {title}
-        </DialogTitle>
+        {info ? <WithInfo info={info}>{heading}</WithInfo> : heading}
         {hint ? (
           <DialogDescription className='text-sm text-muted-foreground'>
             {hint}
