@@ -135,7 +135,8 @@ jobs:
             # stopped for the copy, so the file is whole. No copy, no deploy: the old version starts again.
             OLD=$(compose ps -aq projects-web | head -n 1)
             if [ -n "$OLD" ]; then
-              DB_BACKUP="$DEPLOY_PATH/backups/$(date -u +%Y%m%dT%H%M%SZ)"
+              # From here (the deploy folder): docker cp takes a path starting with ./ as a local one, whatever is in it.
+              DB_BACKUP="./backups/$(date -u +%Y%m%dT%H%M%SZ)"
               if (umask 077 && mkdir -p "$DB_BACKUP") && compose stop projects-web \
                 && docker cp "$OLD:/app/App_Data/projects.db" "$DB_BACKUP/" && [ -s "$DB_BACKUP/projects.db" ]; then
                 # Changes not yet written into the main file, when there are any.
