@@ -1,5 +1,5 @@
 import { AcCheck, FoundCheck } from '@/web-api-client'
-import { type FactKey, thirdParty } from '@/features/sites/journey'
+import { type FactKey } from '@/features/sites/journey'
 import { type SiteFieldValues } from '@/features/sites/site-fields'
 
 /** The facts asked together, one small group per screen, in the order they come up on a site. */
@@ -81,8 +81,6 @@ export function incomplete(fact: FactKey, values: SiteFieldValues): boolean {
     case 'storage':
       // No day at all means later; an empty one is still being typed.
       return values.storage === FoundCheck.Found && values.storageOn === ''
-    case 'thirdParty':
-      return thirdParty.some((p) => values[p.done] === '')
     case 'acCondition':
       return values.acCondition === AcCheck.Rejected && !values.inspectionNotes?.trim()
     default:

@@ -11,7 +11,7 @@ public sealed record SiteSteps(IReadOnlyList<bool> Drawings, IReadOnlyList<bool>
     public static SiteSteps Of(Site site) => new(
         [site.PreliminaryDrawing, site.RadiologyApprovedOn is not null, site.HospitalApprovedOn is not null, site.ExecutiveDrawing, site.SiteReceivedOn is not null],
         site.PreparationDays.Select(d => d is not null).ToList(),
-        site.EntryDays.Select(d => d is not null).ToList(),
+        [site.DeviceEnteredOn is not null, site.ThirdParty.Count > 0],
         site.SiteFinishedOn is not null,
         site.InstalledOn is not null,
         site.IsDelivered);

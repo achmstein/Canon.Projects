@@ -84,7 +84,7 @@ public class StepOrderTests
         Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.PreliminaryEstimate = null; s.WorksStartedOn = Day; }).ShouldBe("ContractFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Contract(s); s.SiteFinishedOn = Day; }).ShouldBe("PartsFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); Enter(s); }).ShouldBe("PreparationFirst");
-        Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); s.UpsDoneOn = Day; }).ShouldBe("PreparationFirst");
+        Edit(NewSite(), s => { Inspect(s); Draw(s); Work(s); s.ThirdParty = ["UPS"]; }).ShouldBe("PreparationFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Install(s); Deliver(s); }).ShouldBe("EntryFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); s.InstalledOn = Day; }).ShouldBe("EntryFirst");
         Edit(NewSite(), s => { Inspect(s); Draw(s); Prepare(s); Enter(s); Deliver(s); }).ShouldBe("InstallationFirst");
@@ -148,18 +148,15 @@ public class StepOrderTests
     }
 
     [Test]
-    public void Entry_WaitsForTheDevice_AndTheThirdPartyItemsChosen()
+    public void Entry_WaitsForTheDevice_AndNotForTheThirdPartyItems()
     {
         var site = NewSite();
         Prepare(site);
         site.EntryPassed.ShouldBeFalse();
-        Enter(site);
-        site.EntryPassed.ShouldBeTrue();
-
-        site.NeedsUps = true;
-        site.PreparationDone.ShouldBeTrue();
+        // An item is chosen, by any name, without a day; it does not stand for the device.
+        Edit(site, s => s.ThirdParty = ["UPS", "طابعة أفلام"]).ShouldBeNull();
         site.EntryPassed.ShouldBeFalse();
-        site.UpsDoneOn = Day;
+        Enter(site);
         site.EntryPassed.ShouldBeTrue();
     }
 

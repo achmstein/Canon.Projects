@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Sparkles } from 'lucide-react'
+import { Plus, Sparkles } from 'lucide-react'
 import { AcCheck, EpoxySupply, FoundCheck } from '@/web-api-client'
 import { today } from '@/lib/format'
 import { useContractors, useSites } from '@/lib/queries'
+import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { WithInfo } from '@/components/info-tip'
 import { Input } from '@/components/ui/input'
@@ -16,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { OptionSelect } from '@/components/option-select'
 import { deviceModelNamed, deviceModels } from '@/features/print/site-documents'
-import { type FactKey, optionalFacts, thirdParty } from '@/features/sites/journey'
+import { type FactKey, optionalFacts, usualThirdParty, withItem } from '@/features/sites/journey'
 import { factLabel } from './facts'
 import { type SiteFieldValues } from '@/features/sites/site-fields'
 
@@ -44,6 +46,60 @@ function ContractInput({ id, value, onChange }: { id: string; value?: string; on
   const sites = useSites().data ?? []
   const used = [...new Set(sites.map((s) => s.contractNumber).filter(Boolean))].sort()
   return <SuggestField id={id} {...ltr} value={value ?? ''} onValueChange={(v) => onChange(v || undefined)} suggestions={used} />
+}
+
+/**
+ * The site's third-party items: the usual ones to press in, and any other by its name. Pressing one in
+ * is all there is to it. A name still being typed counts too, so saving without "Add" does not lose it.
+ */
+function ThirdPartyInput({ id, value, onChange }: { id: string; value: string[]; onChange: (value: string[]) => void }) {
+  const { t } = useTranslation()
+  const [picked, setPicked] = useState(value)
+  // The site's own names stay as chips when pressed out, to be pressed in again.
+  const [names, setNames] = useState(() => value.reduce((all, name) => withItem(all, name), usualThirdParty))
+  const [draft, setDraft] = useState('')
+  const change = (next: string[], typing = '') => {
+    setPicked(next)
+    setDraft(typing)
+    onChange(withItem(next, typing, names))
+  }
+  const add = () => {
+    setNames(withItem(names, draft))
+    change(withItem(picked, draft, names))
+  }
+  return (
+    <>
+      <PickChips
+        aria-labelledby={`${id}-label`}
+        picked={picked}
+        onPickedChange={(name, on) => change(on ? withItem(picked, name, names) : picked.filter((p) => p !== name), draft)}
+        choices={names.map((name) => ({ value: name, label: <bdi>{name}</bdi> }))}
+      />
+      <div className='flex gap-2'>
+        <Input
+          id={id}
+          dir='auto'
+          autoComplete='off'
+          enterKeyHint='done'
+          maxLength={100}
+          aria-label={t('preparation.thirdPartyOther')}
+          placeholder={t('preparation.thirdPartyOther')}
+          value={draft}
+          onChange={(e) => change(picked, e.target.value)}
+          onKeyDown={(e) => {
+            // Enter adds the name; it does not save the screen. While composing a word it is the keyboard's own.
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing || !draft.trim()) return
+            e.preventDefault()
+            add()
+          }}
+        />
+        <Button type='button' variant='outline' disabled={!draft.trim()} onClick={add}>
+          <Plus />
+          {t('journey.add')}
+        </Button>
+      </div>
+    </>
+  )
 }
 
 const ltr = { dir: 'ltr' as const, className: 'rtl:text-right' }
@@ -265,27 +321,10 @@ export function FactInput({
       return <CheckCard label={t(factLabel[fact])} checked={!!values[fact]} onCheckedChange={(v) => set({ [fact]: v })} />
     case 'thirdParty':
       return (
-        <>
-          <Field>
-            <WithInfo info={t('preparation.thirdPartyHint')}>
-              <FieldLabel id={`${id}-label`}>{t('preparation.thirdPartyPick')}</FieldLabel>
-            </WithInfo>
-            <PickChips
-              aria-labelledby={`${id}-label`}
-              picked={thirdParty.filter((p) => values[p.needs]).map((p) => p.name)}
-              onPickedChange={(name, on) => {
-                const p = thirdParty.find((x) => x.name === name)!
-                set({ [p.needs]: on, ...(on ? {} : { [p.done]: undefined }) })
-              }}
-              choices={thirdParty.map((p) => ({ value: p.name, label: <bdi>{p.name}</bdi> }))}
-            />
-          </Field>
-          {thirdParty
-            .filter((p) => values[p.needs])
-            .map((p) => (
-              <CheckDate key={p.name} label={t('preparation.supplied', { name: p.name })} value={values[p.done] ?? null} onValueChange={(v) => set({ [p.done]: v ?? undefined })} />
-            ))}
-        </>
+        <Field>
+          {explained('preparation.thirdPartyHint')}
+          <ThirdPartyInput id={id} value={values.thirdParty ?? []} onChange={(thirdParty) => set({ thirdParty })} />
+        </Field>
       )
     case 'acCondition':
       return (

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRouteApi } from '@tanstack/react-router'
 import { Download, Plus, Search, X } from 'lucide-react'
-import { SiteAlert, type SiteDto, SitePhase } from '@/web-api-client'
+import { EpoxySupply, SiteAlert, type SiteDto, SitePhase } from '@/web-api-client'
 import { exportUrl } from '@/lib/api'
 import { useContractors, useSites } from '@/lib/queries'
 import { matches } from '@/lib/search'
@@ -34,6 +34,13 @@ const inView: Record<View, (s: SiteDto) => boolean> = {
   followUp: (s) => s.alerts.includes(SiteAlert.ChequeOverdue) || s.alerts.includes(SiteAlert.NoProgress),
   completed: (s) => s.phase === SitePhase.Completed,
 }
+
+type EpoxyFilter = 'used' | EpoxySupply
+
+const epoxyFilters: EpoxyFilter[] = ['used', EpoxySupply.OnUs, EpoxySupply.OnContractor, EpoxySupply.None]
+
+/** A site uses epoxy once someone is named to supply it. */
+const usesEpoxy = (s: SiteDto, filter: EpoxyFilter) => (filter === 'used' ? s.epoxySupply !== EpoxySupply.None : s.epoxySupply === filter)
 
 /**
  * Where a site comes in the list: what needs the user first (an overdue cheque, then a cheque to
@@ -69,9 +76,10 @@ export function Sites() {
           matches(search.q ?? '', s.name, s.contractNumber, s.contractorName, s.engineerName) &&
           (!search.contractor || s.contractorId === search.contractor) &&
           (!search.alert || s.alerts.includes(search.alert)) &&
+          (!search.epoxy || usesEpoxy(s, search.epoxy)) &&
           (!search.paid || s.payments.some((p) => !!p.paidOn && p.paidOn >= monthStart()))
       ),
-    [sites.data, search.q, search.contractor, search.alert, search.paid]
+    [sites.data, search.q, search.contractor, search.alert, search.epoxy, search.paid]
   )
   const rows = useMemo(() => filtered.filter(inView[view]).sort((a, b) => attentionRank(a) - attentionRank(b)), [filtered, view])
 
@@ -126,6 +134,14 @@ export function Sites() {
           onChange={(alert) => set({ alert: alert as SiteAlert | undefined })}
           allLabel={t('sites.allAlerts')}
           options={Object.values(SiteAlert).map((a) => ({ value: a, label: t(`alert.${a}`) }))}
+        />
+        <OptionSelect
+          label={t('nav.epoxy')}
+          className='w-40 shrink-0 md:w-44'
+          value={search.epoxy}
+          onChange={(epoxy) => set({ epoxy: epoxy as EpoxyFilter | undefined })}
+          allLabel={t('sites.epoxy.all')}
+          options={epoxyFilters.map((f) => ({ value: f, label: t(`sites.epoxy.${f}`) }))}
         />
         {search.paid && (
           <button

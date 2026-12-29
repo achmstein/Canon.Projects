@@ -77,6 +77,13 @@
     "searchHint": "Site name or contract no.",
     "allContractors": "All contractors",
     "allAlerts": "All alerts",
+    "epoxy": {
+      "all": "Epoxy: all",
+      "used": "Uses epoxy",
+      "OnUs": "Epoxy by us",
+      "OnContractor": "Epoxy by the client",
+      "None": "No epoxy"
+    },
     "payments": "Payments",
     "history": "History",
     "noHistory": "No changes yet",
@@ -344,6 +351,7 @@
     "InjectorDoneOn": "Injector supplied",
     "NeedsVitrea": "Vitrea needed",
     "VitreaDoneOn": "Vitrea supplied",
+    "ThirdParty": "3rd party",
     "DeskNotes": "Desk note",
     "ElectricityDoneOn": "Electricity done",
     "TrainingCertificateOn": "Training certificate"
@@ -691,7 +699,7 @@
     },
     "RecordEntry": {
       "title": "Has the device entered {{site}}?",
-      "why": "The site is finished, and the installation waits for the device and the 3rd party"
+      "why": "The site is finished, and the installation waits for the device"
     },
     "short": {
       "ConfirmHandover": "Was the site handed over?",
@@ -1032,9 +1040,8 @@
     "worksStarted": "Works started",
     "desk": "Desk (optional)",
     "thirdParty": "3rd party",
-    "thirdPartyPick": "What does the site need from a 3rd party?",
-    "thirdPartyHint": "Pick only what it needs, then tick each one once it is supplied.",
-    "supplied": "{{name}} supplied",
+    "thirdPartyHint": "Pick this site's items, or type any other. An item is recorded as soon as it is picked, without a date.",
+    "thirdPartyOther": "Another item",
     "finished": "Site finished",
     "epoxySupply": "Epoxy supply",
     "leadGlassValue": "Lead glass value",

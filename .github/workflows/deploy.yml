@@ -130,6 +130,23 @@ jobs:
 
             compose() { docker compose -p "$PROJECT" -f docker-compose.yaml -f docker-compose.proxy.yml "$@"; }
             compose pull
+
+            # The new version migrates the database as it starts: keep a copy of it as it was. The app is
+            # stopped for the copy, so the file is whole. No copy, no deploy: the old version starts again.
+            OLD=$(compose ps -aq projects-web | head -n 1)
+            if [ -n "$OLD" ]; then
+              DB_BACKUP="$DEPLOY_PATH/backups/$(date -u +%Y%m%dT%H%M%SZ)"
+              if (umask 077 && mkdir -p "$DB_BACKUP") && compose stop projects-web \
+                && docker cp "$OLD:/app/App_Data/projects.db" "$DB_BACKUP/" && [ -s "$DB_BACKUP/projects.db" ]; then
+                # Changes not yet written into the main file, when there are any.
+                docker cp "$OLD:/app/App_Data/projects.db-wal" "$DB_BACKUP/" 2>/dev/null || true
+                echo "Database copied to $DB_BACKUP:"; ls -l "$DB_BACKUP"
+              else
+                compose start projects-web || true
+                echo "ERROR: the database could not be copied; nothing was deployed"; exit 1
+              fi
+            fi
+
             compose up -d --remove-orphans
 
             # Ask from inside Caddy's container: proves the app is up AND that Caddy can reach it.

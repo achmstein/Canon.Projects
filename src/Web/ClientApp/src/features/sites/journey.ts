@@ -1,4 +1,5 @@
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, PaymentTrack, type SiteDto, SitePhase } from '@/web-api-client'
+import { normalize } from '@/lib/search'
 import type { SiteFieldValues } from './site-fields'
 
 /** A fact a site can be missing. The flows ask for these one small group at a time. */
@@ -87,13 +88,15 @@ export function drawingsWaitFor(site: SiteDto): 'preliminary' | 'approvals' | 'e
   return site.executiveDrawing ? 'receipt' : 'executive'
 }
 
-/** What a third party may supply for a site: whether the site needs it, and the day it was supplied. */
-export const thirdParty = [
-  { name: 'ECG', needs: 'needsEcg', done: 'ecgDoneOn' },
-  { name: 'UPS', needs: 'needsUps', done: 'upsDoneOn' },
-  { name: 'Injector', needs: 'needsInjector', done: 'injectorDoneOn' },
-  { name: 'Vitrea', needs: 'needsVitrea', done: 'vitreaDoneOn' },
-] as const
+/** What a third party usually supplies, offered on every site. A site can have others, by their names. */
+export const usualThirdParty = ['ECG', 'UPS', 'Injector', 'Vitrea']
+
+/** The items with one more, once: a name already known keeps its spelling, whatever its case. */
+export function withItem(items: string[], name: string, known: string[] = usualThirdParty): string[] {
+  const same = (a: string) => normalize(a) === normalize(name)
+  if (!normalize(name) || items.some(same)) return items
+  return [...items, known.find(same) ?? name.trim().replace(/\s+/g, ' ')]
+}
 
 type Dated = string | null | undefined
 type Parts = { contractorId?: Dated } & Partial<
@@ -110,7 +113,7 @@ export const partsDone = (v: Parts, needsAc: boolean) =>
   (!needsAc || !!v.acInstalledOn)
 
 /** Asked for, and nothing waits for them: the screens say so beside each. */
-export const optionalFacts: FactKey[] = ['estimateNumber', 'acInvoiceNumber', 'leadGlass', 'deskNotes', 'trainingCertificateOn', 'leakageCertificateOn']
+export const optionalFacts: FactKey[] = ['estimateNumber', 'acInvoiceNumber', 'leadGlass', 'deskNotes', 'thirdParty', 'trainingCertificateOn', 'leakageCertificateOn']
 
 /** The contractor submits the final invoice once the device is installed and operating. */
 export const invoiceDue = (site: SiteDto) =>
@@ -132,9 +135,8 @@ export function isMissing(site: SiteDto, key: FactKey): boolean {
       return site[key] === FoundCheck.NotChecked
     case 'contractor':
       return !site.contractorId
-    case 'thirdParty':
-      return thirdParty.some((p) => site[p.needs] && !site[p.done])
     // Recorded when known: nothing waits for it.
+    case 'thirdParty':
     case 'deskDoneOn':
     case 'deskNotes':
     case 'leadGlass':
@@ -194,7 +196,7 @@ const contractFacts: FactKey[] = ['contractor', 'contractNumber', 'estimateNumbe
 const drawingsFacts: FactKey[] = ['preliminaryDrawing', 'radiologyApprovedOn', 'hospitalApprovedOn', 'executiveDrawing', 'siteReceivedOn']
 /** The work on the site itself, which starts once the contractor and the estimate are recorded. The papers around it can come earlier. */
 const worksFacts: FactKey[] = ['worksStartedOn', 'leadGlassDoneOn', 'deskDoneOn', 'epoxyDoneOn', 'electricityDoneOn', 'keysReceivedOn', 'acInstalledOn', 'siteFinishedOn']
-/** What comes into the site once it is finished: the device, and the third-party items it needs. */
+/** What comes into the site once it is finished: the device, and any third-party items. */
 const entryFacts: FactKey[] = ['deviceEnteredOn', 'thirdParty']
 const installationFacts: FactKey[] = ['deviceModel', 'deviceSerial', 'warrantyMonths', 'trainingCertificateOn', 'leakageCertificateOn']
 /** What only a site going through these steps is asked for. */
@@ -250,7 +252,7 @@ export const isSkipped = (site: SiteDto, step: StepKey) =>
   (step === 'preparation' && site.preparationPassed && !site.preparationDone) ||
   (step === 'entry' && site.entryPassed && !site.entryDone)
 
-const recorded = (site: SiteDto, fact: FactKey) => (fact === 'thirdParty' ? thirdParty.some((p) => site[p.done]) : !!site[fact as keyof SiteDto])
+const recorded = (site: SiteDto, fact: FactKey) => (fact === 'thirdParty' ? site.thirdParty.length > 0 : !!site[fact as keyof SiteDto])
 
 /**
  * What to finish before this fact can be recorded, if anything: the server refuses it until then.

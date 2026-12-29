@@ -5,13 +5,13 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { SiteDto } from '@/web-api-client'
-import { date, today } from '@/lib/format'
+import { today } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { TickRow } from '@/components/ui/tick-row'
 import { ListGroup, ListRow } from '@/components/ui/list-group'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
-import { approvalFacts, type FactKey, factSections, isTickable, type JourneyStep, lockedBy, optionalFacts, sectionInHand, thirdParty, tickPatch } from './journey'
+import { approvalFacts, type FactKey, factSections, isTickable, type JourneyStep, lockedBy, optionalFacts, sectionInHand, tickPatch } from './journey'
 import { useSaveFacts } from './use-save-facts'
 import { missingFor, siteDocumentUrl } from '@/features/print/site-documents'
 
@@ -151,22 +151,27 @@ export function StepFacts({
                     onEdit={() => edit(f)}
                   />
                 )
-              if (f === 'thirdParty' && thirdParty.some((p) => site[p.needs]))
+              // Its items are any number of names, so they stand whole under the row.
+              if (f === 'thirdParty' && value)
                 return (
                   <Fragment key={f}>
-                    <ListRow icon={factIcon[f]} label={t(factLabel[f])} placeholder={canEdit ? t('common.edit') : undefined} onClick={canEdit ? () => edit(f) : undefined} />
-                    {thirdParty
-                      .filter((p) => site[p.needs])
-                      .map((p) => (
-                        <TickRow
-                          key={p.name}
-                          label={t('preparation.supplied', { name: p.name })}
-                          value={site[p.done] ? date(site[p.done]) : undefined}
-                          disabled={!canEdit || save.isPending}
-                          onTick={() => save.mutate({ [p.done]: today() })}
-                          onEdit={() => edit(f)}
-                        />
-                      ))}
+                    <ListRow
+                      icon={factIcon[f]}
+                      iconClassName='bg-success/15 text-success'
+                      label={labelOf(f)}
+                      placeholder={canEdit ? t('common.edit') : undefined}
+                      onClick={canEdit ? () => edit(f) : undefined}
+                    />
+                    <li className='px-4 py-3'>
+                      <ul className='flex flex-wrap gap-1.5'>
+                        {site.thirdParty.map((name) => (
+                          <li key={name} className='inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs'>
+                            <Check aria-hidden className='size-3.5 text-success' />
+                            <bdi>{name}</bdi>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
                   </Fragment>
                 )
               const row = (

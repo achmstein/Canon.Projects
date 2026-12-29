@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AcCheck, EpoxySupply, FoundCheck, PaymentStatus, type SiteDto, SitePhase, type StagePaymentDto } from '@/web-api-client'
-import { acChequesOf, sectionInHand, chequesOf, drawingsWaitFor, factSections, factsOfStep, missingCables, missingCount, tickPatch, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
+import { acChequesOf, sectionInHand, chequesOf, drawingsWaitFor, factSections, factsOfStep, missingCables, missingCount, tickPatch, withItem, journeyOf, lockedBy, needsLetter, partsDone, type StepKey } from './journey'
 
 const payments = (paid: number[]) =>
   [60, 80, 90, 100].map((stage) => ({ stage, status: paid.includes(stage) ? PaymentStatus.Paid : PaymentStatus.NotRequested }) as StagePaymentDto)
@@ -10,6 +10,7 @@ const site = (over: Partial<SiteDto> = {}) =>
     name: 'موقع',
     contractNumber: '',
     epoxySupply: EpoxySupply.None,
+    thirdParty: [],
     acUnits: 0,
     powerCable: FoundCheck.NotChecked,
     earthingCable: FoundCheck.NotChecked,
@@ -185,6 +186,16 @@ describe('the order of the steps', () => {
     expect(step(site(worked), 'preparation').missing).not.toContain('deskDoneOn')
     expect(factsOfStep(site(inspected), 'drawings')).toContain('siteReceivedOn')
     expect(step(site(drawn), 'drawings')).toMatchObject({ state: 'done', missing: [] })
+  })
+
+  it('takes third-party items by name, once each, and waits for none of them', () => {
+    expect(withItem(['UPS'], ' ups ')).toEqual(['UPS'])
+    expect(withItem([], 'ecg')).toEqual(['ECG'])
+    expect(withItem(['UPS'], '  طابعة   أفلام ')).toEqual(['UPS', 'طابعة أفلام'])
+    expect(withItem(['UPS'], '  ')).toEqual(['UPS'])
+    const s = site({ ...worked, preparationPassed: true, thirdParty: ['طابعة أفلام'] })
+    expect(step(s, 'entry').missing).toEqual(['deviceEnteredOn'])
+    expect(lockedBy(site({ ...contracted, thirdParty: ['UPS'] }), 'thirdParty')).toBeUndefined()
   })
 
   it('ticks a drawing as there, and anything else with its day', () => {

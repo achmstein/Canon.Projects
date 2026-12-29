@@ -50,6 +50,8 @@ public class SiteConfiguration : IEntityTypeConfiguration<Site>
         b.Property(x => x.EarthingCable).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.CableNotes).HasMaxLength(300);
         b.Property(x => x.DeskNotes).HasMaxLength(300);
+        // The names, in the site's own row as a JSON list.
+        b.PrimitiveCollection(x => x.ThirdParty);
         b.Property(x => x.Storage).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.StructuralChanges).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.EstimateNumber).HasMaxLength(100);

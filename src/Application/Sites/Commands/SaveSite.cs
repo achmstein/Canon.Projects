@@ -50,14 +50,8 @@ public abstract record SiteFields
     public DateOnly? DeskDoneOn { get; init; }
     public string? DeskNotes { get; init; }
     public DateOnly? ElectricityDoneOn { get; init; }
-    public bool NeedsEcg { get; init; }
-    public DateOnly? EcgDoneOn { get; init; }
-    public bool NeedsUps { get; init; }
-    public DateOnly? UpsDoneOn { get; init; }
-    public bool NeedsInjector { get; init; }
-    public DateOnly? InjectorDoneOn { get; init; }
-    public bool NeedsVitrea { get; init; }
-    public DateOnly? VitreaDoneOn { get; init; }
+    /// <summary>The site's third-party items by name, the usual ones and any other.</summary>
+    public IReadOnlyList<string> ThirdParty { get; init; } = [];
     public DateOnly? DeviceEnteredOn { get; init; }
     public DateOnly? KeysReceivedOn { get; init; }
     public DateOnly? SiteFinishedOn { get; init; }
@@ -115,14 +109,7 @@ public abstract record SiteFields
         site.DeskDoneOn = DeskDoneOn;
         site.DeskNotes = Text.Clean(DeskNotes);
         site.ElectricityDoneOn = ElectricityDoneOn;
-        site.NeedsEcg = NeedsEcg;
-        site.EcgDoneOn = NeedsEcg ? EcgDoneOn : null;
-        site.NeedsUps = NeedsUps;
-        site.UpsDoneOn = NeedsUps ? UpsDoneOn : null;
-        site.NeedsInjector = NeedsInjector;
-        site.InjectorDoneOn = NeedsInjector ? InjectorDoneOn : null;
-        site.NeedsVitrea = NeedsVitrea;
-        site.VitreaDoneOn = NeedsVitrea ? VitreaDoneOn : null;
+        site.ThirdParty = ThirdParty.Select(Text.Clean).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         site.DeviceEnteredOn = DeviceEnteredOn;
         site.KeysReceivedOn = KeysReceivedOn;
         site.SiteFinishedOn = SiteFinishedOn;
@@ -177,6 +164,8 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
         RuleFor(x => x.EarthingCable).IsInEnum();
         RuleFor(x => x.CableNotes).MaximumLength(300);
         RuleFor(x => x.DeskNotes).MaximumLength(300);
+        RuleFor(x => x.ThirdParty).NotNull().Must(x => x is null || x.Count <= 50).WithMessage("بنود الطرف الثالث أكثر من 50");
+        RuleForEach(x => x.ThirdParty).MaximumLength(100).WithMessage("اسم البند أطول من 100 حرف");
         RuleFor(x => x.Storage).IsInEnum();
         RuleFor(x => x.StructuralChanges).IsInEnum();
         RuleFor(x => x.EstimateNumber).MaximumLength(100);
@@ -192,7 +181,6 @@ public class SiteFieldsValidator<T> : AbstractValidator<T> where T : SiteFields
                      x => x.InspectedOn, x => x.RadiologyApprovedOn, x => x.HospitalApprovedOn, x => x.SiteReceivedOn,
                      x => x.EstimateSubmittedOn, x => x.WorksStartedOn, x => x.EpoxyDoneOn, x => x.LeadGlassDoneOn, x => x.DeskDoneOn,
                      x => x.ElectricityDoneOn, x => x.TrainingCertificateOn,
-                     x => x.EcgDoneOn, x => x.UpsDoneOn, x => x.InjectorDoneOn, x => x.VitreaDoneOn,
                      x => x.DeviceEnteredOn, x => x.KeysReceivedOn, x => x.SiteFinishedOn, x => x.DeliveredOn,
                  })
             RuleFor(day)

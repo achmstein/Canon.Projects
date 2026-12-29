@@ -77,6 +77,13 @@
     "searchHint": "اسم الموقع أو رقم العقد",
     "allContractors": "كل المقاولين",
     "allAlerts": "كل التنبيهات",
+    "epoxy": {
+      "all": "الإيبوكسي: الكل",
+      "used": "بها إيبوكسي",
+      "OnUs": "إيبوكسي من الشركة",
+      "OnContractor": "إيبوكسي من العميل",
+      "None": "بدون إيبوكسي"
+    },
     "payments": "الدفعات",
     "history": "السجل",
     "noHistory": "لا توجد تعديلات بعد",
@@ -342,6 +349,7 @@
     "InjectorDoneOn": "توريد Injector",
     "NeedsVitrea": "يلزم Vitrea",
     "VitreaDoneOn": "توريد Vitrea",
+    "ThirdParty": "الطرف الثالث (3rd party)",
     "DeskNotes": "ملاحظة المكتب",
     "ElectricityDoneOn": "الانتهاء من الكهرباء",
     "TrainingCertificateOn": "شهادة التدريب"
@@ -687,7 +695,7 @@
     },
     "RecordEntry": {
       "title": "هل دخل الجهاز موقع {{site}}؟",
-      "why": "انتهى تجهيز الموقع، والتركيب ينتظر دخول الجهاز والطرف الثالث"
+      "why": "انتهى تجهيز الموقع، والتركيب ينتظر دخول الجهاز"
     },
     "short": {
       "ConfirmHandover": "هل سُلّم الموقع؟",
@@ -1023,9 +1031,8 @@
     "worksStarted": "بدء الأعمال",
     "desk": "المكتب (Desk) (اختياري)",
     "thirdParty": "الطرف الثالث (3rd party)",
-    "thirdPartyPick": "ما الذي يحتاجه الموقع من الطرف الثالث؟",
-    "thirdPartyHint": "اختر ما يلزم فقط، ثم علّم على كل بند عند توريده.",
-    "supplied": "توريد {{name}}",
+    "thirdPartyHint": "اختر بنود هذا الموقع، أو اكتب أي بند آخر. يُسجَّل البند بمجرد اختياره، دون تاريخ.",
+    "thirdPartyOther": "بند آخر",
     "finished": "الانتهاء من الموقع",
     "epoxySupply": "توريد الإيبوكسي",
     "leadGlassValue": "قيمة الزجاج الرصاص",

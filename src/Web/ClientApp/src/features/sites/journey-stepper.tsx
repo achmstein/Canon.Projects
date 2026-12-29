@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { factLabel } from '@/features/flows/facts'
 import { useFlow } from '@/features/flows/flow-store'
 import { durationText } from '@/features/print/site-documents'
-import { acChequesOf, chequeShare, chequesOf, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps, thirdParty } from './journey'
+import { acChequesOf, chequeShare, chequesOf, type FactKey, isSkipped, type JourneyStep, journeyOf, missingCount, shownSteps } from './journey'
 import { LetterPrompt } from './letter-prompt'
 import { StepFacts, StepProgress } from './step-facts'
 
@@ -55,10 +55,8 @@ function factValue(site: SiteDto, key: FactKey, t: (k: string) => string): strin
       return site[key] ? t('drawings.ready') : undefined
     case 'contractor':
       return site.contractorName || undefined
-    case 'thirdParty': {
-      const needed = thirdParty.filter((p) => site[p.needs])
-      return needed.length ? needed.map((p) => (site[p.done] ? `${p.name} ✓` : p.name)).join(' · ') : undefined
-    }
+    case 'thirdParty':
+      return site.thirdParty.length ? site.thirdParty.join(' · ') : undefined
     case 'acCondition':
       return site.acCondition === AcCheck.NotChecked ? undefined : t(`acCheck.${site.acCondition}`)
     case 'warrantyMonths':

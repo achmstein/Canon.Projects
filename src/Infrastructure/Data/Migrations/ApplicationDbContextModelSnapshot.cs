@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227142421_FinalHandoverSteps";
+    public override string LastMigrationId => "20261229132819_ThirdPartyList";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -307,9 +307,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly?>("EarthingCertificateOn")
                     .HasColumnType("TEXT");
 
-                b.Property<DateOnly?>("EcgDoneOn")
-                    .HasColumnType("TEXT");
-
                 b.Property<string>("ElectricalCable")
                     .HasMaxLength(50)
                     .HasColumnType("TEXT");
@@ -353,9 +350,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly?>("HospitalApprovedOn")
                     .HasColumnType("TEXT");
 
-                b.Property<DateOnly?>("InjectorDoneOn")
-                    .HasColumnType("TEXT");
-
                 b.Property<DateOnly?>("InspectedOn")
                     .HasColumnType("TEXT");
 
@@ -392,18 +386,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(300)
                     .HasColumnType("TEXT");
-
-                b.Property<bool>("NeedsEcg")
-                    .HasColumnType("INTEGER");
-
-                b.Property<bool>("NeedsInjector")
-                    .HasColumnType("INTEGER");
-
-                b.Property<bool>("NeedsUps")
-                    .HasColumnType("INTEGER");
-
-                b.Property<bool>("NeedsVitrea")
-                    .HasColumnType("INTEGER");
 
                 b.Property<string>("Notes")
                     .HasMaxLength(2000)
@@ -448,18 +430,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("TEXT");
 
-                b.Property<DateOnly?>("TrainingCertificateOn")
+                b.PrimitiveCollection<string>("ThirdParty")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<DateOnly?>("UpsDoneOn")
+                b.Property<DateOnly?>("TrainingCertificateOn")
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("INTEGER");
-
-                b.Property<DateOnly?>("VitreaDoneOn")
-                    .HasColumnType("TEXT");
 
                 b.Property<int?>("WarrantyMonths")
                     .HasColumnType("INTEGER");

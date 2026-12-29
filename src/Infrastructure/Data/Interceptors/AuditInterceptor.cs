@@ -105,6 +105,7 @@ public class AuditInterceptor(IUser user, TimeProvider clock) : SaveChangesInter
         null => null,
         DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         bool b => b ? "true" : "false",
+        IEnumerable<string> list => string.Join(" · ", list) is { Length: > 0 } joined ? joined : null,
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString(),
     };

@@ -9,6 +9,25 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    id: '2026-12-29',
+    items: [
+      {
+        title: { ar: 'بنود الطرف الثالث لكل موقع', en: '3rd party items, site by site' },
+        body: {
+          ar: 'اختر بنود الموقع أو اكتب أي بند آخر. يُسجَّل البند بمجرد اختياره، دون تاريخ.',
+          en: "Pick the site's items or type any other. An item is recorded as soon as it is picked, without a date.",
+        },
+      },
+      {
+        title: { ar: 'تصفية المواقع حسب الإيبوكسي', en: 'Filter sites by epoxy' },
+        body: {
+          ar: 'في صفحة المواقع، اعرض المواقع التي بها إيبوكسي، من الشركة أو من العميل، أو المواقع التي بدونه.',
+          en: 'On the Sites page, show the sites that use epoxy, by us or by the client, or those without it.',
+        },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-4',
     items: [
       {

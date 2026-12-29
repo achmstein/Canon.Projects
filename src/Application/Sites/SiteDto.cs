@@ -72,14 +72,8 @@ public sealed record SiteDto
     public required DateOnly? DeskDoneOn { get; init; }
     public required string? DeskNotes { get; init; }
     public required DateOnly? ElectricityDoneOn { get; init; }
-    public required bool NeedsEcg { get; init; }
-    public required DateOnly? EcgDoneOn { get; init; }
-    public required bool NeedsUps { get; init; }
-    public required DateOnly? UpsDoneOn { get; init; }
-    public required bool NeedsInjector { get; init; }
-    public required DateOnly? InjectorDoneOn { get; init; }
-    public required bool NeedsVitrea { get; init; }
-    public required DateOnly? VitreaDoneOn { get; init; }
+    /// <summary>The site's third-party items by name.</summary>
+    public required IReadOnlyList<string> ThirdParty { get; init; } = [];
     public required DateOnly? DeviceEnteredOn { get; init; }
     public required DateOnly? KeysReceivedOn { get; init; }
     public required DateOnly? SiteFinishedOn { get; init; }
@@ -185,14 +179,7 @@ public sealed record SiteDto
             DeskDoneOn = s.DeskDoneOn,
             DeskNotes = s.DeskNotes,
             ElectricityDoneOn = s.ElectricityDoneOn,
-            NeedsEcg = s.NeedsEcg,
-            EcgDoneOn = s.EcgDoneOn,
-            NeedsUps = s.NeedsUps,
-            UpsDoneOn = s.UpsDoneOn,
-            NeedsInjector = s.NeedsInjector,
-            InjectorDoneOn = s.InjectorDoneOn,
-            NeedsVitrea = s.NeedsVitrea,
-            VitreaDoneOn = s.VitreaDoneOn,
+            ThirdParty = s.ThirdParty,
             DeviceEnteredOn = s.DeviceEnteredOn,
             KeysReceivedOn = s.KeysReceivedOn,
             SiteFinishedOn = s.SiteFinishedOn,

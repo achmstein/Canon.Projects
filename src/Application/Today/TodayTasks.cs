@@ -23,7 +23,7 @@ public enum TaskKind
     RecordContractor,
     /// <summary>The installation waits for the site preparation to be finished. It goes on whatever the 60% cheque waits for.</summary>
     FinishPreparation,
-    /// <summary>The site is finished: the device and the third-party items it needs are to be brought in.</summary>
+    /// <summary>The site is finished: the device, and any third-party items, are to be brought in.</summary>
     RecordEntry,
     /// <summary>The next cheque waits for the hand-over, which waits for the device's serial number and warranty.</summary>
     RecordInstallation,

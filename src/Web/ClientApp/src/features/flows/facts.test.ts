@@ -25,8 +25,8 @@ describe('facts', () => {
     expect(incomplete('storage', v({ storage: FoundCheck.Found, storageOn: '2026-05-01' }))).toBe(false)
     expect(incomplete('storage', v({ storage: FoundCheck.NotFound }))).toBe(false)
     expect(incomplete('acCondition', v({ acCondition: AcCheck.Rejected }))).toBe(true)
-    expect(incomplete('thirdParty', v({ needsUps: true }))).toBe(false)
-    expect(incomplete('thirdParty', v({ needsUps: true, upsDoneOn: '' }))).toBe(true)
+    // An item is chosen by its name alone.
+    expect(incomplete('thirdParty', v({ thirdParty: ['UPS'] }))).toBe(false)
     expect(incomplete('epoxyDoneOn', v({ epoxyDoneOn: '' }))).toBe(true)
     expect(incomplete('contractNumber', v({ contractNumber: '' }))).toBe(false)
   })

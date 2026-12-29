@@ -116,15 +116,11 @@ public class Site : BaseEntity
     public string? DeskNotes { get; set; }
     public DateOnly? ElectricityDoneOn { get; set; }
 
-    /// <summary>The third-party items the site needs, and the day each was supplied: with the device's entry, once the site is finished.</summary>
-    public bool NeedsEcg { get; set; }
-    public DateOnly? EcgDoneOn { get; set; }
-    public bool NeedsUps { get; set; }
-    public DateOnly? UpsDoneOn { get; set; }
-    public bool NeedsInjector { get; set; }
-    public DateOnly? InjectorDoneOn { get; set; }
-    public bool NeedsVitrea { get; set; }
-    public DateOnly? VitreaDoneOn { get; set; }
+    /// <summary>
+    /// The third-party items of this site (3rd party): the usual ones, such as ECG and UPS, or any other by its name.
+    /// An item is there or not: it has no day, and nothing waits for it.
+    /// </summary>
+    public List<string> ThirdParty { get; set; } = [];
 
     /// <summary>The day the device was brought into the site (دخول الجهاز).</summary>
     public DateOnly? DeviceEnteredOn { get; set; }
@@ -210,9 +206,6 @@ public class Site : BaseEntity
         WorksStartedOn, LeadGlassDoneOn, DeskDoneOn, EpoxyDoneOn, ElectricityDoneOn, AcInstalledOn, KeysReceivedOn, SiteFinishedOn,
     ];
 
-    /// <summary>The days of the entry of the device and the third-party items, which wait for the site to be finished.</summary>
-    public IReadOnlyList<DateOnly?> EntryDays => [DeviceEnteredOn, EcgDoneOn, UpsDoneOn, InjectorDoneOn, VitreaDoneOn];
-
     public bool InspectionDone =>
         InspectedOn is not null && PowerCable != FoundCheck.NotChecked && EarthingCable != FoundCheck.NotChecked && Storage != FoundCheck.NotChecked
         && AcCondition != AcCheck.NotChecked && StructuralChanges != FoundCheck.NotChecked;
@@ -247,11 +240,8 @@ public class Site : BaseEntity
     /// <summary>The preparation is behind the site: finished, or the site moved on before the app asked for it.</summary>
     public bool PreparationPassed => PreparationDone || PreparationWaived || InstalledOn is not null || IsDelivered;
 
-    /// <summary>Entry of the device and the third-party items (دخول الجهاز و3rd party): the device, and each item the site needs.</summary>
-    public bool EntryDone =>
-        DeviceEnteredOn is not null
-        && (!NeedsEcg || EcgDoneOn is not null) && (!NeedsUps || UpsDoneOn is not null)
-        && (!NeedsInjector || InjectorDoneOn is not null) && (!NeedsVitrea || VitreaDoneOn is not null);
+    /// <summary>Entry of the device and the third-party items (دخول الجهاز و3rd party): it waits for the device only.</summary>
+    public bool EntryDone => DeviceEnteredOn is not null;
 
     public bool EntryPassed => (PreparationPassed && EntryDone) || PreparationWaived || InstalledOn is not null || IsDelivered;
 
@@ -291,7 +281,7 @@ public class Site : BaseEntity
         if (Added(now.Entry, before.Entry) && !moved && !PreparationDone)
             throw new DomainException("PreparationFirst", "أكمل تجهيز الموقع أولًا، ثم سجّل دخول الجهاز والطرف الثالث.");
         if ((now.Installed && !before.Installed || now.Delivered && !before.Delivered) && !moved && !(PreparationDone && EntryDone))
-            throw new DomainException("EntryFirst", "سجّل دخول الجهاز والطرف الثالث أولًا، ثم التركيب والتسليم.");
+            throw new DomainException("EntryFirst", "سجّل دخول الجهاز أولًا، ثم التركيب والتسليم.");
         if (now.Delivered && !before.Delivered && !before.Installed && !InstallationDone)
             throw new DomainException("InstallationFirst", "سجّل الرقم المسلسل ومدة الضمان أولًا، ثم التسليم النهائي.");
     }

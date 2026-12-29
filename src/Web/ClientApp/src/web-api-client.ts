@@ -2032,14 +2032,7 @@ export class CreateSiteCommand implements ICreateSiteCommand {
     deskDoneOn?: string | undefined;
     deskNotes?: string | undefined;
     electricityDoneOn?: string | undefined;
-    needsEcg?: boolean;
-    ecgDoneOn?: string | undefined;
-    needsUps?: boolean;
-    upsDoneOn?: string | undefined;
-    needsInjector?: boolean;
-    injectorDoneOn?: string | undefined;
-    needsVitrea?: boolean;
-    vitreaDoneOn?: string | undefined;
+    thirdParty?: string[];
     deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     siteFinishedOn?: string | undefined;
@@ -2111,14 +2104,11 @@ export class CreateSiteCommand implements ICreateSiteCommand {
             this.deskDoneOn = _data["deskDoneOn"];
             this.deskNotes = _data["deskNotes"];
             this.electricityDoneOn = _data["electricityDoneOn"];
-            this.needsEcg = _data["needsEcg"];
-            this.ecgDoneOn = _data["ecgDoneOn"];
-            this.needsUps = _data["needsUps"];
-            this.upsDoneOn = _data["upsDoneOn"];
-            this.needsInjector = _data["needsInjector"];
-            this.injectorDoneOn = _data["injectorDoneOn"];
-            this.needsVitrea = _data["needsVitrea"];
-            this.vitreaDoneOn = _data["vitreaDoneOn"];
+            if (Array.isArray(_data["thirdParty"])) {
+                this.thirdParty = [] as any;
+                for (let item of _data["thirdParty"])
+                    this.thirdParty!.push(item);
+            }
             this.deviceEnteredOn = _data["deviceEnteredOn"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.siteFinishedOn = _data["siteFinishedOn"];
@@ -2188,14 +2178,11 @@ export class CreateSiteCommand implements ICreateSiteCommand {
         data["deskDoneOn"] = this.deskDoneOn;
         data["deskNotes"] = this.deskNotes;
         data["electricityDoneOn"] = this.electricityDoneOn;
-        data["needsEcg"] = this.needsEcg;
-        data["ecgDoneOn"] = this.ecgDoneOn;
-        data["needsUps"] = this.needsUps;
-        data["upsDoneOn"] = this.upsDoneOn;
-        data["needsInjector"] = this.needsInjector;
-        data["injectorDoneOn"] = this.injectorDoneOn;
-        data["needsVitrea"] = this.needsVitrea;
-        data["vitreaDoneOn"] = this.vitreaDoneOn;
+        if (Array.isArray(this.thirdParty)) {
+            data["thirdParty"] = [];
+            for (let item of this.thirdParty)
+                data["thirdParty"].push(item);
+        }
         data["deviceEnteredOn"] = this.deviceEnteredOn;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["siteFinishedOn"] = this.siteFinishedOn;
@@ -2254,14 +2241,7 @@ export interface ICreateSiteCommand {
     deskDoneOn?: string | undefined;
     deskNotes?: string | undefined;
     electricityDoneOn?: string | undefined;
-    needsEcg?: boolean;
-    ecgDoneOn?: string | undefined;
-    needsUps?: boolean;
-    upsDoneOn?: string | undefined;
-    needsInjector?: boolean;
-    injectorDoneOn?: string | undefined;
-    needsVitrea?: boolean;
-    vitreaDoneOn?: string | undefined;
+    thirdParty?: string[];
     deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     siteFinishedOn?: string | undefined;
@@ -3555,14 +3535,7 @@ export class SiteDto implements ISiteDto {
     deskDoneOn!: string | undefined;
     deskNotes!: string | undefined;
     electricityDoneOn!: string | undefined;
-    needsEcg!: boolean;
-    ecgDoneOn!: string | undefined;
-    needsUps!: boolean;
-    upsDoneOn!: string | undefined;
-    needsInjector!: boolean;
-    injectorDoneOn!: string | undefined;
-    needsVitrea!: boolean;
-    vitreaDoneOn!: string | undefined;
+    thirdParty!: string[];
     deviceEnteredOn!: string | undefined;
     keysReceivedOn!: string | undefined;
     siteFinishedOn!: string | undefined;
@@ -3615,6 +3588,7 @@ export class SiteDto implements ISiteDto {
         }
         if (!data) {
             this.acPayments = [];
+            this.thirdParty = [];
             this.alerts = [];
             this.payments = [];
         }
@@ -3675,14 +3649,11 @@ export class SiteDto implements ISiteDto {
             this.deskDoneOn = _data["deskDoneOn"];
             this.deskNotes = _data["deskNotes"];
             this.electricityDoneOn = _data["electricityDoneOn"];
-            this.needsEcg = _data["needsEcg"];
-            this.ecgDoneOn = _data["ecgDoneOn"];
-            this.needsUps = _data["needsUps"];
-            this.upsDoneOn = _data["upsDoneOn"];
-            this.needsInjector = _data["needsInjector"];
-            this.injectorDoneOn = _data["injectorDoneOn"];
-            this.needsVitrea = _data["needsVitrea"];
-            this.vitreaDoneOn = _data["vitreaDoneOn"];
+            if (Array.isArray(_data["thirdParty"])) {
+                this.thirdParty = [] as any;
+                for (let item of _data["thirdParty"])
+                    this.thirdParty!.push(item);
+            }
             this.deviceEnteredOn = _data["deviceEnteredOn"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.siteFinishedOn = _data["siteFinishedOn"];
@@ -3796,14 +3767,11 @@ export class SiteDto implements ISiteDto {
         data["deskDoneOn"] = this.deskDoneOn;
         data["deskNotes"] = this.deskNotes;
         data["electricityDoneOn"] = this.electricityDoneOn;
-        data["needsEcg"] = this.needsEcg;
-        data["ecgDoneOn"] = this.ecgDoneOn;
-        data["needsUps"] = this.needsUps;
-        data["upsDoneOn"] = this.upsDoneOn;
-        data["needsInjector"] = this.needsInjector;
-        data["injectorDoneOn"] = this.injectorDoneOn;
-        data["needsVitrea"] = this.needsVitrea;
-        data["vitreaDoneOn"] = this.vitreaDoneOn;
+        if (Array.isArray(this.thirdParty)) {
+            data["thirdParty"] = [];
+            for (let item of this.thirdParty)
+                data["thirdParty"].push(item);
+        }
         data["deviceEnteredOn"] = this.deviceEnteredOn;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["siteFinishedOn"] = this.siteFinishedOn;
@@ -3902,14 +3870,7 @@ export interface ISiteDto {
     deskDoneOn: string | undefined;
     deskNotes: string | undefined;
     electricityDoneOn: string | undefined;
-    needsEcg: boolean;
-    ecgDoneOn: string | undefined;
-    needsUps: boolean;
-    upsDoneOn: string | undefined;
-    needsInjector: boolean;
-    injectorDoneOn: string | undefined;
-    needsVitrea: boolean;
-    vitreaDoneOn: string | undefined;
+    thirdParty: string[];
     deviceEnteredOn: string | undefined;
     keysReceivedOn: string | undefined;
     siteFinishedOn: string | undefined;
@@ -4728,14 +4689,7 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
     deskDoneOn?: string | undefined;
     deskNotes?: string | undefined;
     electricityDoneOn?: string | undefined;
-    needsEcg?: boolean;
-    ecgDoneOn?: string | undefined;
-    needsUps?: boolean;
-    upsDoneOn?: string | undefined;
-    needsInjector?: boolean;
-    injectorDoneOn?: string | undefined;
-    needsVitrea?: boolean;
-    vitreaDoneOn?: string | undefined;
+    thirdParty?: string[];
     deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     siteFinishedOn?: string | undefined;
@@ -4809,14 +4763,11 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
             this.deskDoneOn = _data["deskDoneOn"];
             this.deskNotes = _data["deskNotes"];
             this.electricityDoneOn = _data["electricityDoneOn"];
-            this.needsEcg = _data["needsEcg"];
-            this.ecgDoneOn = _data["ecgDoneOn"];
-            this.needsUps = _data["needsUps"];
-            this.upsDoneOn = _data["upsDoneOn"];
-            this.needsInjector = _data["needsInjector"];
-            this.injectorDoneOn = _data["injectorDoneOn"];
-            this.needsVitrea = _data["needsVitrea"];
-            this.vitreaDoneOn = _data["vitreaDoneOn"];
+            if (Array.isArray(_data["thirdParty"])) {
+                this.thirdParty = [] as any;
+                for (let item of _data["thirdParty"])
+                    this.thirdParty!.push(item);
+            }
             this.deviceEnteredOn = _data["deviceEnteredOn"];
             this.keysReceivedOn = _data["keysReceivedOn"];
             this.siteFinishedOn = _data["siteFinishedOn"];
@@ -4888,14 +4839,11 @@ export class UpdateSiteCommand implements IUpdateSiteCommand {
         data["deskDoneOn"] = this.deskDoneOn;
         data["deskNotes"] = this.deskNotes;
         data["electricityDoneOn"] = this.electricityDoneOn;
-        data["needsEcg"] = this.needsEcg;
-        data["ecgDoneOn"] = this.ecgDoneOn;
-        data["needsUps"] = this.needsUps;
-        data["upsDoneOn"] = this.upsDoneOn;
-        data["needsInjector"] = this.needsInjector;
-        data["injectorDoneOn"] = this.injectorDoneOn;
-        data["needsVitrea"] = this.needsVitrea;
-        data["vitreaDoneOn"] = this.vitreaDoneOn;
+        if (Array.isArray(this.thirdParty)) {
+            data["thirdParty"] = [];
+            for (let item of this.thirdParty)
+                data["thirdParty"].push(item);
+        }
         data["deviceEnteredOn"] = this.deviceEnteredOn;
         data["keysReceivedOn"] = this.keysReceivedOn;
         data["siteFinishedOn"] = this.siteFinishedOn;
@@ -4956,14 +4904,7 @@ export interface IUpdateSiteCommand {
     deskDoneOn?: string | undefined;
     deskNotes?: string | undefined;
     electricityDoneOn?: string | undefined;
-    needsEcg?: boolean;
-    ecgDoneOn?: string | undefined;
-    needsUps?: boolean;
-    upsDoneOn?: string | undefined;
-    needsInjector?: boolean;
-    injectorDoneOn?: string | undefined;
-    needsVitrea?: boolean;
-    vitreaDoneOn?: string | undefined;
+    thirdParty?: string[];
     deviceEnteredOn?: string | undefined;
     keysReceivedOn?: string | undefined;
     siteFinishedOn?: string | undefined;
